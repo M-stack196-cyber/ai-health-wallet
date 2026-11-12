@@ -8,6 +8,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p packages/api && tsc --noEmit -p apps/doctor && tsc --noEmit -p apps/admin && tsc --noEmit -p apps/patient",
+    "build": "npm run build:patient && npm run build:doctor && npm run build:admin",
     "build:doctor": "npm run build -w @health-wallet/doctor",
     "build:admin": "npm run build -w @health-wallet/admin",
     "build:patient": "npm run build -w @health-wallet/patient",
@@ -16,8 +17,7 @@
     "test:contracts": "node ../infrastructure/identity/run.mjs --execute-isolated --phase8",
     "test:browser": "node --import tsx --test tests/doctor.browser.ts tests/admin.browser.ts",
     "test:r8-quality": "node --import tsx --test tests/r8.quality.ts",
-    "r8:test": "npm run typecheck && npm test && npm run test:mobile && npm run test:r8-quality && npm run test:browser && npm run test:contracts",
-    "test:patient-web": "node --import tsx --test tests/patient.web.browser.ts"
+    "r8:test": "npm run typecheck && npm test && npm run test:mobile && npm run test:r8-quality && npm run test:browser && npm run test:contracts"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

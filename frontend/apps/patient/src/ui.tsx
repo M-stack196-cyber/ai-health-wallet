@@ -1,92 +1,377 @@
-import type { ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Modal,
+  Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
   type KeyboardTypeOptions,
 } from "react-native";
+import {
+  focusRing,
+  fonts,
+  radius,
+  shadow,
+  useTheme,
+  type Theme,
+} from "./theme";
+
+// Light-theme colours as plain values. Kept as one literal block on purpose: tests/r8.quality.ts reads it to check
+// the 4.5:1 contrast of text on both backgrounds. The full light and dark palettes live in theme.ts (same hex values).
 export const palette = {
-  ink: "#23453b",
-  muted: "#566a5e",
-  green: "#226b59",
-  background: "#f4f7f1",
-  line: "#dce5d8",
-  paper: "#fff",
-  amber: "#826025",
+  ink: "#10241D",
+  muted: "#465A53",
+  green: "#1C6A55",
+  background: "#F2F6F4",
+  line: "#DAE4DF",
+  paper: "#FFFFFF",
+  amber: "#995200",
 };
-export const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: palette.background },
-  body: { padding: 22, gap: 16, paddingBottom: 45 },
-  brand: { fontSize: 24, fontWeight: "700", color: palette.green },
-  eyebrow: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 2,
-    color: palette.muted,
-  },
-  title: { fontSize: 30, fontWeight: "600", color: palette.ink },
-  text: { fontSize: 14, lineHeight: 22, color: palette.ink },
-  muted: { fontSize: 12, lineHeight: 19, color: palette.muted },
-  card: {
-    backgroundColor: palette.paper,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 14,
-    padding: 20,
-    gap: 12,
-  },
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    alignItems: "center",
-  },
-  input: {
-    backgroundColor: "#fbfdf9",
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 9,
-    padding: 13,
-    color: palette.ink,
-    minHeight: 48,
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: palette.ink,
-    marginBottom: 6,
-  },
-  button: {
-    backgroundColor: palette.green,
-    borderRadius: 9,
-    padding: 14,
-    minHeight: 48,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  buttonText: { fontWeight: "600", fontSize: 13, color: "#fff" },
-  secondary: { backgroundColor: "#e8f0e5" },
-  secondaryText: { color: palette.green },
-  notice: {
-    backgroundColor: "#fff2dc",
-    borderWidth: 1,
-    borderColor: "#ead7b3",
-    padding: 14,
-    borderRadius: 10,
-  },
-  divider: {
-    borderBottomWidth: 1,
-    borderColor: palette.line,
-    paddingBottom: 14,
-    marginBottom: 5,
-  },
-  selected: { borderColor: palette.green, borderWidth: 2 },
-});
-export function Card({ children }: { children: ReactNode }) {
-  return <View style={styles.card}>{children}</View>;
+
+function makeStyles(t: Theme) {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: t.bg },
+    body: { padding: 22, gap: 16, paddingBottom: 45 },
+    brand: {
+      fontFamily: fonts.display,
+      fontSize: 22,
+      fontWeight: "700",
+      color: t.brandText,
+      letterSpacing: -0.4,
+    },
+    eyebrow: {
+      fontFamily: fonts.body,
+      fontSize: 12,
+      fontWeight: "700",
+      letterSpacing: 1.1,
+      color: t.ink3,
+      textTransform: "uppercase",
+    },
+    title: {
+      fontFamily: fonts.display,
+      fontSize: 30,
+      lineHeight: 34,
+      fontWeight: "600",
+      color: t.ink,
+      letterSpacing: -0.5,
+    },
+    text: {
+      fontFamily: fonts.body,
+      fontSize: 15,
+      lineHeight: 23,
+      color: t.ink,
+    },
+    muted: {
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 20,
+      color: t.ink2,
+    },
+    card: {
+      backgroundColor: t.surface,
+      borderWidth: 1,
+      borderColor: t.line,
+      borderRadius: radius.lg,
+      padding: 20,
+      gap: 12,
+      ...shadow(t),
+    },
+    row: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 10,
+      alignItems: "center",
+    },
+    input: {
+      backgroundColor: t.surface,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+      borderRadius: radius.md,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      color: t.ink,
+      minHeight: 48,
+      fontFamily: fonts.body,
+      fontSize: 16,
+    },
+    label: {
+      fontFamily: fonts.body,
+      fontSize: 14,
+      fontWeight: "600",
+      color: t.ink,
+      marginBottom: 6,
+    },
+    button: {
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: "transparent",
+      paddingHorizontal: 18,
+      minHeight: 44,
+      justifyContent: "center",
+      alignItems: "center",
+    },
+    buttonText: { fontFamily: fonts.body, fontWeight: "600", fontSize: 15 },
+    notice: {
+      backgroundColor: t.highSoft,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+      padding: 14,
+      borderRadius: radius.md,
+    },
+    authContent: {
+      flexGrow: 1,
+      justifyContent: "center",
+      padding: 22,
+      paddingBottom: 45,
+    },
+    authWrap: { width: "100%", maxWidth: 420, alignSelf: "center", gap: 20 },
+    authForm: { gap: 14 },
+    authHeader: { gap: 6, marginBottom: 4 },
+    linkBar: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      justifyContent: "center",
+      columnGap: 18,
+      rowGap: 8,
+    },
+    fieldError: {
+      fontFamily: fonts.body,
+      fontSize: 13,
+      lineHeight: 18,
+      color: t.danger,
+      marginTop: 6,
+      fontWeight: "500",
+    },
+    link: {
+      fontFamily: fonts.body,
+      fontSize: 14,
+      fontWeight: "600",
+      color: t.brandText,
+    },
+    divider: {
+      borderBottomWidth: 1,
+      borderColor: t.line,
+      paddingBottom: 14,
+      marginBottom: 5,
+    },
+    // Choices
+    chip: {
+      minHeight: 36,
+      paddingHorizontal: 14,
+      justifyContent: "center",
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+      backgroundColor: t.surface,
+    },
+    chipSelected: { backgroundColor: t.ink, borderColor: t.ink },
+    chipText: {
+      fontFamily: fonts.body,
+      fontSize: 14,
+      fontWeight: "600",
+      color: t.ink2,
+    },
+    chipTextSelected: { color: t.bg },
+    segmented: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 4,
+      padding: 4,
+      borderRadius: radius.md,
+      backgroundColor: t.surface2,
+      borderWidth: 1,
+      borderColor: t.line,
+      alignSelf: "flex-start",
+    },
+    segment: {
+      minHeight: 40,
+      paddingHorizontal: 14,
+      justifyContent: "center",
+      borderRadius: 9,
+    },
+    segmentSelected: { backgroundColor: t.surface, ...shadow(t) },
+    segmentText: {
+      fontFamily: fonts.body,
+      fontSize: 15,
+      fontWeight: "600",
+      color: t.ink2,
+    },
+    segmentTextSelected: { color: t.ink },
+    // Pill
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      alignSelf: "flex-start",
+      paddingHorizontal: 9,
+      paddingVertical: 2,
+      borderRadius: 999,
+    },
+    pillText: { fontFamily: fonts.body, fontSize: 12, fontWeight: "700" },
+    // Side sheet
+    sheetRoot: {
+      flex: 1,
+      flexDirection: "row",
+      justifyContent: "flex-end",
+      backgroundColor: t.scrim,
+    },
+    sheet: {
+      width: "100%",
+      maxWidth: 560,
+      backgroundColor: t.surface,
+      ...shadow(t, "lg"),
+    },
+    sheetHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      padding: 20,
+      borderBottomWidth: 1,
+      borderColor: t.line,
+    },
+    sheetTitle: {
+      flex: 1,
+      fontFamily: fonts.display,
+      fontSize: 20,
+      lineHeight: 25,
+      fontWeight: "600",
+      color: t.ink,
+    },
+    sheetBody: { padding: 20, gap: 22 },
+  });
+}
+
+// The two themes are fixed objects, so each stylesheet is built once.
+const sheets = new Map<Theme, ReturnType<typeof makeStyles>>();
+/** The stylesheet for the active theme (light or dark). Call it inside a component. */
+export function useStyles() {
+  const t = useTheme();
+  return useMemo(() => {
+    let sheet = sheets.get(t);
+    if (!sheet) sheets.set(t, (sheet = makeStyles(t)));
+    return sheet;
+  }, [t]);
+}
+
+type Variant =
+  "primary" | "secondary" | "soft" | "ghost" | "danger" | "dangerGhost";
+function variantColours(t: Theme, v: Variant) {
+  switch (v) {
+    case "secondary":
+      return {
+        bg: t.surface,
+        hover: t.surface2,
+        fg: t.ink,
+        border: t.lineStrong,
+      };
+    case "soft":
+      return {
+        bg: t.brandSoft,
+        hover: t.surface3,
+        fg: t.brandText,
+        border: "transparent",
+      };
+    case "ghost":
+      return {
+        bg: "transparent",
+        hover: t.surface2,
+        fg: t.ink2,
+        border: "transparent",
+      };
+    case "danger":
+      return {
+        bg: t.danger,
+        hover: t.danger,
+        fg: "#FFFFFF",
+        border: "transparent",
+      };
+    case "dangerGhost":
+      // Outline in a softened red; the hover fill is the reference's danger-soft.
+      return {
+        bg: "transparent",
+        hover: t.dangerSoft,
+        fg: t.danger,
+        border: t.danger + "59",
+      };
+    default:
+      return {
+        bg: t.brand,
+        hover: t.brandHover,
+        fg: t.brandInk,
+        border: "transparent",
+      };
+  }
+}
+type PressState = { pressed: boolean; hovered?: boolean; focused?: boolean };
+
+export function TextLink({
+  title,
+  onPress,
+  disabled = false,
+}: {
+  title: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const t = useTheme();
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled }}
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={8}
+      style={(state) => [
+        // At least 28px tall: small text links are easy to miss with a finger or a mouse.
+        { minHeight: 28, justifyContent: "center" as const },
+        disabled && { opacity: 0.5 },
+        (state as PressState).focused && focusRing(t),
+      ]}
+    >
+      {(state) => (
+        <Text
+          style={[
+            styles.link,
+            (state as PressState).hovered && {
+              textDecorationLine: "underline" as const,
+            },
+          ]}
+        >
+          {title}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+/** A panel: white (dark: raised) surface with a thin border, rounded corners and a soft shadow. */
+export function Card({
+  children,
+  flush = false,
+  edge,
+}: {
+  children: ReactNode;
+  flush?: boolean;
+  /** Border colour override, for example a soft red around the account-deletion card. */
+  edge?: string;
+}) {
+  const styles = useStyles();
+  return (
+    <View
+      style={[
+        styles.card,
+        flush && { padding: 0, gap: 0, overflow: "hidden" },
+        !!edge && { borderColor: edge },
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 export function BodyText({
   children,
@@ -95,19 +380,43 @@ export function BodyText({
   children: ReactNode;
   muted?: boolean;
 }) {
+  const styles = useStyles();
   return <Text style={muted ? styles.muted : styles.text}>{children}</Text>;
+}
+/** Small uppercase label above a block of content. */
+export function Eyebrow({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  return <Text style={styles.eyebrow}>{children}</Text>;
+}
+/** Page title in the display font. */
+export function Title({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <Text accessibilityRole="header" style={styles.title}>
+      {children}
+    </Text>
+  );
 }
 export function Button({
   title,
   onPress,
   disabled = false,
   secondary = false,
+  variant,
 }: {
   title: string;
   onPress: () => void;
   disabled?: boolean;
+  /** Older shorthand: the quieter button. New code can pass `variant` instead. */
   secondary?: boolean;
+  variant?: Variant;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
+  const colours = variantColours(
+    t,
+    variant ?? (secondary ? "secondary" : "primary"),
+  );
   return (
     <Pressable
       accessibilityRole="button"
@@ -115,15 +424,21 @@ export function Button({
       accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={[
-        styles.button,
-        secondary && styles.secondary,
-        disabled && { opacity: 0.5 },
-      ]}
+      style={(state) => {
+        const s = state as PressState;
+        return [
+          styles.button,
+          { backgroundColor: colours.bg, borderColor: colours.border },
+          // Hover (web) and press feedback.
+          !disabled &&
+            (s.hovered || s.pressed) && { backgroundColor: colours.hover },
+          s.pressed && !disabled && { transform: [{ scale: 0.98 }] },
+          s.focused && focusRing(t),
+          disabled && { opacity: 0.45 },
+        ];
+      }}
     >
-      <Text style={[styles.buttonText, secondary && styles.secondaryText]}>
-        {title}
-      </Text>
+      <Text style={[styles.buttonText, { color: colours.fg }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -134,6 +449,7 @@ export function Field({
   secret = false,
   keyboard = "default",
   multiline = false,
+  error = "",
 }: {
   label: string;
   value: string;
@@ -141,7 +457,11 @@ export function Field({
   secret?: boolean;
   keyboard?: KeyboardTypeOptions;
   multiline?: boolean;
+  error?: string;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
+  const [focused, setFocused] = useState(false);
   return (
     <View>
       <Text style={styles.label}>{label}</Text>
@@ -149,19 +469,30 @@ export function Field({
         accessibilityLabel={label}
         value={value}
         onChangeText={onChange}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         secureTextEntry={secret}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType={keyboard}
         multiline={multiline}
+        placeholderTextColor={t.ink3}
         style={[
           styles.input,
-          multiline && { minHeight: 100, textAlignVertical: "top" },
+          focused && { borderColor: t.brand, ...focusRing(t, 2, true) },
+          !!error && { borderColor: t.danger },
+          multiline && { minHeight: 110, textAlignVertical: "top" },
         ]}
       />
+      {!!error && (
+        <Text accessibilityLiveRegion="polite" style={styles.fieldError}>
+          {error}
+        </Text>
+      )}
     </View>
   );
 }
+/** A message banner plus an optional "working" indicator. It is a polite live region, so screen readers announce changes. */
 export function Notice({
   message,
   busy = false,
@@ -169,11 +500,13 @@ export function Notice({
   message: string;
   busy?: boolean;
 }) {
+  const t = useTheme();
+  const styles = useStyles();
   return (
     <View accessibilityLiveRegion="polite">
       {busy && (
         <View style={styles.row}>
-          <ActivityIndicator color={palette.green} />
+          <ActivityIndicator color={t.brand} />
           <BodyText>Working securely…</BodyText>
         </View>
       )}
@@ -185,34 +518,271 @@ export function Notice({
     </View>
   );
 }
+/**
+ * One-of-several choice. "chips" (default) is a row of rounded chips; "segmented" is the joined control.
+ * Both are radio groups for assistive technology, with the same labels and states as before.
+ */
 export function Choices({
   label,
   value,
   values,
   onChange,
+  variant = "chips",
 }: {
   label: string;
   value: string;
   values: Record<string, string>;
   onChange: (s: string) => void;
+  variant?: "chips" | "segmented";
 }) {
+  const styles = useStyles();
+  const segmented = variant === "segmented";
   return (
     <View style={{ gap: 8 }}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.row}>
-        {Object.entries(values).map(([v, l]) => (
-          <Pressable
-            key={v}
-            accessibilityRole="radio"
-            accessibilityLabel={l}
-            accessibilityState={{ checked: value === v }}
-            onPress={() => onChange(v)}
-            style={[styles.input, value === v && styles.selected]}
-          >
-            <Text style={styles.text}>{l}</Text>
-          </Pressable>
-        ))}
+      <View style={segmented ? styles.segmented : styles.row}>
+        {Object.entries(values).map(([v, l]) => {
+          const on = value === v;
+          return (
+            <Pressable
+              key={v}
+              accessibilityRole="radio"
+              accessibilityLabel={l}
+              accessibilityState={{ checked: on }}
+              onPress={() => onChange(v)}
+              style={[
+                segmented ? styles.segment : styles.chip,
+                on &&
+                  (segmented ? styles.segmentSelected : styles.chipSelected),
+              ]}
+            >
+              <Text
+                style={[
+                  segmented ? styles.segmentText : styles.chipText,
+                  on &&
+                    (segmented
+                      ? styles.segmentTextSelected
+                      : styles.chipTextSelected),
+                ]}
+              >
+                {l}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
+    </View>
+  );
+}
+type Tone = "ok" | "high" | "low" | "danger" | "brand" | "muted";
+/** A small status label, for example "Active" or "Pending". The colour never carries the meaning alone: the text always does. */
+export function Pill({
+  children,
+  tone = "muted",
+}: {
+  children: ReactNode;
+  tone?: Tone;
+}) {
+  const t = useTheme();
+  const styles = useStyles();
+  const pair: Record<Tone, [string, string]> = {
+    ok: [t.okSoft, t.ok],
+    high: [t.highSoft, t.high],
+    low: [t.lowSoft, t.low],
+    danger: [t.dangerSoft, t.danger],
+    brand: [t.brandSoft, t.brandText],
+    muted: [t.surface3, t.ink2],
+  };
+  const [bg, fg] = pair[tone];
+  return (
+    <View style={[styles.pill, { backgroundColor: bg }]}>
+      <Text style={[styles.pillText, { color: fg }]}>{children}</Text>
+    </View>
+  );
+}
+/**
+ * A panel that slides in from the right (used for the record detail view in a later step).
+ * Tapping the dark area, the Close button or the system back/Escape action closes it.
+ */
+export function SideSheet({
+  visible,
+  title,
+  onClose,
+  children,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const styles = useStyles();
+  // Escape closes the panel in a browser (the Modal does not do this by itself on the web).
+  useEffect(() => {
+    if (!visible || Platform.OS !== "web" || typeof document === "undefined")
+      return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [visible, onClose]);
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={styles.sheetRoot}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close panel"
+          onPress={onClose}
+          style={StyleSheet.absoluteFill}
+        />
+        <View
+          accessibilityViewIsModal
+          accessibilityLabel={title}
+          style={styles.sheet}
+        >
+          <View style={styles.sheetHead}>
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              style={styles.sheetTitle}
+            >
+              {title}
+            </Text>
+            <Button title="Close" variant="ghost" onPress={onClose} />
+          </View>
+          <ScrollView contentContainerStyle={styles.sheetBody}>
+            {children}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+/** A titled block inside a panel or drawer, for example "Processing" or "Edit details". */
+export function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: 10 }}>
+      <Text
+        accessibilityRole="header"
+        style={{
+          fontFamily: fonts.body,
+          fontSize: 16,
+          fontWeight: "700",
+          color: t.ink,
+        }}
+      >
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+/** One "label: value" line. Use `mono` for identifiers such as a file hash. */
+export function Detail({
+  label,
+  value,
+  mono = false,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+}) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start" }}>
+      <Text
+        style={{
+          width: 120,
+          fontFamily: fonts.body,
+          fontSize: 14,
+          color: t.ink3,
+        }}
+      >
+        {label}
+      </Text>
+      <Text
+        selectable
+        style={{
+          flex: 1,
+          minWidth: 0,
+          fontFamily: mono ? fonts.mono : fonts.body,
+          fontSize: mono ? 12 : 14,
+          lineHeight: 20,
+          color: t.ink,
+        }}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+/** Shown when a list has nothing to show. Says what happened in plain words. */
+export function EmptyState({
+  title,
+  children,
+}: {
+  title?: string;
+  children: ReactNode;
+}) {
+  const t = useTheme();
+  return (
+    <View style={{ alignItems: "center", gap: 6, padding: 36 }}>
+      {!!title && (
+        <Text
+          style={{
+            fontFamily: fonts.display,
+            fontSize: 18,
+            fontWeight: "600",
+            color: t.ink,
+          }}
+        >
+          {title}
+        </Text>
+      )}
+      <Text
+        style={{
+          fontFamily: fonts.body,
+          fontSize: 15,
+          lineHeight: 23,
+          color: t.ink2,
+          textAlign: "center",
+        }}
+      >
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+/** Grey bars shown while content loads, so the page keeps its shape. Hidden from screen readers (the "Working securely" notice announces loading). */
+export function Skeleton({ lines = 3 }: { lines?: number }) {
+  const t = useTheme();
+  return (
+    <View aria-hidden style={{ gap: 10 }}>
+      {Array.from({ length: lines }, (_, i) => (
+        <View
+          key={i}
+          style={{
+            height: 12,
+            width: i === lines - 1 ? "55%" : "100%",
+            borderRadius: 6,
+            backgroundColor: t.surface3,
+          }}
+        />
+      ))}
     </View>
   );
 }

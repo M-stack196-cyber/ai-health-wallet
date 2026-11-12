@@ -49,7 +49,11 @@ jest.mock("expo-file-system", () => ({
   File: jest.fn(() => ({ exists: false, delete: jest.fn() })),
 }));
 jest.mock("react-native-svg", () => ({
+  __esModule: true,
   SvgXml: ({ accessibilityLabel }: { accessibilityLabel: string }) => <></>,
+  // The screens' icons draw with Svg and Path; the tests only need them to render nothing.
+  default: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  Path: () => null,
 }));
 afterEach(() => {
   cleanup();
@@ -153,7 +157,7 @@ test("registration sends approved fields and requires verification before login"
   );
   fireEvent.changeText(screen.getByLabelText("Full name"), "Synthetic User");
   fireEvent.changeText(
-    screen.getByLabelText("Date of birth (YYYY-MM-DD)"),
+    screen.getByLabelText("Date of birth (e.g. 2026-11-09 or 9/11/2026)"),
     "2000-01-01",
   );
   fireEvent.changeText(
