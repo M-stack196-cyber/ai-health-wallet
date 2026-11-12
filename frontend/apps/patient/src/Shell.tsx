@@ -1,8 +1,9 @@
-// The signed-in layout. It only arranges the screen (navigation, top bar, content column); it does not load data,
-// call the server or know anything about sessions. The caller passes in what to show and what to do.
+// The signed-in layout: navigation, top bar and content column.
 //   Wide screens (900px and up): fixed left sidebar with grouped navigation, sticky top bar, scrolling content.
 //   Phones and narrow windows:    top bar with a menu button (slide-in drawer) and a bottom tab bar.
 // Only one navigation is rendered at a time, so every item exists once on the page.
+// The layout reads three read-only things from WorkspaceData (record count, active share count, the patient's name and email);
+// it never calls the server itself. What to do on a tap, a search or a log out is passed in by the caller.
 import { useState, type ReactNode } from "react";
 import {
   Pressable,
@@ -11,8 +12,11 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { grantState } from "@health-wallet/api";
 import { Icon, type IconName } from "./Icon";
-import { Pill, useStyles } from "./ui";
+import { Field, Pill, useStyles } from "./ui";
+import { formatBytes, initialsOf } from "./format";
+import { useWorkspaceData } from "./WorkspaceData";
 import {
   focusRing,
   fonts,
@@ -28,7 +32,8 @@ export interface NavItem {
   icon: IconName;
 }
 export interface NavGroup {
-  label: string;
+  /** Small heading above the group. The first group (Home) has none. */
+  label?: string;
   items: NavItem[];
 }
 const WIDE = 900;
@@ -88,10 +93,12 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
 function NavLink({
   item,
   active,
+  badge,
   onPress,
 }: {
   item: NavItem;
   active: boolean;
+  badge?: string;
   onPress: () => void;
 }) {
   const t = useTheme();
@@ -126,6 +133,7 @@ function NavLink({
       <Icon name={item.icon} size={20} color={colour} />
       <Text
         style={{
+          flex: 1,
           fontFamily: fonts.body,
           fontSize: 15,
           fontWeight: "600",
@@ -134,6 +142,27 @@ function NavLink({
       >
         {item.label}
       </Text>
+      {!!badge && (
+        <View
+          style={{
+            paddingHorizontal: 7,
+            paddingVertical: 1,
+            borderRadius: 999,
+            backgroundColor: active ? t.surface : t.surface3,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: fonts.body,
+              fontSize: 11,
+              fontWeight: "700",
+              color: t.ink2,
+            }}
+          >
+            {badge}
+          </Text>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -151,64 +180,164 @@ function Navigation({
 }) {
   const t = useTheme();
   const styles = useStyles();
+  const data = useWorkspaceData();
+  // Live counts from the lists the app already loaded. A "+" means the server has more than the first page.
+  const records = data.documentsReady
+    ? data.documents.length + (data.documentsMore ? "+" : "")
+    : undefined;
+  const shares = data.grantsReady
+    ? String(data.grants.filter((g) => grantState(g) === "Active").length)
+    : undefined;
+  const badges: Record<string, string | undefined> = {
+    Records: records,
+    Sharing: shares,
+  };
+  const bytes = data.documents.reduce((sum, d) => sum + d.size_bytes, 0);
+  const name = data.profile?.full_name;
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: 8, paddingBottom: 18 }}>
         <Logo />
       </View>
       <ScrollView contentContainerStyle={{ gap: 12 }}>
-        {groups.map((group) => (
-          <View key={group.label} style={{ gap: 2 }}>
-            <Text
-              style={[
-                styles.eyebrow,
-                { paddingHorizontal: 12, paddingBottom: 4, fontSize: 11 },
-              ]}
-            >
-              {group.label}
-            </Text>
+        {groups.map((group, index) => (
+          <View key={group.label ?? "home" + index} style={{ gap: 2 }}>
+            {!!group.label && (
+              <Text
+                style={[
+                  styles.eyebrow,
+                  { paddingHorizontal: 12, paddingBottom: 4, fontSize: 11 },
+                ]}
+              >
+                {group.label}
+              </Text>
+            )}
             {group.items.map((item) => (
               <NavLink
                 key={item.key}
                 item={item}
                 active={item.key === active}
+                badge={badges[item.key]}
                 onPress={() => onSelect(item.key)}
               />
             ))}
           </View>
         ))}
       </ScrollView>
-      <View style={{ borderTopWidth: 1, borderColor: t.line, paddingTop: 12 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Log out"
-          onPress={onLogout}
-          style={(state) => [
-            {
-              flexDirection: "row" as const,
-              alignItems: "center" as const,
-              gap: 12,
-              minHeight: 44,
-              paddingHorizontal: 12,
-              borderRadius: 10,
-              backgroundColor: (state as { hovered?: boolean }).hovered
-                ? t.surface2
-                : "transparent",
-            },
-          ]}
+      <View style={{ gap: 12, paddingTop: 12 }}>
+        {/* How many files the app has loaded and their size. There is no storage limit to measure against, so the line is decoration. */}
+        <View
+          style={{
+            gap: 8,
+            padding: 14,
+            borderRadius: radius.md,
+            backgroundColor: t.surface2,
+          }}
         >
-          <Icon name="logout" size={20} color={t.ink2} />
-          <Text
-            style={{
-              fontFamily: fonts.body,
-              fontSize: 15,
-              fontWeight: "600",
-              color: t.ink2,
-            }}
-          >
-            Log out
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Icon name="shield" size={18} color={t.brandText} />
+            <Text
+              style={{
+                fontFamily: fonts.body,
+                fontSize: 14,
+                fontWeight: "700",
+                color: t.ink,
+              }}
+            >
+              Originals kept private
+            </Text>
+          </View>
+          <Text style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}>
+            {data.documentsReady
+              ? `${data.documents.length}${data.documentsMore ? "+" : ""} files · ${formatBytes(bytes)} loaded`
+              : "Loading your files…"}
           </Text>
-        </Pressable>
+          <View
+            aria-hidden
+            style={{
+              height: 4,
+              borderRadius: 2,
+              backgroundColor: t.brand,
+              opacity: 0.85,
+            }}
+          />
+        </View>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 8,
+            borderTopWidth: 1,
+            borderColor: t.line,
+            paddingTop: 12,
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open your profile"
+            onPress={() => onSelect("Profile")}
+            style={(state) => [
+              {
+                flex: 1,
+                minWidth: 0,
+                flexDirection: "row" as const,
+                alignItems: "center" as const,
+                gap: 10,
+                padding: 6,
+                borderRadius: 10,
+                backgroundColor: (state as { hovered?: boolean }).hovered
+                  ? t.surface2
+                  : "transparent",
+              },
+            ]}
+          >
+            <View
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 19,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: t.brandSoft,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: 14,
+                  fontWeight: "700",
+                  color: t.brandText,
+                }}
+              >
+                {name ? initialsOf(name) : "·"}
+              </Text>
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: 14,
+                  fontWeight: "700",
+                  color: t.ink,
+                }}
+              >
+                {name ?? "Your account"}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: 12.5,
+                  color: t.ink3,
+                }}
+              >
+                {data.profile?.email ?? ""}
+              </Text>
+            </View>
+          </Pressable>
+          <IconButton name="logout" label="Log out" onPress={onLogout} t={t} />
+        </View>
       </View>
     </View>
   );
@@ -312,11 +441,31 @@ function TabBar({
   );
 }
 
+function SearchBar({ onSearch }: { onSearch: (query: string) => void }) {
+  const [query, setQuery] = useState("");
+  return (
+    <View style={{ flex: 1, minWidth: 0, maxWidth: 440 }}>
+      <Field
+        label="Search records"
+        hideLabel
+        placeholder="Search records, tests, hospitals"
+        value={query}
+        onChange={setQuery}
+        onEnter={() => {
+          onSearch(query.trim());
+          setQuery("");
+        }}
+      />
+    </View>
+  );
+}
+
 export function AppShell({
   groups,
   tabs,
   active,
   onSelect,
+  onSearch,
   onLogout,
   children,
 }: {
@@ -325,6 +474,8 @@ export function AppShell({
   tabs: NavItem[];
   active: string;
   onSelect: (key: string) => void;
+  /** Called when the top search is submitted. */
+  onSearch: (query: string) => void;
   onLogout: () => void;
   children: ReactNode;
 }) {
@@ -367,40 +518,73 @@ export function AppShell({
         {/* Top bar: stays in place while the content below scrolls. */}
         <View
           style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            minHeight: 64,
+            gap: 8,
             paddingHorizontal: wide ? 28 : 12,
+            paddingVertical: 10,
             backgroundColor: t.bg,
             borderBottomWidth: 1,
             borderColor: t.line,
           }}
         >
-          {!wide && (
-            <IconButton
-              name="menu"
-              label="Open menu"
-              onPress={() => setOpen(true)}
-              t={t}
-            />
-          )}
-          <Text
+          <View
             style={{
-              fontFamily: fonts.body,
-              fontSize: 14,
-              color: t.ink3,
-              flexShrink: 1,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
+              minHeight: 44,
             }}
-            numberOfLines={1}
           >
-            HealthWallet /{" "}
-            <Text style={{ fontWeight: "700", color: t.ink }}>{current}</Text>
-          </Text>
-          <View style={{ flex: 1 }} />
-          <View style={{ alignSelf: "center" }}>
-            <Pill tone="high">Development</Pill>
+            {!wide && (
+              <IconButton
+                name="menu"
+                label="Open menu"
+                onPress={() => setOpen(true)}
+                t={t}
+              />
+            )}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                flexShrink: 1,
+              }}
+            >
+              {/* On a phone there is no room for the workspace name, so only the page name is shown. */}
+              {wide && (
+                <>
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 14,
+                      color: t.ink3,
+                    }}
+                    numberOfLines={1}
+                  >
+                    Patient workspace
+                  </Text>
+                  <Icon name="chevron" size={14} color={t.ink3} />
+                </>
+              )}
+              <Text
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: 14,
+                  fontWeight: "700",
+                  color: t.ink,
+                }}
+                numberOfLines={1}
+              >
+                {current}
+              </Text>
+            </View>
+            <View style={{ flex: 1 }} />
+            {wide && <SearchBar onSearch={onSearch} />}
+            <View style={{ alignSelf: "center" }}>
+              <Pill tone="high">Development</Pill>
+            </View>
           </View>
+          {!wide && <SearchBar onSearch={onSearch} />}
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -415,7 +599,7 @@ export function AppShell({
               width: "100%",
               maxWidth: 1240,
               alignSelf: "center",
-              gap: 14,
+              gap: 18,
             }}
           >
             {children}

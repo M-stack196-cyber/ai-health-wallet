@@ -1,4 +1,10 @@
-import React, { useEffect, useRef, useState, type ReactNode } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+} from "react";
 import {
   Alert,
   Platform,
@@ -46,25 +52,36 @@ import {
   Card,
   Field,
   BodyText,
+  CanList,
   Eyebrow,
   Notice,
   Choices,
   Detail,
   EmptyState,
+  PageHeader,
   Pill,
   Section,
   SideSheet,
   Skeleton,
-  Title,
   useStyles,
 } from "./ui";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { focusRing, fonts, radius, useTheme } from "./theme";
+import {
+  categoryLook,
+  dayMonth,
+  fileKind,
+  formatBytes,
+  initialsOf,
+} from "./format";
 import { AppShell, type NavGroup, type NavItem } from "./Shell";
-// Screen names are unchanged; they only gained an icon and a group for the new navigation.
+import { HomePanel } from "./Home";
+import { WorkspaceDataProvider, useWorkspaceData } from "./WorkspaceData";
+// Screen names are unchanged; the navigation only gained Home, grouping and icons.
+const navHome: NavItem = { key: "Home", label: "Home", icon: "home" };
 const navRecords: NavItem = {
   key: "Records",
-  label: "Records",
+  label: "All records",
   icon: "records",
 };
 const navUpload: NavItem = { key: "Upload", label: "Upload", icon: "upload" };
@@ -90,67 +107,143 @@ const navProfile: NavItem = {
   icon: "profile",
 };
 const navGroups: NavGroup[] = [
-  { label: "Library", items: [navRecords, navUpload, navTimeline] },
-  { label: "Insights", items: [navSummaries, navAsk] },
-  { label: "Sharing & account", items: [navSharing, navProfile] },
+  { items: [navHome] },
+  { label: "Records", items: [navRecords, navUpload, navTimeline] },
+  { label: "Understand", items: [navSummaries, navAsk] },
+  { label: "Control", items: [navSharing, navProfile] },
 ];
-// Phone tab bar: the five most used screens. Summaries and Sharing stay one tap away in the menu.
+// Phone tab bar: the five most used screens. The rest stay one tap away in the menu.
 const navTabs: NavItem[] = [
-  navRecords,
+  navHome,
+  { ...navRecords, label: "Records" },
   navUpload,
-  navTimeline,
   navAsk,
   navProfile,
 ];
+/** Where a link from another screen should land: an optional category or search for the Records screen. */
+type Preset = { category?: Category; search?: string };
+type Navigate = (tab: string, preset?: Preset) => void;
 export function PatientWorkspace({ session }: { session: PatientSession }) {
-  const [tab, setTab] = useState("Records");
+  return (
+    <WorkspaceDataProvider session={session}>
+      <WorkspaceBody session={session} />
+    </WorkspaceDataProvider>
+  );
+}
+function WorkspaceBody({ session }: { session: PatientSession }) {
+  const [tab, setTab] = useState("Home");
   const [notice, setNotice] = useState("");
+  // The preset is applied when a screen opens; the counter makes a new preset reopen the same screen.
+  const [preset, setPreset] = useState<Preset & { nonce: number }>({
+    nonce: 0,
+  });
+  // A record opened from Home (the Records and Timeline screens keep their own drawer).
+  const [sheet, setSheet] = useState<MedicalDocument>();
+  const go: Navigate = (key, next) => {
+    setNotice("");
+    setSheet(undefined);
+    setPreset((previous) => ({
+      ...(next ?? {}),
+      nonce: next ? previous.nonce + 1 : previous.nonce,
+    }));
+    setTab(key);
+  };
   return (
     <AppShell
       groups={navGroups}
       tabs={navTabs}
       active={tab}
-      onSelect={(key) => {
-        setNotice("");
-        setTab(key);
-      }}
+      onSelect={(key) => go(key)}
+      onSearch={(query) => go("Records", { search: query })}
       onLogout={() =>
         void session.logout().catch(() => {
           session.clear();
         })
       }
     >
-      <Title>{tab}</Title>
       <Notice message={notice} />
-      <Panel key={tab} session={session}>
-        {(context) =>
-          tab === "Profile" ? (
-            <ProfilePanel {...context} />
-          ) : tab === "Upload" ? (
-            <UploadPanel
-              {...context}
-              onUploaded={() => {
-                setTab("Records");
-                setNotice(
-                  "Original uploaded. Extraction and AI completion are separate.",
-                );
-              }}
-            />
-          ) : tab === "Records" ? (
-            <RecordsPanel {...context} />
-          ) : tab === "Timeline" ? (
-            <TimelinePanel {...context} />
-          ) : tab === "Summaries" ? (
-            <HistoryPanel {...context} />
-          ) : tab === "Ask records" ? (
-            <RagPanel {...context} />
-          ) : (
-            <SharingPanel {...context} />
-          )
-        }
+      <Panel key={tab + ":" + preset.nonce} session={session}>
+        {(context) => (
+          <>
+            {tab === "Home" ? (
+              <HomePanel
+                onNavigate={go}
+                onOpenRecord={(id) =>
+                  void context.run(async () =>
+                    setSheet((await context.api.record(id)).document),
+                  )
+                }
+              />
+            ) : tab === "Profile" ? (
+              <ProfilePanel {...context} />
+            ) : tab === "Upload" ? (
+              <UploadPanel
+                {...context}
+                onUploaded={() => {
+                  setTab("Records");
+                  setNotice(
+                    "Original uploaded. Extraction and AI completion are separate.",
+                  );
+                }}
+              />
+            ) : tab === "Records" ? (
+              <RecordsPanel
+                {...context}
+                onNavigate={go}
+                initialCategory={preset.category}
+                initialSearch={preset.search}
+              />
+            ) : tab === "Timeline" ? (
+              <TimelinePanel {...context} />
+            ) : tab === "Summaries" ? (
+              <HistoryPanel {...context} onNavigate={go} />
+            ) : tab === "Ask records" ? (
+              <RagPanel {...context} />
+            ) : (
+              <SharingPanel {...context} />
+            )}
+            {sheet && (
+              <RecordSheet
+                context={context}
+                document={sheet}
+                onClose={() => setSheet(undefined)}
+              />
+            )}
+          </>
+        )}
       </Panel>
       <BodyText muted>{medicalNotice}</BodyText>
     </AppShell>
+  );
+}
+/** The record detail drawer, shared by Home, Records and Timeline. */
+function RecordSheet({
+  context,
+  document: d,
+  onClose,
+  onRemoved,
+}: {
+  context: Context;
+  document: MedicalDocument;
+  onClose: () => void;
+  onRemoved?: () => void;
+}) {
+  const data = useWorkspaceData();
+  return (
+    <SideSheet visible title={d.original_filename} onClose={onClose}>
+      {/* The page behind the drawer is covered, so results and errors are repeated here. */}
+      <Notice message={context.message ?? ""} busy={context.busy} />
+      <RecordDetail
+        key={d.id}
+        {...context}
+        document={d}
+        onRemoved={() => {
+          onRemoved?.();
+          data.refresh();
+          onClose();
+        }}
+      />
+    </SideSheet>
   );
 }
 type Context = {
@@ -258,12 +351,19 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
   }, []);
   const t = useTheme();
   const wide = useWindowDimensions().width >= 1180;
-  const initials = (profile?.full_name ?? "")
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+  const data = useWorkspaceData();
+  const [saved, setSaved] = useState("");
+  // Anchors for the section list on the left (web: smooth scroll to the card).
+  const personalRef = useRef<ComponentRef<typeof View>>(null);
+  const guardianRef = useRef<ComponentRef<typeof View>>(null);
+  const devicesRef = useRef<ComponentRef<typeof View>>(null);
+  const dataRef = useRef<ComponentRef<typeof View>>(null);
+  const jump = (ref: { current: unknown }) =>
+    (
+      ref.current as {
+        scrollIntoView?: (o: { behavior: string; block: string }) => void;
+      } | null
+    )?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   const guardianOpen =
     !!guardian && ["PENDING", "ACTIVE"].includes(guardian.status);
   const guardianTone =
@@ -274,237 +374,353 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
         : guardian?.status === "REVOKED" || guardian?.status === "EXPIRED"
           ? "danger"
           : "muted";
+  const sections: [string, typeof personalRef][] = [
+    ["Personal details", personalRef],
+    ["Guardian", guardianRef],
+    ["Sign-in and devices", devicesRef],
+    ["Your data", dataRef],
+  ];
   return (
-    <View
-      style={{
-        flexDirection: wide ? "row" : "column",
-        gap: 16,
-        alignItems: "flex-start",
-      }}
-    >
+    <>
+      <PageHeader
+        title="Profile"
+        subtitle="Your details, who can act for you, and how you are signed in."
+      />
       <View
         style={{
-          flex: wide ? 1 : undefined,
-          width: wide ? undefined : "100%",
-          minWidth: 0,
+          flexDirection: wide ? "row" : "column",
+          gap: 24,
+          alignItems: "flex-start",
         }}
       >
-        <Card>
-          <Eyebrow>YOUR PROFILE</Eyebrow>
-          {profile && (
-            <View
-              style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
-            >
-              <View
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: 28,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: t.brandSoft,
-                }}
+        {wide && (
+          <View style={{ width: 220, gap: 2 }}>
+            {sections.map(([label, ref]) => (
+              <Pressable
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={"Go to " + label}
+                onPress={() => jump(ref)}
+                style={(state) => [
+                  {
+                    minHeight: 42,
+                    justifyContent: "center" as const,
+                    paddingHorizontal: 12,
+                    borderRadius: 10,
+                    backgroundColor: (state as { hovered?: boolean }).hovered
+                      ? t.surface2
+                      : "transparent",
+                  },
+                  (state as { focused?: boolean }).focused && focusRing(t),
+                ]}
               >
                 <Text
                   style={{
-                    fontFamily: fonts.display,
-                    fontSize: 20,
+                    fontFamily: fonts.body,
+                    fontSize: 14.5,
                     fontWeight: "600",
-                    color: t.brandText,
+                    color: label === "Your data" ? t.danger : t.ink2,
                   }}
                 >
-                  {initials}
+                  {label}
                 </Text>
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text
-                  numberOfLines={1}
+              </Pressable>
+            ))}
+          </View>
+        )}
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            width: wide ? undefined : "100%",
+            maxWidth: 760,
+            minWidth: 0,
+            gap: 16,
+          }}
+        >
+          <View ref={personalRef}>
+            <Card>
+              <Eyebrow>YOUR PROFILE</Eyebrow>
+              {profile && (
+                <View
                   style={{
-                    fontFamily: fonts.display,
-                    fontSize: 20,
-                    fontWeight: "600",
-                    color: t.ink,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 16,
                   }}
                 >
-                  {profile.full_name}
-                </Text>
-                <BodyText muted>
-                  {profile.email} · email cannot be edited here
-                </BodyText>
+                  <View
+                    style={{
+                      width: 64,
+                      height: 64,
+                      borderRadius: 32,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: t.brandSoft,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: fonts.display,
+                        fontSize: 22,
+                        fontWeight: "600",
+                        color: t.brandText,
+                      }}
+                    >
+                      {initialsOf(profile.full_name)}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        fontFamily: fonts.display,
+                        fontSize: 20,
+                        fontWeight: "600",
+                        color: t.ink,
+                      }}
+                    >
+                      {profile.full_name}
+                    </Text>
+                    <BodyText muted>{profile.email}</BodyText>
+                  </View>
+                </View>
+              )}
+              <Field label="Full name" value={name} onChange={setName} />
+              <Field
+                label="Email"
+                value={profile?.email ?? ""}
+                onChange={() => {}}
+                readOnly
+              />
+              <BodyText muted>Email cannot be edited here.</BodyText>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                <View style={{ flex: 1, minWidth: 220 }}>
+                  <Field
+                    label="Date of birth (e.g. 2026-11-09 or 9/11/2026)"
+                    value={dob}
+                    onChange={(v) => {
+                      setDob(v);
+                      setDobError("");
+                    }}
+                    error={dobError}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: 220 }}>
+                  <Field
+                    label="Phone (optional)"
+                    value={phone}
+                    onChange={setPhone}
+                    keyboard="phone-pad"
+                  />
+                </View>
               </View>
-            </View>
-          )}
-          <Field label="Full name" value={name} onChange={setName} />
-          <Field
-            label="Date of birth (e.g. 2026-11-09 or 9/11/2026)"
-            value={dob}
-            onChange={(v) => {
-              setDob(v);
-              setDobError("");
-            }}
-            error={dobError}
-          />
-          <Field
-            label="Phone (optional)"
-            value={phone}
-            onChange={setPhone}
-            keyboard="phone-pad"
-          />
-          <Choices
-            label="Sex / gender"
-            variant="segmented"
-            value={sex}
-            values={{
-              "": "Not provided",
-              female: "Female",
-              male: "Male",
-              other: "Other",
-              prefer_not_to_say: "Prefer not to say",
-            }}
-            onChange={setSex}
-          />
-          <View style={{ flexDirection: "row" }}>
-            <Button
-              title="Save profile"
-              disabled={busy || !profile}
-              onPress={() => {
-                const birth = checkDate(dob, "birth");
-                setDobError(birth.error);
-                if (birth.error) return;
-                void run(async () => {
-                  setProfile(
-                    (
-                      await api.updateProfile({
-                        full_name: name,
-                        date_of_birth: birth.value || null,
-                        phone_number: phone || null,
-                        sex_gender: sex || null,
-                      })
-                    ).patient,
-                  );
-                }, "Profile updated.");
-              }}
-            />
-          </View>
-        </Card>
-      </View>
-      <View
-        style={{
-          flex: wide ? 1 : undefined,
-          width: wide ? undefined : "100%",
-          minWidth: 0,
-          gap: 16,
-        }}
-      >
-        <Card>
-          <Eyebrow>GUARDIAN</Eyebrow>
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 10,
-            }}
-          >
-            <Pill tone={guardianTone}>
-              {"Status: " + (guardian?.status ?? "Loading")}
-            </Pill>
-            {!!guardian?.email && <BodyText>{guardian.email}</BodyText>}
-          </View>
-          <BodyText muted>
-            Replacement requires new consent. Guardian medical notifications
-            remain separately gated.
-          </BodyText>
-          <Field
-            label="Guardian email"
-            value={guardianEmail}
-            onChange={setGuardianEmail}
-            keyboard="email-address"
-          />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            <Button
-              title={guardianOpen ? "Replace guardian" : "Add guardian"}
-              disabled={busy || !guardian || !guardianEmail}
-              onPress={() => {
-                const replacement = guardianOpen;
-                const perform = () =>
-                  void run(async () => {
-                    await api.setGuardian(guardianEmail, replacement);
-                    setGuardianEmail("");
-                    await loadGuardian();
-                  }, "Guardian invitation pending acceptance.");
-                if (replacement)
-                  confirm(
-                    "Replace guardian?",
-                    "The previous guardian loses access immediately. New acceptance is required.",
-                    perform,
-                  );
-                else perform();
-              }}
-            />
-            {guardian?.status === "PENDING" && (
-              <Button
-                title="Resend guardian invitation"
-                disabled={busy}
-                secondary
-                onPress={() =>
-                  void run(async () => {
-                    await api.resendGuardian();
-                    await loadGuardian();
-                  }, "Invitation resend requested. Wait before requesting another.")
-                }
+              <Choices
+                label="Sex / gender"
+                variant="segmented"
+                value={sex}
+                values={{
+                  "": "Not provided",
+                  female: "Female",
+                  male: "Male",
+                  other: "Other",
+                  prefer_not_to_say: "Prefer not to say",
+                }}
+                onChange={setSex}
               />
-            )}
-            {guardianOpen && (
-              <Button
-                title="Remove guardian"
-                disabled={busy}
-                variant="dangerGhost"
-                onPress={() =>
-                  confirm(
-                    "Remove guardian?",
-                    "Their current consent will be revoked.",
-                    () =>
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <BodyText muted>{saved}</BodyText>
+                <Button
+                  title="Save changes"
+                  disabled={busy || !profile}
+                  onPress={() => {
+                    const birth = checkDate(dob, "birth");
+                    setDobError(birth.error);
+                    if (birth.error) return;
+                    setSaved("");
+                    void run(async () => {
+                      setProfile(
+                        (
+                          await api.updateProfile({
+                            full_name: name,
+                            date_of_birth: birth.value || null,
+                            phone_number: phone || null,
+                            sex_gender: sex || null,
+                          })
+                        ).patient,
+                      );
+                      setSaved(
+                        "Profile updated · " + new Date().toLocaleTimeString(),
+                      );
+                      data.refresh();
+                    });
+                  }}
+                />
+              </View>
+            </Card>
+          </View>
+          <View ref={guardianRef}>
+            <Card>
+              <Eyebrow>GUARDIAN</Eyebrow>
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: 10,
+                }}
+              >
+                <Pill tone={guardianTone}>
+                  {"Status: " + (guardian?.status ?? "Loading")}
+                </Pill>
+                {!!guardian?.email && <BodyText>{guardian.email}</BodyText>}
+              </View>
+              <BodyText muted>
+                Replacement requires new consent. Guardian medical notifications
+                remain separately gated.
+              </BodyText>
+              <Field
+                label="Guardian email"
+                value={guardianEmail}
+                onChange={setGuardianEmail}
+                keyboard="email-address"
+              />
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+                <Button
+                  title={guardianOpen ? "Replace guardian" : "Add guardian"}
+                  disabled={busy || !guardian || !guardianEmail}
+                  onPress={() => {
+                    const replacement = guardianOpen;
+                    const perform = () =>
                       void run(async () => {
-                        await api.removeGuardian();
+                        await api.setGuardian(guardianEmail, replacement);
+                        setGuardianEmail("");
                         await loadGuardian();
-                      }, "Guardian removed."),
-                  )
-                }
-              />
-            )}
-            <Button
-              title="Refresh guardian status"
-              disabled={busy}
-              variant="ghost"
-              onPress={() => void run(loadGuardian)}
+                      }, "Guardian invitation pending acceptance.");
+                    if (replacement)
+                      confirm(
+                        "Replace guardian?",
+                        "The previous guardian loses access immediately. New acceptance is required.",
+                        perform,
+                      );
+                    else perform();
+                  }}
+                />
+                {guardian?.status === "PENDING" && (
+                  <Button
+                    title="Resend guardian invitation"
+                    disabled={busy}
+                    secondary
+                    onPress={() =>
+                      void run(async () => {
+                        await api.resendGuardian();
+                        await loadGuardian();
+                      }, "Invitation resend requested. Wait before requesting another.")
+                    }
+                  />
+                )}
+                {guardianOpen && (
+                  <Button
+                    title="Remove guardian"
+                    disabled={busy}
+                    variant="dangerGhost"
+                    onPress={() =>
+                      confirm(
+                        "Remove guardian?",
+                        "Their current consent will be revoked.",
+                        () =>
+                          void run(async () => {
+                            await api.removeGuardian();
+                            await loadGuardian();
+                          }, "Guardian removed."),
+                      )
+                    }
+                  />
+                )}
+                <Button
+                  title="Refresh guardian status"
+                  disabled={busy}
+                  variant="ghost"
+                  onPress={() => void run(loadGuardian)}
+                />
+              </View>
+            </Card>
+          </View>
+          <View ref={devicesRef}>
+            <Card>
+              <Eyebrow>SIGN-IN AND DEVICES</Eyebrow>
+              <View
+                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+              >
+                <View
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 10,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: t.surface2,
+                  }}
+                >
+                  <Icon name="shield" size={20} color={t.ink2} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 15,
+                      fontWeight: "700",
+                      color: t.ink,
+                    }}
+                  >
+                    {Platform.OS === "web"
+                      ? "Current browser session"
+                      : "This device"}
+                  </Text>
+                  <BodyText muted>
+                    {Platform.OS === "web"
+                      ? "Active now · your sign-in is kept in memory only and ends when you reload or close this page."
+                      : "Active now · your sign-in is kept in secure storage on this device."}
+                  </BodyText>
+                </View>
+                <Pill tone="ok">Active now</Pill>
+              </View>
+              <View style={{ flexDirection: "row" }}>
+                <Button
+                  title="Log out"
+                  secondary
+                  disabled={busy}
+                  onPress={() =>
+                    void session.logout().catch(() => {
+                      session.clear();
+                    })
+                  }
+                />
+              </View>
+              <BodyText muted>
+                To reset your password, choose "Recover password" on the sign-in
+                screen. Resetting it ends every other sign-in.
+              </BodyText>
+            </Card>
+          </View>
+          <View ref={dataRef}>
+            <DeletionRequestCard
+              api={api}
+              session={session}
+              run={run}
+              busy={busy}
             />
           </View>
-        </Card>
-        <Card>
-          <Eyebrow>SESSION</Eyebrow>
-          <BodyText muted>Sign out of Health Wallet on this device.</BodyText>
-          <View style={{ flexDirection: "row" }}>
-            <Button
-              title="Log out"
-              secondary
-              disabled={busy}
-              onPress={() =>
-                void session.logout().catch(() => {
-                  session.clear();
-                })
-              }
-            />
-          </View>
-        </Card>
-        <DeletionRequestCard
-          api={api}
-          session={session}
-          run={run}
-          busy={busy}
-        />
+        </View>
       </View>
-    </View>
+    </>
   );
 }
 function DeletionRequestCard({
@@ -641,19 +857,17 @@ export function UploadPanel({
   live,
   onUploaded,
 }: Context & { onUploaded: () => void }) {
+  const t = useTheme();
+  const data = useWorkspaceData();
+  const wide = useWindowDimensions().width >= 1180;
   const [asset, setAsset] = useState<DocumentPicker.DocumentPickerAsset>(),
     [category, setCategory] = useState<Category>("lab_report"),
     [hospital, setHospital] = useState(""),
     [date, setDate] = useState(""),
-    [dateError, setDateError] = useState("");
-  async function pick() {
-    const result = await DocumentPicker.getDocumentAsync({
-      type: ["application/pdf", "image/jpeg", "image/png"],
-      copyToCacheDirectory: true,
-      multiple: false,
-    });
-    if (result.canceled) return;
-    const next = result.assets[0];
+    [dateError, setDateError] = useState(""),
+    [dragging, setDragging] = useState(false);
+  // The file is checked the same way whether it was chosen in the picker or dropped on the page.
+  function accept(next: DocumentPicker.DocumentPickerAsset) {
     if (!live()) {
       discardPicked(next.uri);
       return;
@@ -667,6 +881,15 @@ export function UploadPanel({
       throw e;
     }
   }
+  async function pick() {
+    const result = await DocumentPicker.getDocumentAsync({
+      type: ["application/pdf", "image/jpeg", "image/png"],
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled) return;
+    accept(result.assets[0]);
+  }
   const assetRef = useRef(asset);
   assetRef.current = asset;
   useEffect(
@@ -675,6 +898,44 @@ export function UploadPanel({
     },
     [],
   );
+  // Web only: dropping a file on the zone. It feeds the same checks as the picker; nothing is sent until "Upload original".
+  const zone = useRef<ComponentRef<typeof Pressable>>(null);
+  // The browser's File type (the name "File" here is expo-file-system's).
+  const dropped = useRef<(file: globalThis.File) => void>(() => {});
+  dropped.current = (file) =>
+    void run(async () =>
+      accept({
+        uri: URL.createObjectURL(file),
+        name: file.name,
+        mimeType: file.type,
+        size: file.size,
+        lastModified: file.lastModified,
+        file,
+      } as DocumentPicker.DocumentPickerAsset),
+    );
+  useEffect(() => {
+    const el = zone.current as unknown as HTMLElement | null;
+    if (Platform.OS !== "web" || !el?.addEventListener) return;
+    const over = (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(true);
+    };
+    const leave = () => setDragging(false);
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      const file = e.dataTransfer?.files?.[0];
+      if (file) dropped.current(file);
+    };
+    el.addEventListener("dragover", over);
+    el.addEventListener("dragleave", leave);
+    el.addEventListener("drop", drop);
+    return () => {
+      el.removeEventListener("dragover", over);
+      el.removeEventListener("dragleave", leave);
+      el.removeEventListener("drop", drop);
+    };
+  }, []);
   async function upload() {
     if (!asset) throw new InputError("Choose a file first.");
     validateFile(asset.name, asset.mimeType ?? "");
@@ -690,205 +951,311 @@ export function UploadPanel({
         ...(checked.value ? { document_date: checked.value } : {}),
       }),
     );
+    // Remember it for the "Uploads" card, and refresh the counts shown around the app.
+    data.addUpload({ name: asset.name, size: asset.size });
+    data.refresh();
     if (live()) onUploaded();
   }
-  const t = useTheme();
-  const wide = useWindowDimensions().width >= 1180;
-  const steps: [string, string][] = [
+  const steps: [IconName, string, string][] = [
     [
-      "Upload",
+      "check",
+      "Checked",
       "The server checks size, format, signature and integrity before it confirms.",
     ],
     [
-      "Extraction",
+      "shield",
+      "Stored as the original",
+      "Your original is preserved privately.",
+    ],
+    [
+      "search",
+      "Values read",
       "Reading the text from the file is a separate step and finishes later.",
     ],
     [
-      "Summary and questions",
-      "These use the extracted text, so they work once extraction is ready.",
+      "summaries",
+      "Ready",
+      "Summaries and questions work once the text has been read.",
     ],
   ];
   return (
-    <View
-      style={{
-        flexDirection: wide ? "row" : "column",
-        gap: 16,
-        alignItems: "flex-start",
-      }}
-    >
+    <>
+      <PageHeader
+        title="Upload a record"
+        subtitle="Add a PDF or a photo of a report or prescription. Your original is preserved privately."
+      />
       <View
         style={{
-          flex: wide ? 1.6 : undefined,
-          width: wide ? undefined : "100%",
+          flexDirection: wide ? "row" : "column",
+          gap: 16,
+          alignItems: "flex-start",
         }}
       >
-        <Card>
-          <BodyText muted>
-            Your original is preserved privately. The server validates size,
-            format, signature and integrity.
-          </BodyText>
-          {/* File selection area. It opens the same file picker as before; nothing is dragged or sent from here. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              asset ? "Choose a different file" : "Choose PDF, JPG, JPEG or PNG"
-            }
-            accessibilityState={{ disabled: busy }}
-            disabled={busy}
-            onPress={() => void run(pick)}
-            style={(state) => {
-              const h = state as { hovered?: boolean; focused?: boolean };
-              return [
-                {
-                  alignItems: "center" as const,
-                  gap: 8,
-                  paddingVertical: 32,
-                  paddingHorizontal: 20,
-                  borderWidth: 2,
-                  borderStyle: "dashed" as const,
-                  borderRadius: radius.lg,
-                  borderColor: h.hovered ? t.brand : t.lineStrong,
-                  backgroundColor: h.hovered ? t.brandSoft : t.surface2,
-                },
-                h.focused && focusRing(t, -3),
-                busy && { opacity: 0.45 },
-              ];
-            }}
-          >
-            <View
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: 16,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: t.surface,
+        <View
+          style={{
+            flex: wide ? 1.6 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+          }}
+        >
+          <Card>
+            {/* File selection area. It opens the file picker, and on the web a file can also be dropped here. */}
+            <Pressable
+              ref={zone}
+              accessibilityRole="button"
+              accessibilityLabel={
+                asset
+                  ? "Choose a different file"
+                  : "Choose PDF, JPG, JPEG or PNG"
+              }
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
+              onPress={() => void run(pick)}
+              style={(state) => {
+                const h = state as { hovered?: boolean; focused?: boolean };
+                const hot = h.hovered || dragging;
+                return [
+                  {
+                    alignItems: "center" as const,
+                    gap: 8,
+                    paddingVertical: 32,
+                    paddingHorizontal: 20,
+                    borderWidth: 2,
+                    borderStyle: "dashed" as const,
+                    borderRadius: radius.lg,
+                    borderColor: hot ? t.brand : t.lineStrong,
+                    backgroundColor: hot ? t.brandSoft : t.surface2,
+                  },
+                  h.focused && focusRing(t),
+                  busy && { opacity: 0.45 },
+                ];
               }}
             >
-              <Icon name="upload" size={26} color={t.brandText} />
+              <View
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: 16,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: t.surface,
+                }}
+              >
+                <Icon name="upload" size={26} color={t.brandText} />
+              </View>
+              <Text
+                style={{
+                  fontFamily: fonts.display,
+                  fontSize: 18,
+                  fontWeight: "600",
+                  color: t.ink,
+                  textAlign: "center",
+                }}
+              >
+                {asset
+                  ? "Choose a different file"
+                  : Platform.OS === "web"
+                    ? "Drop a file here or choose one"
+                    : "Choose a file"}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: 13,
+                  color: t.ink2,
+                  textAlign: "center",
+                }}
+              >
+                One file at a time. The server enforces a size limit.
+              </Text>
+              <View style={{ flexDirection: "row", gap: 6 }}>
+                {["PDF", "JPG", "JPEG", "PNG"].map((type) => (
+                  <Pill key={type}>{type}</Pill>
+                ))}
+              </View>
+            </Pressable>
+            {asset && (
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  padding: 12,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: t.line,
+                  backgroundColor: t.surface,
+                }}
+              >
+                <Icon name="file" size={22} color={t.brandText} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <BodyText>
+                    {asset.name} · {asset.size ?? "Unknown"} bytes
+                  </BodyText>
+                </View>
+              </View>
+            )}
+            <Choices
+              label="Category"
+              variant="segmented"
+              value={category}
+              values={categories}
+              onChange={(v) => setCategory(v as Category)}
+            />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+              <View style={{ flex: 1, minWidth: 220 }}>
+                <Field
+                  label="Hospital name"
+                  placeholder="Where the report is from"
+                  value={hospital}
+                  onChange={setHospital}
+                />
+              </View>
+              <View style={{ flex: 1, minWidth: 220 }}>
+                <Field
+                  label="Document date (optional)"
+                  placeholder="e.g. 2026-11-09 or 9/11/2026"
+                  value={date}
+                  onChange={(v) => {
+                    setDate(v);
+                    setDateError("");
+                  }}
+                  error={dateError}
+                />
+              </View>
             </View>
-            <Text
-              style={{
-                fontFamily: fonts.display,
-                fontSize: 18,
-                fontWeight: "600",
-                color: t.ink,
-              }}
-            >
-              {asset ? "Choose a different file" : "Choose a file"}
-            </Text>
-            <View style={{ flexDirection: "row", gap: 6 }}>
-              {["PDF", "JPG", "JPEG", "PNG"].map((type) => (
-                <Pill key={type}>{type}</Pill>
-              ))}
-            </View>
-          </Pressable>
-          {asset && (
             <View
               style={{
                 flexDirection: "row",
+                flexWrap: "wrap",
                 alignItems: "center",
+                justifyContent: "space-between",
                 gap: 12,
-                padding: 12,
-                borderRadius: radius.md,
-                borderWidth: 1,
-                borderColor: t.line,
-                backgroundColor: t.surface,
               }}
             >
-              <Icon name="file" size={22} color={t.brandText} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <BodyText>
-                  {asset.name} · {asset.size ?? "Unknown"} bytes
-                </BodyText>
-              </View>
+              <BodyText muted>
+                Completion is shown only after the server confirms the upload.
+              </BodyText>
+              <Button
+                title={busy ? "Uploading / validating…" : "Upload original"}
+                disabled={busy || !asset}
+                onPress={() => void run(upload)}
+              />
             </View>
-          )}
-          <Choices
-            label="Category"
-            value={category}
-            values={categories}
-            onChange={(v) => setCategory(v as Category)}
-          />
-          <Field
-            label="Hospital name"
-            value={hospital}
-            onChange={setHospital}
-          />
-          <Field
-            label="Document date (e.g. 2026-11-09 or 9/11/2026, optional)"
-            value={date}
-            onChange={(v) => {
-              setDate(v);
-              setDateError("");
-            }}
-            error={dateError}
-          />
-          <Button
-            title={busy ? "Uploading / validating…" : "Upload original"}
-            disabled={busy || !asset}
-            onPress={() => void run(upload)}
-          />
-          <BodyText muted>
-            Upload activity is indeterminate; completion is shown only after
-            server confirmation.
-          </BodyText>
-        </Card>
-      </View>
-      <View
-        style={{ flex: wide ? 1 : undefined, width: wide ? undefined : "100%" }}
-      >
-        <Card>
-          <Eyebrow>WHAT HAPPENS NEXT</Eyebrow>
-          {steps.map(([title, text], index) => (
-            <View key={title} style={{ flexDirection: "row", gap: 12 }}>
+          </Card>
+        </View>
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+            gap: 16,
+          }}
+        >
+          <Card>
+            <Eyebrow>UPLOADS</Eyebrow>
+            {busy && asset && (
               <View
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 14,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: t.brandSoft,
-                }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
               >
-                <Text
+                <Icon name="file" size={18} color={t.ink2} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <BodyText>{asset.name}</BodyText>
+                </View>
+                <Pill tone="high">Uploading…</Pill>
+              </View>
+            )}
+            {data.uploads.map((u) => (
+              <View
+                key={u.at + u.name}
+                style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
+              >
+                <Icon name="file" size={18} color={t.ink2} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 14,
+                      fontWeight: "600",
+                      color: t.ink,
+                    }}
+                  >
+                    {u.name}
+                  </Text>
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 12.5,
+                      color: t.ink3,
+                    }}
+                  >
+                    {u.size ? formatBytes(u.size) + " · " : ""}
+                    {new Date(u.at).toLocaleTimeString()}
+                  </Text>
+                </View>
+                <Pill tone="ok">Saved</Pill>
+              </View>
+            ))}
+            {!busy && !data.uploads.length && (
+              <BodyText muted>
+                Files you upload in this session appear here.
+              </BodyText>
+            )}
+          </Card>
+          <Card>
+            <Eyebrow>WHAT HAPPENS NEXT</Eyebrow>
+            {steps.map(([icon, title, text]) => (
+              <View key={title} style={{ flexDirection: "row", gap: 12 }}>
+                <View
                   style={{
-                    fontFamily: fonts.body,
-                    fontSize: 13,
-                    fontWeight: "700",
-                    color: t.brandText,
+                    width: 32,
+                    height: 32,
+                    borderRadius: 16,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: t.brandSoft,
                   }}
                 >
-                  {index + 1}
-                </Text>
+                  <Icon name={icon} size={16} color={t.brandText} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 15,
+                      fontWeight: "700",
+                      color: t.ink,
+                    }}
+                  >
+                    {title}
+                  </Text>
+                  <BodyText muted>{text}</BodyText>
+                </View>
               </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text
-                  style={{
-                    fontFamily: fonts.body,
-                    fontSize: 15,
-                    fontWeight: "700",
-                    color: t.ink,
-                  }}
-                >
-                  {title}
-                </Text>
-                <BodyText muted>{text}</BodyText>
-              </View>
-            </View>
-          ))}
-        </Card>
+            ))}
+          </Card>
+        </View>
       </View>
-    </View>
+    </>
   );
 }
-export function RecordsPanel(context: Context) {
-  const { api, run, busy, live } = context;
+export function RecordsPanel(
+  context: Context & {
+    onNavigate?: Navigate;
+    initialCategory?: Category;
+    initialSearch?: string;
+  },
+) {
+  const { api, run, busy, live, onNavigate } = context;
+  const styles = useStyles();
+  const t = useTheme();
+  const table = useWindowDimensions().width >= 1100;
   const [records, setRecords] = useState<MedicalDocument[]>([]),
     [more, setMore] = useState(false),
-    [search, setSearch] = useState(""),
-    [category, setCategory] = useState(""),
+    [search, setSearch] = useState(context.initialSearch ?? ""),
+    // The category chips narrow the records already loaded; hospital and dates are asked of the server.
+    [category, setCategory] = useState<string>(context.initialCategory ?? ""),
     [hospital, setHospital] = useState(""),
     [from, setFrom] = useState(""),
     [to, setTo] = useState(""),
@@ -898,7 +1265,6 @@ export function RecordsPanel(context: Context) {
     const r = await api.records({
       limit: 20,
       offset: append ? records.length : 0,
-      category: (category as Category) || undefined,
       hospital: hospital || undefined,
       uploaded_from: normalizeDate(from) || undefined,
       uploaded_to: normalizeDate(to) || undefined,
@@ -911,183 +1277,231 @@ export function RecordsPanel(context: Context) {
   useEffect(() => {
     void run(() => load());
   }, []);
-  const styles = useStyles();
-  const t = useTheme();
-  const shown = searchLoaded(records, search);
   // Hospital and date filters are tucked away; this tells the person when some are still applied.
   const hidden = [hospital, from, to].filter(Boolean).length;
+  const count = (c: Category) => records.filter((d) => d.category === c).length;
+  const shown = searchLoaded(records, search)
+    .filter((d) => !category || d.category === category)
+    .sort((a, b) => b.sort_date.localeCompare(a.sort_date));
+  const columns = { icon: 44, gap: 14 };
   return (
     <>
-      <Card>
-        <Field
-          label="Search loaded records"
-          value={search}
-          onChange={setSearch}
+      <PageHeader
+        title="Records"
+        subtitle="Every original you have uploaded. Open a record to see its details, source and integrity check."
+      >
+        <Button
+          title="Refresh"
+          variant="ghost"
+          disabled={busy}
+          onPress={() => {
+            setDetail(undefined);
+            setRecords([]);
+            void run(() => load());
+          }}
         />
-        <Choices
-          label="Category filter"
-          value={category}
-          values={{ "": "All", ...categories }}
-          onChange={setCategory}
-        />
-        {filtersOpen && (
-          <>
-            <Field
-              label="Hospital filter"
-              value={hospital}
-              onChange={setHospital}
-            />
-            <Field
-              label="Uploaded from (e.g. 2026-11-09)"
-              value={from}
-              onChange={setFrom}
-            />
-            <Field
-              label="Uploaded to (e.g. 2026-11-09)"
-              value={to}
-              onChange={setTo}
-            />
-          </>
-        )}
-        <View style={styles.row}>
-          <Button
-            title="Apply filters / refresh"
-            secondary
-            disabled={busy}
-            onPress={() => {
-              setDetail(undefined);
-              setRecords([]);
-              void run(() => load());
+        <Button title="+ Upload" onPress={() => onNavigate?.("Upload")} />
+      </PageHeader>
+      <Card flush>
+        <View style={{ padding: 20, gap: 14 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              gap: 12,
+              alignItems: "flex-start",
             }}
+          >
+            <View style={{ flex: 1, minWidth: 220 }}>
+              <Field
+                label="Search loaded records"
+                hideLabel
+                placeholder="Search by test, medicine or hospital"
+                value={search}
+                onChange={setSearch}
+              />
+            </View>
+            <Button
+              title={
+                filtersOpen
+                  ? "Hide filters"
+                  : hidden
+                    ? `Filters · ${hidden}`
+                    : "Filters"
+              }
+              variant="secondary"
+              onPress={() => setFiltersOpen((open) => !open)}
+            />
+          </View>
+          <Choices
+            label="Category filter"
+            value={category}
+            values={{
+              "": `All ${records.length}`,
+              lab_report: `Lab report ${count("lab_report")}`,
+              prescription: `Prescription ${count("prescription")}`,
+              other_medical_document: `Other ${count("other_medical_document")}`,
+            }}
+            onChange={setCategory}
           />
-          <Button
-            title={
-              filtersOpen
-                ? "Hide filters"
-                : hidden
-                  ? `More filters (${hidden} set)`
-                  : "More filters"
-            }
-            variant="ghost"
-            onPress={() => setFiltersOpen((open) => !open)}
-          />
+          {filtersOpen && (
+            <View style={{ gap: 12 }}>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                <View style={{ flex: 1, minWidth: 200 }}>
+                  <Field
+                    label="Hospital filter"
+                    value={hospital}
+                    onChange={setHospital}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: 160 }}>
+                  <Field
+                    label="Uploaded from (e.g. 2026-11-09)"
+                    value={from}
+                    onChange={setFrom}
+                  />
+                </View>
+                <View style={{ flex: 1, minWidth: 160 }}>
+                  <Field
+                    label="Uploaded to (e.g. 2026-11-09)"
+                    value={to}
+                    onChange={setTo}
+                  />
+                </View>
+              </View>
+              <View style={styles.row}>
+                <Button
+                  title="Apply filters / refresh"
+                  secondary
+                  disabled={busy}
+                  onPress={() => {
+                    setDetail(undefined);
+                    setRecords([]);
+                    void run(() => load());
+                  }}
+                />
+              </View>
+            </View>
+          )}
         </View>
-        <BodyText muted>
-          Search matches the loaded page. Load more for additional results.
-        </BodyText>
-      </Card>
-      {!records.length && busy && (
-        <Card flush>
-          {[0, 1, 2].map((i) => (
+        {!records.length && busy && (
+          <View style={{ padding: 20, borderTopWidth: 1, borderColor: t.line }}>
+            <Skeleton lines={4} />
+          </View>
+        )}
+        {!!records.length && (
+          <>
             <View
-              key={i}
               style={{
-                padding: 20,
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
                 gap: 8,
-                borderTopWidth: i ? 1 : 0,
+                paddingHorizontal: 20,
+                paddingVertical: 12,
+                borderTopWidth: 1,
                 borderColor: t.line,
               }}
             >
-              <View
-                style={{
-                  height: 12,
-                  width: "45%",
-                  borderRadius: 6,
-                  backgroundColor: t.surface3,
-                }}
-              />
-              <View
-                style={{
-                  height: 10,
-                  width: "30%",
-                  borderRadius: 5,
-                  backgroundColor: t.surface2,
-                }}
-              />
+              <BodyText muted>
+                {shown.length} of {records.length} records
+              </BodyText>
+              <BodyText muted>Newest document first</BodyText>
             </View>
-          ))}
-        </Card>
-      )}
-      {!!records.length && (
-        <Card flush>
-          <View style={{ paddingHorizontal: 20, paddingVertical: 12 }}>
-            <BodyText muted>
-              {shown.length} shown · {records.length} loaded
-            </BodyText>
-          </View>
-          {shown.map((d) => (
-            <RecordRow
-              key={d.id}
-              d={d}
-              busy={busy}
-              onOpen={() =>
-                void run(async () => {
-                  setDetail(undefined);
-                  setDetail((await api.record(d.id)).document);
-                })
-              }
-            />
-          ))}
-          {!shown.length && (
-            <EmptyState>No loaded records match this search.</EmptyState>
-          )}
-        </Card>
-      )}
-      {!records.length && !busy && (
-        <Card>
+            {table && (
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: columns.gap,
+                  paddingHorizontal: 20,
+                  paddingVertical: 10,
+                  backgroundColor: t.surface2,
+                  borderTopWidth: 1,
+                  borderColor: t.line,
+                }}
+              >
+                <View style={{ width: columns.icon }} />
+                {(
+                  [
+                    ["RECORD", 2.4],
+                    ["HOSPITAL OR LAB", 1.6],
+                    ["TYPE", 1.1],
+                    ["DOCUMENT DATE", 1.1],
+                  ] as [string, number][]
+                ).map(([label, flex]) => (
+                  <View key={label} style={{ flex }}>
+                    <Eyebrow strong>{label}</Eyebrow>
+                  </View>
+                ))}
+                <View style={{ width: 18 }} />
+              </View>
+            )}
+            {shown.map((d) => (
+              <RecordRow
+                key={d.id}
+                d={d}
+                busy={busy}
+                table={table}
+                onOpen={() =>
+                  void run(async () => {
+                    setDetail(undefined);
+                    setDetail((await api.record(d.id)).document);
+                  })
+                }
+              />
+            ))}
+            {!shown.length && (
+              <EmptyState>No loaded records match this search.</EmptyState>
+            )}
+          </>
+        )}
+        {!records.length && !busy && (
           <EmptyState title="No records">
             No available records match the filters.
           </EmptyState>
-        </Card>
-      )}
+        )}
+      </Card>
       {more && (
-        <Button
-          title="Load more records"
-          disabled={busy}
-          onPress={() => void run(() => load(true))}
-        />
+        <View style={{ flexDirection: "row" }}>
+          <Button
+            title="Load more records"
+            disabled={busy}
+            onPress={() => void run(() => load(true))}
+          />
+        </View>
       )}
       {detail && (
-        <SideSheet
-          visible
-          title={detail.original_filename}
+        <RecordSheet
+          context={context}
+          document={detail}
           onClose={() => setDetail(undefined)}
-        >
-          {/* The page behind the drawer is covered, so results and errors are repeated here. */}
-          <Notice message={context.message ?? ""} busy={busy} />
-          <RecordDetail
-            key={detail.id}
-            {...context}
-            document={detail}
-            onRemoved={() => {
-              setRecords((previous) =>
-                previous.filter((record) => record.id !== detail.id),
-              );
-              setDetail(undefined);
-            }}
-          />
-        </SideSheet>
+          onRemoved={() =>
+            setRecords((previous) =>
+              previous.filter((record) => record.id !== detail.id),
+            )
+          }
+        />
       )}
     </>
   );
 }
-/** One document in the library list. The whole row opens the record. */
+/** One document in the library list. The whole row opens the record. Wide windows show it as table columns. */
 function RecordRow({
   d,
   busy,
+  table,
   onOpen,
 }: {
   d: MedicalDocument;
   busy: boolean;
+  table: boolean;
   onOpen: () => void;
 }) {
   const t = useTheme();
-  const [box, ink, tone] =
-    d.category === "lab_report"
-      ? [t.brandSoft, t.brandText, "brand" as const]
-      : d.category === "prescription"
-        ? [t.lowSoft, t.low, "low" as const]
-        : [t.surface3, t.ink2, "muted" as const];
+  const look = categoryLook(t, d.category);
+  const date = d.document_date ?? d.uploaded_at.slice(0, 10);
+  const subtitle = `${fileKind(d.content_type)} · ${formatBytes(d.size_bytes)}`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -1119,33 +1533,95 @@ function RecordRow({
           borderRadius: 12,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: box,
+          backgroundColor: look.box,
         }}
       >
-        <Icon name="records" size={20} color={ink} />
+        <Icon name={look.icon} size={20} color={look.ink} />
       </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Text
-          numberOfLines={1}
-          style={{
-            fontFamily: fonts.body,
-            fontSize: 15,
-            fontWeight: "700",
-            color: t.ink,
-          }}
-        >
-          {d.original_filename}
-        </Text>
-        <Text style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}>
-          {d.hospital_name} · {d.document_date ?? d.uploaded_at.slice(0, 10)}
-        </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-          <Pill tone={tone}>{d.category_label}</Pill>
-          <Pill tone={statusTone(d.processing_status)}>
-            {d.processing_status}
-          </Pill>
+      {table ? (
+        <>
+          <View style={{ flex: 2.4, minWidth: 0, gap: 4 }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                fontFamily: fonts.body,
+                fontSize: 15,
+                fontWeight: "700",
+                color: t.ink,
+              }}
+            >
+              {d.original_filename}
+            </Text>
+            <View
+              style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+            >
+              <Text
+                style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
+              >
+                {subtitle}
+              </Text>
+              {d.processing_status !== "completed" && (
+                <Pill tone={statusTone(d.processing_status)}>
+                  {d.processing_status}
+                </Pill>
+              )}
+            </View>
+          </View>
+          <Text
+            numberOfLines={1}
+            style={{
+              flex: 1.6,
+              fontFamily: fonts.body,
+              fontSize: 14,
+              color: t.ink2,
+            }}
+          >
+            {d.hospital_name}
+          </Text>
+          <View style={{ flex: 1.1, alignItems: "flex-start" }}>
+            <Pill tone={look.tone}>{look.short}</Pill>
+          </View>
+          <Text
+            style={{
+              flex: 1.1,
+              fontFamily: fonts.body,
+              fontSize: 14,
+              color: t.ink2,
+            }}
+          >
+            {date}
+            {d.document_date ? "" : " (uploaded)"}
+          </Text>
+        </>
+      ) : (
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontFamily: fonts.body,
+              fontSize: 15,
+              fontWeight: "700",
+              color: t.ink,
+            }}
+          >
+            {d.original_filename}
+          </Text>
+          <Text
+            numberOfLines={1}
+            style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
+          >
+            {subtitle} · {d.hospital_name} · {date}
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            <Pill tone={look.tone}>{look.short}</Pill>
+            {d.processing_status !== "completed" && (
+              <Pill tone={statusTone(d.processing_status)}>
+                {d.processing_status}
+              </Pill>
+            )}
+          </View>
         </View>
-      </View>
+      )}
       <Icon name="chevron" size={18} color={t.ink3} />
     </Pressable>
   );
@@ -1421,22 +1897,13 @@ function SummaryCard({ summary }: { summary: Summary }) {
     </View>
   );
 }
-// "2026-03-01" -> "Mar 1". The date is read as UTC, the same way the server dates timeline entries.
-const shortDate = (iso: string) => {
-  const d = new Date(iso + "T00:00:00Z");
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleDateString(undefined, {
-        month: "short",
-        day: "numeric",
-        timeZone: "UTC",
-      });
-};
 export function TimelinePanel(context: Context) {
   const { api, run, busy } = context;
   const t = useTheme();
+  const wide = useWindowDimensions().width >= 1180;
   const [timeline, setTimeline] = useState<Timeline>(),
-    [source, setSource] = useState<MedicalDocument>();
+    [source, setSource] = useState<MedicalDocument>(),
+    [filter, setFilter] = useState("");
   async function load(append = false) {
     const r = await api.timeline({
       limit: 20,
@@ -1451,32 +1918,37 @@ export function TimelinePanel(context: Context) {
   useEffect(() => {
     void run(() => load());
   }, []);
+  const all = timeline?.entries ?? [];
+  const entries = all.filter((e) => !filter || e.document.category === filter);
   // Group by year (taken from event_date), keeping the server's newest-first order.
   const years: { year: string; entries: TimelineEntry[] }[] = [];
-  for (const e of timeline?.entries ?? []) {
+  for (const e of entries) {
     const year = e.event_date.slice(0, 4);
     const last = years[years.length - 1];
     if (last && last.year === year) last.entries.push(e);
     else years.push({ year, entries: [e] });
   }
+  const dates = all.map((e) => e.event_date).sort();
+  const fallbacks = all.filter((e) => e.date_source !== "document_date").length;
+  const hospitals = new Set(all.map((e) => e.document.hospital_name)).size;
   return (
     <>
-      <BodyText muted>
-        Newest first · document date, otherwise UTC upload date. Deleted and
-        restricted sources are excluded by the backend.
-      </BodyText>
-      {/* Legend for the two kinds of dot on the timeline. */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 18 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <TimelineDot confirmed />
-          <BodyText muted>Document date</BodyText>
-        </View>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <TimelineDot confirmed={false} />
-          <BodyText muted>Upload date fallback</BodyText>
-        </View>
-      </View>
-      <View style={{ flexDirection: "row" }}>
+      <PageHeader
+        title="Timeline"
+        subtitle="Your records in the order they happened, by document date."
+      >
+        <Choices
+          label="Filter timeline"
+          hideLabel
+          value={filter}
+          values={{
+            "": "Everything",
+            lab_report: "Lab report",
+            prescription: "Prescription",
+            other_medical_document: "Other",
+          }}
+          onChange={setFilter}
+        />
         <Button
           title="Refresh timeline"
           disabled={busy}
@@ -1487,517 +1959,950 @@ export function TimelinePanel(context: Context) {
             void run(() => load());
           }}
         />
-      </View>
-      {!timeline && busy && (
-        <Card>
-          <Skeleton lines={4} />
-        </Card>
-      )}
-      {years.map(({ year, entries }) => (
-        <View key={year} style={{ gap: 4 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "baseline",
-              gap: 10,
-              paddingVertical: 6,
-            }}
-          >
-            <Text
-              accessibilityRole="header"
-              style={{
-                fontFamily: fonts.display,
-                fontSize: 22,
-                fontWeight: "600",
-                color: t.ink,
-              }}
-            >
-              {year}
-            </Text>
-            <Text
-              style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink3 }}
-            >
-              {entries.length} {entries.length === 1 ? "record" : "records"}
-            </Text>
-          </View>
-          {entries.map((e, i) => (
-            <View
-              key={e.source_document_id}
-              style={{ flexDirection: "row", gap: 14 }}
-            >
-              {/* The rail: a dot for the entry and a line down to the next one. */}
-              <View style={{ width: 28, alignItems: "center" }}>
-                <View
-                  aria-hidden
+      </PageHeader>
+      <View
+        style={{
+          flexDirection: wide ? "row" : "column",
+          gap: 16,
+          alignItems: "flex-start",
+        }}
+      >
+        <View
+          style={{
+            flex: wide ? 1.6 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+            gap: 4,
+          }}
+        >
+          <BodyText muted>
+            Newest first · document date, otherwise UTC upload date. Deleted and
+            restricted sources are excluded by the backend.
+          </BodyText>
+          {!timeline && busy && (
+            <Card>
+              <Skeleton lines={4} />
+            </Card>
+          )}
+          {years.map(({ year, entries: group }) => (
+            <View key={year} style={{ gap: 4 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "baseline",
+                  gap: 10,
+                  paddingVertical: 6,
+                }}
+              >
+                <Text
+                  accessibilityRole="header"
                   style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 13,
-                    width: 2,
-                    backgroundColor: t.line,
-                    ...(i === entries.length - 1
-                      ? { height: 24 }
-                      : { bottom: 0 }),
+                    fontFamily: fonts.display,
+                    fontSize: 22,
+                    fontWeight: "600",
+                    color: t.ink,
                   }}
-                />
-                <View style={{ marginTop: 18 }}>
-                  <TimelineDot confirmed={e.date_source === "document_date"} />
-                </View>
+                >
+                  {year}
+                </Text>
+                <Text
+                  style={{
+                    fontFamily: fonts.body,
+                    fontSize: 13,
+                    color: t.ink3,
+                  }}
+                >
+                  {group.length} {group.length === 1 ? "record" : "records"}
+                </Text>
               </View>
-              <View style={{ flex: 1, minWidth: 0, paddingBottom: 12 }}>
-                <Card>
+              {group.map((e, i) => {
+                const look = categoryLook(t, e.document.category);
+                const when = dayMonth(e.event_date);
+                const fallback = e.date_source !== "document_date";
+                return (
                   <View
-                    style={{
-                      flexDirection: "row",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: 8,
-                    }}
+                    key={e.source_document_id}
+                    style={{ flexDirection: "row", gap: 12 }}
                   >
-                    <Text
+                    <View
                       style={{
-                        fontFamily: fonts.display,
-                        fontSize: 20,
-                        fontWeight: "600",
-                        color: t.ink,
+                        width: 44,
+                        alignItems: "flex-end",
+                        paddingTop: 14,
                       }}
                     >
-                      {shortDate(e.event_date)}
-                    </Text>
-                    <Pill tone="brand">{e.document.category_label}</Pill>
+                      <Text
+                        style={{
+                          fontFamily: fonts.display,
+                          fontSize: 20,
+                          fontWeight: "600",
+                          color: t.ink,
+                        }}
+                      >
+                        {when.day}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: fonts.body,
+                          fontSize: 12,
+                          color: t.ink3,
+                        }}
+                      >
+                        {when.month}
+                      </Text>
+                    </View>
+                    {/* The rail: a circle with the category icon, and a line down to the next entry. */}
+                    <View style={{ width: 36, alignItems: "center" }}>
+                      <View
+                        aria-hidden
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          left: 17,
+                          width: 2,
+                          backgroundColor: t.line,
+                          ...(i === group.length - 1
+                            ? { height: 24 }
+                            : { bottom: 0 }),
+                        }}
+                      />
+                      <View
+                        aria-hidden
+                        style={{
+                          marginTop: 12,
+                          width: 36,
+                          height: 36,
+                          borderRadius: 18,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          backgroundColor: look.box,
+                          borderWidth: 2,
+                          borderColor: t.surface,
+                        }}
+                      >
+                        <Icon name={look.icon} size={16} color={look.ink} />
+                      </View>
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0, paddingBottom: 12 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Open timeline source"
+                        accessibilityState={{ disabled: busy }}
+                        disabled={busy}
+                        onPress={() =>
+                          void run(async () =>
+                            setSource(
+                              (await api.record(e.source_document_id)).document,
+                            ),
+                          )
+                        }
+                        style={(state) => {
+                          const h = state as {
+                            hovered?: boolean;
+                            focused?: boolean;
+                          };
+                          return [
+                            {
+                              gap: 6,
+                              padding: 16,
+                              borderRadius: radius.md,
+                              borderWidth: 1,
+                              borderColor: h.hovered ? t.lineStrong : t.line,
+                              backgroundColor: t.surface,
+                            },
+                            h.focused && focusRing(t),
+                          ];
+                        }}
+                      >
+                        <View
+                          style={{
+                            flexDirection: "row",
+                            alignItems: "flex-start",
+                            justifyContent: "space-between",
+                            gap: 10,
+                          }}
+                        >
+                          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                            <BodyText>{e.document.original_filename}</BodyText>
+                            <Text
+                              numberOfLines={1}
+                              style={{
+                                fontFamily: fonts.body,
+                                fontSize: 13,
+                                color: t.ink2,
+                              }}
+                            >
+                              {e.document.hospital_name}
+                            </Text>
+                          </View>
+                          <Pill tone={look.tone}>{look.short}</Pill>
+                        </View>
+                        <BodyText muted>
+                          {e.date_source === "document_date"
+                            ? "Document date"
+                            : "Upload date fallback"}{" "}
+                          · {e.document.processing_status}
+                        </BodyText>
+                        {fallback && (
+                          <View style={{ flexDirection: "row" }}>
+                            <Pill tone="high">Upload date</Pill>
+                          </View>
+                        )}
+                      </Pressable>
+                    </View>
                   </View>
-                  <BodyText>{e.document.original_filename}</BodyText>
-                  <BodyText muted>
-                    {e.date_source === "document_date"
-                      ? "Document date"
-                      : "Upload date fallback"}{" "}
-                    · {e.document.processing_status}
-                  </BodyText>
-                  <View style={{ flexDirection: "row" }}>
-                    <Button
-                      title="Open timeline source"
-                      secondary
-                      disabled={busy}
-                      onPress={() =>
-                        void run(async () =>
-                          setSource(
-                            (await api.record(e.source_document_id)).document,
-                          ),
-                        )
-                      }
-                    />
-                  </View>
-                </Card>
-              </View>
+                );
+              })}
             </View>
           ))}
+          {timeline && !entries.length && (
+            <Card>
+              <EmptyState title="Nothing on the timeline yet">
+                {all.length
+                  ? "No records of this type."
+                  : "No available timeline records."}
+              </EmptyState>
+            </Card>
+          )}
+          {timeline?.pagination.has_more && (
+            <View style={{ flexDirection: "row" }}>
+              <Button
+                title="Load more timeline entries"
+                disabled={busy}
+                onPress={() => void run(() => load(true))}
+              />
+            </View>
+          )}
         </View>
-      ))}
-      {timeline && !timeline.entries.length && (
-        <Card>
-          <EmptyState title="Nothing on the timeline yet">
-            No available timeline records.
-          </EmptyState>
-        </Card>
-      )}
-      {timeline?.pagination.has_more && (
-        <Button
-          title="Load more timeline entries"
-          disabled={busy}
-          onPress={() => void run(() => load(true))}
-        />
-      )}
-      {source && (
-        <SideSheet
-          visible
-          title={source.original_filename}
-          onClose={() => setSource(undefined)}
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+          }}
         >
-          {/* The page behind the drawer is covered, so results and errors are repeated here. */}
-          <Notice message={context.message ?? ""} busy={busy} />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            <Pill tone="brand">{source.category_label}</Pill>
-            <Pill tone={statusTone(source.processing_status)}>
-              {source.processing_status}
-            </Pill>
-          </View>
-          <Section title="Source record">
-            <Detail label="Hospital" value={source.hospital_name} />
-            <Detail
-              label="Document date"
-              value={source.document_date ?? "Not provided"}
-            />
-            <Detail label="Uploaded" value={source.uploaded_at} />
-          </Section>
-        </SideSheet>
+          <Card>
+            <Eyebrow>CHRONOLOGY SUMMARY</Eyebrow>
+            {!timeline && <Skeleton lines={3} />}
+            {!!timeline && !all.length && (
+              <BodyText muted>Nothing to summarise yet.</BodyText>
+            )}
+            {!!all.length && (
+              <>
+                <BodyText>
+                  {all.length} records
+                  {timeline?.pagination.has_more ? " loaded so far" : ""}, from{" "}
+                  {dates[0]} to {dates[dates.length - 1]}, across {hospitals}{" "}
+                  {hospitals === 1 ? "hospital or lab" : "hospitals and labs"}.
+                </BodyText>
+                {!!fallbacks && (
+                  <BodyText muted>
+                    {fallbacks}{" "}
+                    {fallbacks === 1 ? "record uses" : "records use"} the upload
+                    date because no document date was given.
+                  </BodyText>
+                )}
+              </>
+            )}
+            <BodyText muted>
+              Trend lines for a single test will appear once lab values are
+              available in structured form. Today your reports are stored as
+              documents, not as numbers.
+            </BodyText>
+          </Card>
+        </View>
+      </View>
+      {source && (
+        <RecordSheet
+          context={context}
+          document={source}
+          onClose={() => setSource(undefined)}
+        />
       )}
     </>
   );
 }
-/** The dot on the timeline: filled with a tick for a date taken from the document, dashed for the upload-date fallback. */
-function TimelineDot({ confirmed }: { confirmed: boolean }) {
-  const t = useTheme();
-  return (
-    <View
-      aria-hidden
-      style={{
-        width: 28,
-        height: 28,
-        borderRadius: 14,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: confirmed ? t.brand : t.surface,
-        borderWidth: 2,
-        borderStyle: confirmed ? "solid" : "dashed",
-        borderColor: confirmed ? t.brand : t.high,
-      }}
-    >
-      {confirmed && <Icon name="check" size={14} color={t.brandInk} />}
-    </View>
-  );
-}
-export function HistoryPanel(context: Context) {
+export function HistoryPanel(context: Context & { onNavigate?: Navigate }) {
   const { api, run, busy } = context;
   const t = useTheme();
-  const [id, setId] = useState(""),
-    [history, setHistory] = useState<History>();
+  const wide = useWindowDimensions().width >= 1180;
+  const data = useWorkspaceData();
+  // The latest summary opened in this session is shown again when you come back to this screen.
+  const latest = data.summaries[0];
+  const [id, setId] = useState(latest?.id ?? ""),
+    [history, setHistory] = useState<History | undefined>(latest?.data),
+    [sourceCount, setSourceCount] = useState<number | undefined>(
+      latest?.sourceCount,
+    ),
+    [openedAt, setOpenedAt] = useState<string | undefined>(latest?.at);
+  const show = (summary: {
+    id: string;
+    data: History;
+    sourceCount?: number;
+  }) => {
+    setId(summary.id);
+    setHistory(summary.data);
+    if (summary.sourceCount !== undefined) setSourceCount(summary.sourceCount);
+    setOpenedAt((previous) => previous ?? new Date().toISOString());
+    data.saveSummary(summary);
+  };
   return (
     <>
-      <Card>
-        <Text
-          accessibilityRole="header"
+      <PageHeader
+        title="Summaries"
+        subtitle="A plain-language history built only from your uploaded reports."
+      >
+        {!!id && (
+          <Button
+            title="Refresh history summary"
+            secondary
+            disabled={busy}
+            onPress={() =>
+              void run(async () =>
+                show({ id, data: (await api.history(id)).history }),
+              )
+            }
+          />
+        )}
+        <Button
+          title="Request history summary"
+          disabled={busy}
+          onPress={() => {
+            setHistory(undefined);
+            setOpenedAt(undefined);
+            void run(async () => {
+              const result = await api.requestHistory();
+              const loaded = (await api.history(result.history.id)).history;
+              setSourceCount(result.history.source_count);
+              show({
+                id: result.history.id,
+                data: loaded,
+                sourceCount: result.history.source_count,
+              });
+            });
+          }}
+        />
+      </PageHeader>
+      <BodyText muted>
+        Available lab evidence is summarized in separate source sections.
+        Unsupported or contradictory evidence is not inferred.
+      </BodyText>
+      <View
+        style={{
+          flexDirection: wide ? "row" : "column",
+          gap: 16,
+          alignItems: "flex-start",
+        }}
+      >
+        <View
           style={{
-            fontFamily: fonts.display,
-            fontSize: 20,
-            fontWeight: "600",
-            color: t.ink,
+            flex: wide ? 1.7 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+            gap: 16,
           }}
         >
-          Longitudinal summary
-        </Text>
-        <BodyText muted>
-          Available lab evidence is summarized in separate source sections.
-          Unsupported or contradictory evidence is not inferred.
-        </BodyText>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          <Button
-            title="Request history summary"
-            disabled={busy}
-            onPress={() => {
-              setHistory(undefined);
-              void run(async () => {
-                const result = await api.requestHistory();
-                setId(result.history.id);
-                setHistory((await api.history(result.history.id)).history);
-              });
-            }}
-          />
-          {!!id && (
-            <Button
-              title="Refresh history summary"
-              secondary
-              disabled={busy}
-              onPress={() =>
-                void run(async () =>
-                  setHistory((await api.history(id)).history),
-                )
-              }
-            />
+          {!history && busy && (
+            <Card>
+              <Skeleton lines={5} />
+            </Card>
           )}
-        </View>
-      </Card>
-      {!history && busy && (
-        <Card>
-          <Skeleton lines={5} />
-        </Card>
-      )}
-      {history && (
-        <Card>
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              alignItems: "center",
-              gap: 10,
-            }}
-          >
-            <BodyText>Status: {history.status ?? "Unavailable"}</BodyText>
-            {!!history.status && (
-              <Pill tone={statusTone(history.status)}>{history.status}</Pill>
-            )}
-          </View>
-          {history.status === "failed" && (
-            <BodyText>
-              Summary processing failed. No completed history is available.
-            </BodyText>
+          {!history && !busy && (
+            <Card>
+              <EmptyState title="No summary yet">
+                Request a history summary to build one from your reports.
+              </EmptyState>
+            </Card>
           )}
-          {history.entries.map((e) => (
-            <View
-              key={e.source_document_id}
-              style={{
-                gap: 8,
-                paddingTop: 14,
-                borderTopWidth: 1,
-                borderColor: t.line,
-              }}
-            >
-              <Eyebrow>
-                {e.date} · {e.date_source}
-              </Eyebrow>
-              <BodyText>
-                {e.text ?? "Insufficient supported evidence."}
-              </BodyText>
-              <View style={{ flexDirection: "row" }}>
-                <Button
-                  title="Check history source"
-                  variant="soft"
-                  disabled={busy}
-                  onPress={() =>
-                    void run(async () => {
-                      const record = (await api.record(e.source_document_id))
-                        .document;
-                      Alert.alert(
-                        "Source record",
-                        record.original_filename + " · " + record.hospital_name,
-                      );
-                    })
-                  }
-                />
-              </View>
-            </View>
-          ))}
-          {!history.entries.length && (
-            <BodyText>No completed source sections yet.</BodyText>
-          )}
-          {!!history.limitations?.length && (
-            <View
-              style={{
-                gap: 6,
-                padding: 14,
-                borderRadius: radius.md,
-                backgroundColor: t.surface2,
-              }}
-            >
+          {history && (
+            <Card>
               <Text
+                accessibilityRole="header"
                 style={{
-                  fontFamily: fonts.body,
-                  fontSize: 14,
-                  fontWeight: "700",
+                  fontFamily: fonts.display,
+                  fontSize: 20,
+                  fontWeight: "600",
                   color: t.ink,
                 }}
               >
-                Limitations
+                History summary
               </Text>
-              {history.limitations.map((l) => (
-                <BodyText key={l} muted>
-                  {l}
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: 10,
+                }}
+              >
+                <BodyText>Status: {history.status ?? "Unavailable"}</BodyText>
+                {!!history.status && (
+                  <Pill tone={statusTone(history.status)}>
+                    {history.status}
+                  </Pill>
+                )}
+              </View>
+              <BodyText muted>
+                {openedAt
+                  ? `Opened ${new Date(openedAt).toLocaleString()}`
+                  : ""}
+                {sourceCount ? ` · ${sourceCount} source records` : ""}
+                {` · ${history.entries.length} ${history.entries.length === 1 ? "section" : "sections"}`}
+              </BodyText>
+              {history.status === "failed" && (
+                <BodyText>
+                  Summary processing failed. No completed history is available.
                 </BodyText>
+              )}
+              {history.entries.map((e, index) => (
+                <View
+                  key={e.source_document_id}
+                  style={{
+                    gap: 8,
+                    paddingTop: 14,
+                    borderTopWidth: 1,
+                    borderColor: t.line,
+                  }}
+                >
+                  <Eyebrow>
+                    {e.date} · {e.date_source}
+                  </Eyebrow>
+                  <BodyText>
+                    {e.text ?? "Insufficient supported evidence."}
+                  </BodyText>
+                  <View style={{ flexDirection: "row" }}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Check history source [${index + 1}]`}
+                      accessibilityState={{ disabled: busy }}
+                      disabled={busy}
+                      onPress={() =>
+                        void run(async () => {
+                          const record = (
+                            await api.record(e.source_document_id)
+                          ).document;
+                          Alert.alert(
+                            "Source record",
+                            record.original_filename +
+                              " · " +
+                              record.hospital_name,
+                          );
+                        })
+                      }
+                      style={(state) => [
+                        {
+                          flexDirection: "row" as const,
+                          alignItems: "center" as const,
+                          gap: 4,
+                          minHeight: 28,
+                          paddingHorizontal: 10,
+                          borderRadius: 8,
+                          borderWidth: 1,
+                          borderColor: t.line,
+                          backgroundColor: t.surface2,
+                        },
+                        (state as { focused?: boolean }).focused &&
+                          focusRing(t),
+                      ]}
+                    >
+                      <Icon name="file" size={12} color={t.ink2} />
+                      <Text
+                        style={{
+                          fontFamily: fonts.body,
+                          fontSize: 13,
+                          fontWeight: "600",
+                          color: t.ink2,
+                        }}
+                      >
+                        {`[${index + 1}]`}
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
               ))}
-            </View>
+              {!history.entries.length && (
+                <BodyText>No completed source sections yet.</BodyText>
+              )}
+              {!!history.limitations?.length && (
+                <View
+                  style={{
+                    gap: 6,
+                    padding: 14,
+                    borderRadius: radius.md,
+                    backgroundColor: t.surface2,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 14,
+                      fontWeight: "700",
+                      color: t.ink,
+                    }}
+                  >
+                    Not inferred.
+                  </Text>
+                  {history.limitations.map((l) => (
+                    <BodyText key={l} muted>
+                      {l}
+                    </BodyText>
+                  ))}
+                </View>
+              )}
+            </Card>
           )}
-        </Card>
-      )}
+        </View>
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+            gap: 16,
+          }}
+        >
+          <Card>
+            <Eyebrow>HOW THIS IS WRITTEN</Eyebrow>
+            <CanList
+              items={[
+                { ok: true, text: "Repeats what your uploaded reports say." },
+                {
+                  ok: true,
+                  text: "Links each point to the record it came from.",
+                },
+                {
+                  ok: false,
+                  text: "No guessing when the evidence is missing.",
+                },
+                { ok: false, text: "No diagnosis and no treatment advice." },
+              ]}
+            />
+          </Card>
+          <Card>
+            <Eyebrow>EARLIER SUMMARIES</Eyebrow>
+            {!data.summaries.length && (
+              <BodyText muted>
+                Summaries you open in this session are listed here.
+              </BodyText>
+            )}
+            {data.summaries.map((summary) => (
+              <Pressable
+                key={summary.id}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  "Open summary from " + new Date(summary.at).toLocaleString()
+                }
+                disabled={busy}
+                onPress={() =>
+                  void run(async () =>
+                    show({
+                      id: summary.id,
+                      data: (await api.history(summary.id)).history,
+                    }),
+                  )
+                }
+                style={(state) => [
+                  {
+                    flexDirection: "row" as const,
+                    alignItems: "center" as const,
+                    justifyContent: "space-between" as const,
+                    gap: 10,
+                    padding: 10,
+                    borderRadius: radius.md,
+                    backgroundColor: (state as { hovered?: boolean }).hovered
+                      ? t.surface2
+                      : "transparent",
+                  },
+                ]}
+              >
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 14,
+                      fontWeight: "600",
+                      color: t.ink,
+                    }}
+                  >
+                    {new Date(summary.at).toLocaleDateString()}
+                  </Text>
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 12.5,
+                      color: t.ink3,
+                    }}
+                  >
+                    {summary.data.entries.length} sections
+                    {summary.sourceCount
+                      ? ` · ${summary.sourceCount} records`
+                      : ""}
+                  </Text>
+                </View>
+                {summary.id === id && <Pill tone="ok">Current</Pill>}
+              </Pressable>
+            ))}
+          </Card>
+        </View>
+      </View>
     </>
   );
 }
+// Suggested questions. They only fill in the question box; the server decides whether the records can answer them.
+const suggestions = [
+  "What was my latest Vitamin D result?",
+  "Which medicines have I been prescribed?",
+  "Has my LDL cholesterol changed?",
+];
+// The server accepts at most 1000 bytes; counting bytes keeps longer text in other scripts from being refused.
+const questionBytes = (q: string) =>
+  typeof TextEncoder !== "undefined"
+    ? new TextEncoder().encode(q).length
+    : q.length;
 export function RagPanel({ api, run, busy }: Context) {
   const t = useTheme();
   const wide = useWindowDimensions().width >= 1180;
+  const data = useWorkspaceData();
   const [question, setQuestion] = useState(""),
     // The question that was actually sent, so the conversation does not change while you type the next one.
     [asked, setAsked] = useState(""),
     [result, setResult] = useState<RagResult>();
   const insufficient = result?.status === "insufficient";
+  const tooLong = questionBytes(question) > 1000;
+  const canSend = !busy && !!question.trim() && !tooLong;
+  const send = (text: string) => {
+    setResult(undefined);
+    setAsked(text);
+    void run(async () => setResult((await api.ask(text)).result));
+  };
+  const hospitals = new Set(data.documents.map((d) => d.hospital_name)).size;
   return (
-    <View
-      style={{
-        flexDirection: wide ? "row" : "column",
-        gap: 16,
-        alignItems: "flex-start",
-      }}
-    >
+    <>
+      <PageHeader
+        title="Ask your records"
+        subtitle="Ask a factual question. Answers come only from documents you have uploaded and show where they came from."
+      />
       <View
         style={{
-          flex: wide ? 1 : undefined,
-          width: wide ? undefined : "100%",
-          minWidth: 0,
+          flexDirection: wide ? "row" : "column",
+          gap: 16,
+          alignItems: "flex-start",
         }}
       >
-        <Card>
-          <BodyText muted>
-            Ask a factual question grounded in your available records. This tool
-            cannot diagnose or recommend treatment.
-          </BodyText>
-          {!!asked && (
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+          }}
+        >
+          <Card>
+            <BodyText muted>
+              Ask a factual question grounded in your available records. This
+              tool cannot diagnose or recommend treatment.
+            </BodyText>
+            {!!asked && (
+              <View
+                style={{
+                  alignSelf: "flex-end",
+                  maxWidth: "90%",
+                  padding: 12,
+                  borderRadius: 18,
+                  borderBottomRightRadius: 6,
+                  backgroundColor: t.brand,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: fonts.body,
+                    fontSize: 15,
+                    lineHeight: 22,
+                    color: t.brandInk,
+                  }}
+                >
+                  {asked}
+                </Text>
+              </View>
+            )}
+            {!!asked && busy && !result && (
+              <BodyText muted>Searching your records…</BodyText>
+            )}
+            {result && (
+              <View style={{ flexDirection: "row", gap: 12 }}>
+                <View
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 12,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: t.brandSoft,
+                  }}
+                >
+                  <Icon name="summaries" size={18} color={t.brandText} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
+                  <View
+                    style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+                  >
+                    <Pill tone={insufficient ? "high" : "ok"}>
+                      {insufficient
+                        ? "INSUFFICIENT EVIDENCE"
+                        : "GROUNDED RESPONSE"}
+                    </Pill>
+                    <Pill>{"Mode: " + result.mode}</Pill>
+                  </View>
+                  <View
+                    style={
+                      insufficient
+                        ? {
+                            gap: 6,
+                            padding: 14,
+                            borderRadius: radius.md,
+                            backgroundColor: t.highSoft,
+                          }
+                        : undefined
+                    }
+                  >
+                    <BodyText>{result.answer}</BodyText>
+                    {insufficient && (
+                      <BodyText muted>
+                        The records did not support an answer, so none is given.
+                      </BodyText>
+                    )}
+                  </View>
+                  {!!result.citations.length && (
+                    <View
+                      style={{
+                        gap: 10,
+                        padding: 12,
+                        borderRadius: radius.md,
+                        backgroundColor: t.surface2,
+                        borderWidth: 1,
+                        borderColor: t.line,
+                      }}
+                    >
+                      <Eyebrow strong>SOURCES</Eyebrow>
+                      {result.citations.map((c) => (
+                        <View
+                          key={c.id}
+                          style={{
+                            gap: 6,
+                            padding: 12,
+                            borderRadius: radius.md,
+                            backgroundColor: t.surface,
+                            borderWidth: 1,
+                            borderColor: t.line,
+                          }}
+                        >
+                          <BodyText>
+                            {c.id} · {c.document_name}
+                          </BodyText>
+                          <BodyText muted>
+                            {c.document_date ?? c.upload_date?.slice(0, 10)} ·{" "}
+                            {c.page === null
+                              ? "Page unavailable"
+                              : `Page ${c.page}`}
+                          </BodyText>
+                          <BodyText>“{c.quote}”</BodyText>
+                          <View style={{ flexDirection: "row" }}>
+                            <Button
+                              title={"Check citation " + c.id}
+                              variant="soft"
+                              disabled={busy}
+                              onPress={() =>
+                                void run(async () => {
+                                  const record = (
+                                    await api.record(c.document_id)
+                                  ).document;
+                                  Alert.alert(
+                                    "Citation source",
+                                    record.original_filename +
+                                      " · " +
+                                      record.hospital_name,
+                                  );
+                                })
+                              }
+                            />
+                          </View>
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  {!result.citations.length && (
+                    <BodyText>No supporting citations available.</BodyText>
+                  )}
+                </View>
+              </View>
+            )}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {suggestions.map((text) => (
+                <Pressable
+                  key={text}
+                  accessibilityRole="button"
+                  accessibilityLabel={"Ask: " + text}
+                  disabled={busy}
+                  onPress={() => {
+                    setQuestion(text);
+                    send(text);
+                  }}
+                  style={(state) => [
+                    {
+                      minHeight: 36,
+                      justifyContent: "center" as const,
+                      paddingHorizontal: 12,
+                      borderRadius: 999,
+                      borderWidth: 1,
+                      borderColor: (state as { hovered?: boolean }).hovered
+                        ? t.brand
+                        : t.lineStrong,
+                      backgroundColor: t.surface,
+                      opacity: busy ? 0.5 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 13.5,
+                      fontWeight: "600",
+                      color: t.ink2,
+                    }}
+                  >
+                    {text}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <View
+              style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}
+            >
+              <View style={{ flex: 1 }}>
+                <Field
+                  label="Question about your records"
+                  hideLabel
+                  placeholder="Ask about a test, a date or a medicine"
+                  value={question}
+                  onChange={setQuestion}
+                  multiline
+                  minHeight={64}
+                  maxLength={500}
+                  onEnter={() => canSend && send(question)}
+                />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Ask my records"
+                accessibilityState={{ disabled: !canSend }}
+                disabled={!canSend}
+                onPress={() => send(question)}
+                style={(state) => [
+                  {
+                    width: 52,
+                    height: 52,
+                    borderRadius: 14,
+                    alignItems: "center" as const,
+                    justifyContent: "center" as const,
+                    backgroundColor: (state as { hovered?: boolean }).hovered
+                      ? t.brandHover
+                      : t.brand,
+                    opacity: canSend ? 1 : 0.45,
+                  },
+                  (state as { focused?: boolean }).focused && focusRing(t),
+                ]}
+              >
+                <Icon name="send" size={20} color={t.brandInk} />
+              </Pressable>
+            </View>
             <View
               style={{
-                alignSelf: "flex-end",
-                maxWidth: "90%",
-                padding: 12,
-                borderRadius: 18,
-                borderBottomRightRadius: 6,
-                backgroundColor: t.brand,
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                gap: 8,
               }}
             >
+              <BodyText muted>
+                {Platform.OS === "web"
+                  ? "Enter to send · Shift+Enter for a new line"
+                  : "Tap the arrow to send"}
+              </BodyText>
               <Text
                 style={{
                   fontFamily: fonts.body,
-                  fontSize: 15,
-                  lineHeight: 22,
-                  color: t.brandInk,
+                  fontSize: 13,
+                  color: tooLong ? t.danger : t.ink3,
                 }}
               >
-                {asked}
+                {[...question].length} / 500
               </Text>
             </View>
-          )}
-          {!!asked && busy && !result && (
-            <BodyText muted>Searching your records…</BodyText>
-          )}
-          {result && (
-            <View style={{ flexDirection: "row", gap: 12 }}>
+          </Card>
+        </View>
+        <View
+          style={{
+            flex: wide ? undefined : undefined,
+            width: wide ? 320 : "100%",
+            gap: 16,
+          }}
+        >
+          <Card>
+            <Eyebrow>WHAT IT CAN DO</Eyebrow>
+            <CanList
+              items={[
+                { ok: true, text: "Find a result or a date in your reports." },
+                { ok: true, text: "Show which report a result came from." },
+                { ok: true, text: "Quote the line it relied on." },
+                { ok: false, text: "Diagnose a condition." },
+                { ok: false, text: "Recommend treatment or medicines." },
+              ]}
+            />
+          </Card>
+          <Card>
+            <View
+              style={{
+                flexDirection: "row",
+                gap: 12,
+                alignItems: "flex-start",
+              }}
+            >
               <View
                 style={{
                   width: 36,
                   height: 36,
-                  borderRadius: 12,
+                  borderRadius: 18,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: t.brandSoft,
+                  backgroundColor: t.surface2,
                 }}
               >
-                <Icon name="ask" size={18} color={t.brandText} />
+                <Icon name="file" size={18} color={t.ink2} />
               </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 12 }}>
-                <View
-                  style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  style={{
+                    fontFamily: fonts.body,
+                    fontSize: 15,
+                    fontWeight: "700",
+                    color: t.ink,
+                  }}
                 >
-                  <Pill tone={insufficient ? "high" : "ok"}>
-                    {insufficient
-                      ? "INSUFFICIENT EVIDENCE"
-                      : "GROUNDED RESPONSE"}
-                  </Pill>
-                  <Pill>{"Mode: " + result.mode}</Pill>
-                </View>
-                <View
-                  style={
-                    insufficient
-                      ? {
-                          gap: 6,
-                          padding: 14,
-                          borderRadius: radius.md,
-                          backgroundColor: t.highSoft,
-                        }
-                      : undefined
-                  }
-                >
-                  <BodyText>{result.answer}</BodyText>
-                  {insufficient && (
-                    <BodyText muted>
-                      The records did not support an answer, so none is given.
-                    </BodyText>
-                  )}
-                </View>
-                {result.citations.map((c) => (
-                  <View
-                    key={c.id}
-                    style={{
-                      gap: 6,
-                      padding: 14,
-                      borderRadius: radius.md,
-                      backgroundColor: t.surface2,
-                      borderWidth: 1,
-                      borderColor: t.line,
-                    }}
-                  >
-                    <BodyText>
-                      {c.id} · {c.document_name}
-                    </BodyText>
-                    <BodyText muted>
-                      {c.document_date ?? c.upload_date?.slice(0, 10)} ·{" "}
-                      {c.page === null ? "Page unavailable" : `Page ${c.page}`}
-                    </BodyText>
-                    <BodyText>“{c.quote}”</BodyText>
-                    <View style={{ flexDirection: "row" }}>
-                      <Button
-                        title={"Check citation " + c.id}
-                        variant="soft"
-                        disabled={busy}
-                        onPress={() =>
-                          void run(async () => {
-                            const record = (await api.record(c.document_id))
-                              .document;
-                            Alert.alert(
-                              "Citation source",
-                              record.original_filename +
-                                " · " +
-                                record.hospital_name,
-                            );
-                          })
-                        }
-                      />
-                    </View>
-                  </View>
-                ))}
-                {!result.citations.length && (
-                  <BodyText>No supporting citations available.</BodyText>
+                  {data.documentsReady
+                    ? `Searching ${data.documents.length}${data.documentsMore ? "+" : ""} records`
+                    : "Searching your records"}
+                </Text>
+                {data.documentsReady && (
+                  <BodyText muted>
+                    From {hospitals}{" "}
+                    {hospitals === 1 ? "hospital or lab" : "hospitals and labs"}
+                    .
+                  </BodyText>
                 )}
               </View>
             </View>
-          )}
-          <Field
-            label="Question about your records"
-            value={question}
-            onChange={setQuestion}
-            multiline
-          />
-          <View style={{ flexDirection: "row" }}>
-            <Button
-              title="Ask my records"
-              disabled={busy || !question.trim()}
-              onPress={() => {
-                setResult(undefined);
-                setAsked(question);
-                void run(async () =>
-                  setResult((await api.ask(question)).result),
-                );
-              }}
-            />
-          </View>
-        </Card>
+          </Card>
+        </View>
       </View>
-      <View
-        style={{
-          flex: wide ? undefined : undefined,
-          width: wide ? 300 : "100%",
-        }}
-      >
-        <Card>
-          <Eyebrow>WHAT THIS TOOL WILL NOT DO</Eyebrow>
-          {[
-            "Diagnose a condition",
-            "Recommend treatment",
-            "Answer when your records do not support it",
-          ].map((line) => (
-            <View key={line} style={{ flexDirection: "row", gap: 10 }}>
-              <View
-                style={{
-                  width: 6,
-                  height: 6,
-                  borderRadius: 3,
-                  marginTop: 9,
-                  backgroundColor: t.danger,
-                }}
-              />
-              <View style={{ flex: 1 }}>
-                <BodyText muted>{line}</BodyText>
-              </View>
-            </View>
-          ))}
-        </Card>
-      </View>
-    </View>
+    </>
   );
 }
 export function SharingPanel({ api, run, busy, live }: Context) {
@@ -2033,357 +2938,406 @@ export function SharingPanel({ api, run, busy, live }: Context) {
       setCreated(undefined);
   }, [created, now]);
   const over = selected.length > 20;
+  const [filter, setFilter] = useState("");
+  const data = useWorkspaceData();
+  const visible = searchLoaded(records, filter);
+  const activeCount = grants.filter(
+    (g) => grantState(g, now) === "Active",
+  ).length;
   return (
-    <View
-      style={{
-        flexDirection: wide ? "row" : "column",
-        gap: 16,
-        alignItems: "flex-start",
-      }}
-    >
+    <>
+      <PageHeader
+        title="Sharing"
+        subtitle="Give a doctor or family member access to exactly the records you choose. You can end access at any time."
+      />
       <View
         style={{
-          flex: wide ? 1.25 : undefined,
-          width: wide ? undefined : "100%",
-          minWidth: 0,
-        }}
-      >
-        <Card>
-          <Eyebrow>CHOOSE EXACTLY WHAT TO SHARE</Eyebrow>
-          <BodyText muted>
-            Nothing is selected by default. Each grant includes only the records
-            you select.
-          </BodyText>
-          {!records.length && busy && <Skeleton lines={4} />}
-          {!records.length && !busy && (
-            <EmptyState>No available records to share.</EmptyState>
-          )}
-          {!!records.length && (
-            <ScrollView
-              nestedScrollEnabled
-              style={{
-                maxHeight: 380,
-                borderWidth: 1,
-                borderColor: t.line,
-                borderRadius: radius.md,
-              }}
-            >
-              {records.map((d, i) => {
-                const on = selected.includes(d.id);
-                return (
-                  <Pressable
-                    key={d.id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${on ? "✓ " : ""}${d.original_filename}`}
-                    accessibilityState={{ selected: on, disabled: busy }}
-                    disabled={busy}
-                    onPress={() => {
-                      setCreated(undefined);
-                      setSelected((ids) =>
-                        ids.includes(d.id)
-                          ? ids.filter((i) => i !== d.id)
-                          : [...ids, d.id],
-                      );
-                    }}
-                    style={(state) => {
-                      const h = state as {
-                        hovered?: boolean;
-                        focused?: boolean;
-                      };
-                      return [
-                        {
-                          flexDirection: "row" as const,
-                          alignItems: "center" as const,
-                          gap: 12,
-                          padding: 12,
-                          borderTopWidth: i ? 1 : 0,
-                          borderColor: t.line,
-                          backgroundColor: on
-                            ? t.brandSoft
-                            : h.hovered
-                              ? t.surface2
-                              : "transparent",
-                        },
-                        h.focused && focusRing(t, -3),
-                      ];
-                    }}
-                  >
-                    <View
-                      aria-hidden
-                      style={{
-                        width: 22,
-                        height: 22,
-                        borderRadius: 6,
-                        borderWidth: 1.5,
-                        borderColor: on ? t.brand : t.lineStrong,
-                        backgroundColor: on ? t.brand : t.surface,
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
-                    >
-                      {on && <Icon name="check" size={14} color={t.brandInk} />}
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontFamily: fonts.body,
-                          fontSize: 15,
-                          fontWeight: "600",
-                          color: t.ink,
-                        }}
-                      >
-                        {d.original_filename}
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontFamily: fonts.body,
-                          fontSize: 13,
-                          color: t.ink2,
-                        }}
-                      >
-                        {d.hospital_name} ·{" "}
-                        {d.document_date ?? d.uploaded_at.slice(0, 10)}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          )}
-          {more && (
-            <View style={{ flexDirection: "row" }}>
-              <Button
-                title="Load more selectable records"
-                secondary
-                disabled={busy}
-                onPress={() =>
-                  void run(async () => {
-                    const r = await api.records({
-                      limit: 100,
-                      offset: records.length,
-                    });
-                    setRecords([...records, ...r.documents]);
-                    setMore(r.pagination.has_more);
-                  })
-                }
-              />
-            </View>
-          )}
-          <Text
-            style={{
-              fontFamily: fonts.body,
-              fontSize: 15,
-              fontWeight: "700",
-              color: over ? t.danger : t.ink,
-            }}
-          >
-            {selected.length} records selected (maximum 20)
-          </Text>
-          <Choices
-            label="Sharing method"
-            variant="segmented"
-            value={method}
-            values={{ unique_link: "Online link", qr_code: "QR code" }}
-            onChange={setMethod}
-          />
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-            <Button
-              title="Create selected-record share"
-              disabled={busy || !selected.length || selected.length > 20}
-              onPress={() => {
-                setCreated(undefined);
-                void run(async () => {
-                  const grant = await api.share(
-                    [...selected],
-                    method as "qr_code" | "unique_link",
-                  );
-                  if (live()) {
-                    setCreated(grant);
-                    setSelected([]);
-                    setGrants((await api.grants()).grants);
-                  }
-                });
-              }}
-            />
-            <Button
-              title="Refresh shares & selection"
-              variant="ghost"
-              disabled={busy}
-              onPress={() => void run(load)}
-            />
-          </View>
-        </Card>
-      </View>
-      <View
-        style={{
-          flex: wide ? 1 : undefined,
-          width: wide ? undefined : "100%",
-          minWidth: 0,
+          flexDirection: wide ? "row" : "column",
           gap: 16,
+          alignItems: "flex-start",
         }}
       >
-        {created && (
+        <View
+          style={{
+            flex: wide ? 1.25 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+          }}
+        >
           <Card>
-            <BodyText>
-              Share created · expires{" "}
-              {new Date(created.grant.expires_at).toLocaleString()}
+            <Eyebrow>CHOOSE EXACTLY WHAT TO SHARE</Eyebrow>
+            <BodyText muted>
+              Nothing is selected by default. Each grant includes only the
+              records you select.
             </BodyText>
-            {created.qr_svg && (
-              // A QR code is always drawn on white, even in dark mode, so cameras can read it.
-              <View
+            <Field
+              label="Filter records"
+              hideLabel
+              placeholder="Filter records"
+              value={filter}
+              onChange={setFilter}
+            />
+            {!records.length && busy && <Skeleton lines={4} />}
+            {!records.length && !busy && (
+              <EmptyState>No available records to share.</EmptyState>
+            )}
+            {!!records.length && (
+              <ScrollView
+                nestedScrollEnabled
                 style={{
-                  alignSelf: "flex-start",
-                  padding: 12,
+                  maxHeight: 380,
+                  borderWidth: 1,
+                  borderColor: t.line,
                   borderRadius: radius.md,
-                  backgroundColor: "#FFFFFF",
                 }}
               >
-                <SvgXml
-                  xml={created.qr_svg}
-                  width={200}
-                  height={200}
-                  accessibilityLabel="Backend-generated selected-record share QR code"
+                {visible.map((d, i) => {
+                  const on = selected.includes(d.id);
+                  const look = categoryLook(t, d.category);
+                  return (
+                    <Pressable
+                      key={d.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${on ? "✓ " : ""}${d.original_filename}`}
+                      accessibilityState={{ selected: on, disabled: busy }}
+                      disabled={busy}
+                      onPress={() => {
+                        setCreated(undefined);
+                        setSelected((ids) =>
+                          ids.includes(d.id)
+                            ? ids.filter((i) => i !== d.id)
+                            : [...ids, d.id],
+                        );
+                      }}
+                      style={(state) => {
+                        const h = state as {
+                          hovered?: boolean;
+                          focused?: boolean;
+                        };
+                        return [
+                          {
+                            flexDirection: "row" as const,
+                            alignItems: "center" as const,
+                            gap: 12,
+                            padding: 12,
+                            borderTopWidth: i ? 1 : 0,
+                            borderColor: t.line,
+                            backgroundColor: on
+                              ? t.brandSoft
+                              : h.hovered
+                                ? t.surface2
+                                : "transparent",
+                          },
+                          h.focused && focusRing(t, -3),
+                        ];
+                      }}
+                    >
+                      <View
+                        aria-hidden
+                        style={{
+                          width: 22,
+                          height: 22,
+                          borderRadius: 6,
+                          borderWidth: 1.5,
+                          borderColor: on ? t.brand : t.lineStrong,
+                          backgroundColor: on ? t.brand : t.surface,
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        {on && (
+                          <Icon name="check" size={14} color={t.brandInk} />
+                        )}
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontFamily: fonts.body,
+                            fontSize: 15,
+                            fontWeight: "600",
+                            color: t.ink,
+                          }}
+                        >
+                          {d.original_filename}
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            fontFamily: fonts.body,
+                            fontSize: 13,
+                            color: t.ink2,
+                          }}
+                        >
+                          {d.hospital_name} ·{" "}
+                          {d.document_date ?? d.uploaded_at.slice(0, 10)}
+                        </Text>
+                      </View>
+                      <Pill tone={look.tone}>{look.short}</Pill>
+                    </Pressable>
+                  );
+                })}
+                {!visible.length && (
+                  <EmptyState>No loaded records match this filter.</EmptyState>
+                )}
+              </ScrollView>
+            )}
+            {more && (
+              <View style={{ flexDirection: "row" }}>
+                <Button
+                  title="Load more selectable records"
+                  secondary
+                  disabled={busy}
+                  onPress={() =>
+                    void run(async () => {
+                      const r = await api.records({
+                        limit: 100,
+                        offset: records.length,
+                      });
+                      setRecords([...records, ...r.documents]);
+                      setMore(r.pagination.has_more);
+                    })
+                  }
                 />
               </View>
             )}
-            <Detail label="Link" value={created.share_url} mono />
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-              <Button
-                title="Copy link"
-                secondary
-                disabled={busy}
-                onPress={() =>
-                  void run(async () => {
-                    if (grantState(created.grant) !== "Active") {
-                      setCreated(undefined);
-                      throw new InputError(
-                        "This share has expired. Create a new share.",
-                      );
-                    }
-                    if (!(await Clipboard.setStringAsync(created.share_url)))
-                      throw new InputError(
-                        "The link could not be copied on this device.",
-                      );
-                  }, "Link copied. Keep your clipboard private; expiry and revocation remain enforced by the backend.")
-                }
-              />
-              <Button
-                title="Share link"
-                secondary
-                onPress={() =>
-                  void run(async () => {
-                    if (grantState(created.grant) !== "Active") {
-                      setCreated(undefined);
-                      throw new InputError(
-                        "This share has expired. Create a new share.",
-                      );
-                    }
-                    await Share.share({ message: created.share_url });
-                  })
-                }
-              />
-            </View>
-            <BodyText muted>
-              The opaque link is held only on this screen until copied or shared
-              explicitly. Clipboard and exported copies remain outside app
-              control.
-            </BodyText>
-          </Card>
-        )}
-        <Card flush>
-          <View style={{ paddingHorizontal: 20, paddingVertical: 14 }}>
             <Text
-              accessibilityRole="header"
               style={{
-                fontFamily: fonts.display,
-                fontSize: 18,
-                fontWeight: "600",
-                color: t.ink,
+                fontFamily: fonts.body,
+                fontSize: 15,
+                fontWeight: "700",
+                color: over ? t.danger : t.ink,
               }}
             >
-              Your shares
+              {selected.length} records selected (maximum 20)
             </Text>
-          </View>
-          {grants.map((g) => {
-            const state = grantState(g, now);
-            return (
-              <View
-                key={g.id}
-                style={{
-                  gap: 10,
-                  padding: 20,
-                  borderTopWidth: 1,
-                  borderColor: t.line,
-                  opacity: state === "Active" ? 1 : 0.8,
+            <Choices
+              label="Share as"
+              variant="segmented"
+              value={method}
+              values={{ unique_link: "Link", qr_code: "QR code" }}
+              onChange={setMethod}
+            />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+              <Button
+                title="Create selected-record share"
+                disabled={busy || !selected.length || selected.length > 20}
+                onPress={() => {
+                  setCreated(undefined);
+                  void run(async () => {
+                    const grant = await api.share(
+                      [...selected],
+                      method as "qr_code" | "unique_link",
+                    );
+                    if (live()) {
+                      setCreated(grant);
+                      setSelected([]);
+                      setGrants((await api.grants()).grants);
+                      data.refresh();
+                    }
+                  });
                 }}
-              >
+              />
+              <Button
+                title="Clear selection"
+                variant="ghost"
+                disabled={busy || !selected.length}
+                onPress={() => {
+                  setCreated(undefined);
+                  setSelected([]);
+                }}
+              />
+              <Button
+                title="Refresh shares & selection"
+                variant="ghost"
+                disabled={busy}
+                onPress={() => void run(load)}
+              />
+            </View>
+          </Card>
+        </View>
+        <View
+          style={{
+            flex: wide ? 1 : undefined,
+            width: wide ? undefined : "100%",
+            minWidth: 0,
+            gap: 16,
+          }}
+        >
+          {created && (
+            <Card>
+              <BodyText>
+                Share created · expires{" "}
+                {new Date(created.grant.expires_at).toLocaleString()}
+              </BodyText>
+              {created.qr_svg && (
+                // A QR code is always drawn on white, even in dark mode, so cameras can read it.
                 <View
                   style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 10,
+                    alignSelf: "flex-start",
+                    padding: 12,
+                    borderRadius: radius.md,
+                    backgroundColor: "#FFFFFF",
                   }}
                 >
-                  <Text
+                  <SvgXml
+                    xml={created.qr_svg}
+                    width={200}
+                    height={200}
+                    accessibilityLabel="Backend-generated selected-record share QR code"
+                  />
+                </View>
+              )}
+              <Detail label="Link" value={created.share_url} mono />
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+                <Button
+                  title="Copy link"
+                  secondary
+                  disabled={busy}
+                  onPress={() =>
+                    void run(async () => {
+                      if (grantState(created.grant) !== "Active") {
+                        setCreated(undefined);
+                        throw new InputError(
+                          "This share has expired. Create a new share.",
+                        );
+                      }
+                      if (!(await Clipboard.setStringAsync(created.share_url)))
+                        throw new InputError(
+                          "The link could not be copied on this device.",
+                        );
+                    }, "Link copied. Keep your clipboard private; expiry and revocation remain enforced by the backend.")
+                  }
+                />
+                <Button
+                  title="Share link"
+                  secondary
+                  onPress={() =>
+                    void run(async () => {
+                      if (grantState(created.grant) !== "Active") {
+                        setCreated(undefined);
+                        throw new InputError(
+                          "This share has expired. Create a new share.",
+                        );
+                      }
+                      await Share.share({ message: created.share_url });
+                    })
+                  }
+                />
+              </View>
+              <BodyText muted>
+                The opaque link is held only on this screen until copied or
+                shared explicitly. Clipboard and exported copies remain outside
+                app control.
+              </BodyText>
+            </Card>
+          )}
+          <Card flush>
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                paddingHorizontal: 20,
+                paddingVertical: 14,
+              }}
+            >
+              <Text
+                accessibilityRole="header"
+                style={{
+                  fontFamily: fonts.display,
+                  fontSize: 18,
+                  fontWeight: "600",
+                  color: t.ink,
+                }}
+              >
+                Your shares
+              </Text>
+              <Pill tone={activeCount ? "ok" : "muted"}>
+                {activeCount + " active"}
+              </Pill>
+            </View>
+            {grants.map((g) => {
+              const state = grantState(g, now);
+              return (
+                <View
+                  key={g.id}
+                  style={{
+                    gap: 10,
+                    padding: 20,
+                    borderTopWidth: 1,
+                    borderColor: t.line,
+                    opacity: state === "Active" ? 1 : 0.8,
+                  }}
+                >
+                  <View
                     style={{
-                      fontFamily: fonts.body,
-                      fontSize: 15,
-                      fontWeight: "700",
-                      color: t.ink,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 10,
                     }}
                   >
-                    {g.sharing_method === "qr_code"
-                      ? "QR share"
-                      : "Online link"}
-                  </Text>
-                  <Pill
-                    tone={
-                      state === "Active"
-                        ? "ok"
-                        : state === "Revoked"
-                          ? "danger"
-                          : "muted"
-                    }
-                  >
-                    {state}
-                  </Pill>
-                </View>
-                <BodyText muted>
-                  Created {new Date(g.created_at).toLocaleString()} · expires{" "}
-                  {new Date(g.expires_at).toLocaleString()}
-                </BodyText>
-                {state === "Active" && (
-                  <View style={{ flexDirection: "row" }}>
-                    <Button
-                      title="Revoke share"
-                      variant="dangerGhost"
-                      disabled={busy}
-                      onPress={() =>
-                        confirm(
-                          "Revoke this share?",
-                          "The doctor will lose access on the next request. Files already exported cannot be recalled.",
-                          () =>
-                            void run(async () => {
-                              await api.revoke(g.id);
-                              setCreated(undefined);
-                              setGrants((await api.grants()).grants);
-                            }, "Share revoked."),
-                        )
+                    <Text
+                      style={{
+                        fontFamily: fonts.body,
+                        fontSize: 15,
+                        fontWeight: "700",
+                        color: t.ink,
+                      }}
+                    >
+                      {g.sharing_method === "qr_code"
+                        ? "QR share"
+                        : "Online link"}
+                    </Text>
+                    <Pill
+                      tone={
+                        state === "Active"
+                          ? "ok"
+                          : state === "Revoked"
+                            ? "danger"
+                            : "muted"
                       }
-                    />
+                    >
+                      {state}
+                    </Pill>
                   </View>
-                )}
-              </View>
-            );
-          })}
-          {!grants.length && !busy && (
-            <EmptyState>No sharing grants yet.</EmptyState>
-          )}
-        </Card>
+                  <BodyText muted>
+                    Created {new Date(g.created_at).toLocaleString()} · expires{" "}
+                    {new Date(g.expires_at).toLocaleString()}
+                  </BodyText>
+                  {state === "Active" && (
+                    <View style={{ flexDirection: "row" }}>
+                      <Button
+                        title="Revoke share"
+                        variant="dangerGhost"
+                        disabled={busy}
+                        onPress={() =>
+                          confirm(
+                            "Revoke this share?",
+                            "The doctor will lose access on the next request. Files already exported cannot be recalled.",
+                            () =>
+                              void run(async () => {
+                                await api.revoke(g.id);
+                                setCreated(undefined);
+                                setGrants((await api.grants()).grants);
+                                data.refresh();
+                              }, "Share revoked."),
+                          )
+                        }
+                      />
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+            {!grants.length && !busy && (
+              <EmptyState>No sharing grants yet.</EmptyState>
+            )}
+          </Card>
+        </View>
       </View>
-    </View>
+    </>
   );
 }

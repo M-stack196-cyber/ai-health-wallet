@@ -19,6 +19,7 @@ import {
   useTheme,
   type Theme,
 } from "./theme";
+import { Icon } from "./Icon";
 
 // Light-theme colours as plain values. Kept as one literal block on purpose: tests/r8.quality.ts reads it to check
 // the 4.5:1 contrast of text on both backgrounds. The full light and dark palettes live in theme.ts (same hex values).
@@ -384,9 +385,21 @@ export function BodyText({
   return <Text style={muted ? styles.muted : styles.text}>{children}</Text>;
 }
 /** Small uppercase label above a block of content. */
-export function Eyebrow({ children }: { children: ReactNode }) {
+export function Eyebrow({
+  children,
+  strong = false,
+}: {
+  children: ReactNode;
+  /** Use on a tinted panel, where the default grey would be too faint. */
+  strong?: boolean;
+}) {
   const styles = useStyles();
-  return <Text style={styles.eyebrow}>{children}</Text>;
+  const t = useTheme();
+  return (
+    <Text style={[styles.eyebrow, strong && { color: t.ink2 }]}>
+      {children}
+    </Text>
+  );
 }
 /** Page title in the display font. */
 export function Title({ children }: { children: ReactNode }) {
@@ -450,6 +463,12 @@ export function Field({
   keyboard = "default",
   multiline = false,
   error = "",
+  placeholder,
+  hideLabel = false,
+  readOnly = false,
+  maxLength,
+  onEnter,
+  minHeight,
 }: {
   label: string;
   value: string;
@@ -458,17 +477,49 @@ export function Field({
   keyboard?: KeyboardTypeOptions;
   multiline?: boolean;
   error?: string;
+  placeholder?: string;
+  /** Keep the label for screen readers but do not draw it (for example a search bar). */
+  hideLabel?: boolean;
+  /** Shown as a field but not editable, for example the account email. */
+  readOnly?: boolean;
+  maxLength?: number;
+  /** Web only: called when Enter is pressed without Shift (Shift+Enter still adds a new line). */
+  onEnter?: () => void;
+  /** Height of a multiline field (default 110). */
+  minHeight?: number;
 }) {
   const t = useTheme();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
   return (
     <View>
-      <Text style={styles.label}>{label}</Text>
+      {!hideLabel && <Text style={styles.label}>{label}</Text>}
       <TextInput
         accessibilityLabel={label}
         value={value}
         onChangeText={onChange}
+        placeholder={placeholder}
+        editable={!readOnly}
+        maxLength={maxLength}
+        onSubmitEditing={!multiline ? onEnter : undefined}
+        onKeyPress={(event) => {
+          const key = event.nativeEvent as unknown as {
+            key: string;
+            shiftKey?: boolean;
+          };
+          if (
+            multiline &&
+            onEnter &&
+            Platform.OS === "web" &&
+            key.key === "Enter" &&
+            !key.shiftKey
+          ) {
+            (
+              event as unknown as { preventDefault?: () => void }
+            ).preventDefault?.();
+            onEnter();
+          }
+        }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         secureTextEntry={secret}
@@ -481,7 +532,11 @@ export function Field({
           styles.input,
           focused && { borderColor: t.brand, ...focusRing(t, 2, true) },
           !!error && { borderColor: t.danger },
-          multiline && { minHeight: 110, textAlignVertical: "top" },
+          readOnly && { backgroundColor: t.surface2, color: t.ink2 },
+          multiline && {
+            minHeight: minHeight ?? 110,
+            textAlignVertical: "top",
+          },
         ]}
       />
       {!!error && (
@@ -528,19 +583,26 @@ export function Choices({
   values,
   onChange,
   variant = "chips",
+  hideLabel = false,
 }: {
   label: string;
   value: string;
   values: Record<string, string>;
   onChange: (s: string) => void;
   variant?: "chips" | "segmented";
+  /** Keep the group's name for screen readers but do not draw it. */
+  hideLabel?: boolean;
 }) {
   const styles = useStyles();
   const segmented = variant === "segmented";
   return (
-    <View style={{ gap: 8 }}>
-      <Text style={styles.label}>{label}</Text>
-      <View style={segmented ? styles.segmented : styles.row}>
+    <View style={{ gap: 8, flexShrink: 1, maxWidth: "100%" }}>
+      {!hideLabel && <Text style={styles.label}>{label}</Text>}
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        style={segmented ? styles.segmented : styles.row}
+      >
         {Object.entries(values).map(([v, l]) => {
           const on = value === v;
           return (
@@ -782,6 +844,72 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
             backgroundColor: t.surface3,
           }}
         />
+      ))}
+    </View>
+  );
+}
+
+/** Page heading: a title, a one-line description and optional action buttons on the right. */
+export function PageHeader({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View
+      style={{
+        flexDirection: "row",
+        flexWrap: "wrap",
+        alignItems: "flex-end",
+        justifyContent: "space-between",
+        gap: 16,
+      }}
+    >
+      <View style={{ flex: 1, minWidth: 240, gap: 6 }}>
+        <Title>{title}</Title>
+        {!!subtitle && <BodyText muted>{subtitle}</BodyText>}
+      </View>
+      {children ? (
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            gap: 10,
+            flexShrink: 1,
+            maxWidth: "100%",
+          }}
+        >
+          {children}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+/** A list of "can do" (green tick) and "will not do" (red cross) lines. */
+export function CanList({ items }: { items: { ok: boolean; text: string }[] }) {
+  const t = useTheme();
+  return (
+    <View style={{ gap: 10 }}>
+      {items.map((item) => (
+        <View
+          key={item.text}
+          style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}
+        >
+          <View style={{ marginTop: 2 }}>
+            <Icon
+              name={item.ok ? "check" : "x"}
+              size={18}
+              color={item.ok ? t.ok : t.danger}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <BodyText muted>{item.text}</BodyText>
+          </View>
+        </View>
       ))}
     </View>
   );
