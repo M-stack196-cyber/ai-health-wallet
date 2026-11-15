@@ -16,6 +16,7 @@ import {
   EmptyState,
   Eyebrow,
   Pill,
+  RecordBadge,
   Skeleton,
   Title,
 } from "./ui";
@@ -23,6 +24,9 @@ import {
   categoryLook,
   fileKind,
   formatBytes,
+  formatDateTime,
+  formatDisplayDate,
+  formatDocSubtitle,
   greeting,
   longDate,
 } from "./format";
@@ -164,7 +168,10 @@ function DocRow({
   onOpen: () => void;
 }) {
   const t = useTheme();
+  const wide = useWindowDimensions().width >= 860;
   const look = categoryLook(t, d.category);
+  const formattedDate = formatDisplayDate(d.document_date ?? d.uploaded_at);
+
   return (
     <Pressable
       accessibilityRole="button"
@@ -176,7 +183,7 @@ function DocRow({
           {
             flexDirection: "row" as const,
             alignItems: "center" as const,
-            gap: 14,
+            gap: 16,
             paddingVertical: 14,
             paddingHorizontal: 20,
             borderTopWidth: first ? 0 : 1,
@@ -187,52 +194,139 @@ function DocRow({
         ];
       }}
     >
-      <View
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 12,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: look.box,
-        }}
-      >
-        <Icon name={look.icon} size={20} color={look.ink} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text
-          numberOfLines={1}
-          style={{
-            fontFamily: fonts.body,
-            fontSize: 15,
-            fontWeight: "700",
-            color: t.ink,
-          }}
-        >
-          {d.original_filename}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
-        >
-          {fileKind(d.content_type)} · {formatBytes(d.size_bytes)} ·{" "}
-          {d.hospital_name}
-        </Text>
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 6,
-            alignItems: "center",
-          }}
-        >
-          <Pill tone={look.tone}>{look.short}</Pill>
-          <Text style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}>
-            {d.document_date ?? d.uploaded_at.slice(0, 10)}
-          </Text>
-        </View>
-      </View>
-      <Icon name="chevron" size={18} color={t.ink3} />
+      {wide ? (
+        <>
+          {/* 1: Category Icon + Title & file metadata */}
+          <View
+            style={{
+              flex: 1.5,
+              minWidth: 0,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 14,
+            }}
+          >
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 12,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: look.box,
+                flexShrink: 0,
+              }}
+            >
+              <Icon name={look.icon} size={20} color={look.ink} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: 15,
+                  fontWeight: "700",
+                  color: t.ink,
+                }}
+              >
+                {d.original_filename}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
+              >
+                {formatDocSubtitle(d.content_type, d.size_bytes)}
+              </Text>
+            </View>
+          </View>
+
+          {/* 2: Hospital / Lab name */}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text
+              numberOfLines={1}
+              style={{ fontFamily: fonts.body, fontSize: 13.5, color: t.ink2 }}
+            >
+              {d.hospital_name}
+            </Text>
+          </View>
+
+          {/* 3 & 4: Category badge pill + Formatted Date + Chevron */}
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 14,
+              flexShrink: 0,
+            }}
+          >
+            <RecordBadge category={d.category} />
+            <Text
+              style={{
+                fontFamily: fonts.body,
+                fontSize: 13,
+                color: t.ink2,
+                minWidth: 85,
+                textAlign: "right",
+              }}
+            >
+              {formattedDate}
+            </Text>
+            <Icon name="chevron" size={16} color={t.ink3} />
+          </View>
+        </>
+      ) : (
+        <>
+          <View
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 12,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: look.box,
+            }}
+          >
+            <Icon name={look.icon} size={20} color={look.ink} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                fontFamily: fonts.body,
+                fontSize: 15,
+                fontWeight: "700",
+                color: t.ink,
+              }}
+            >
+              {d.original_filename}
+            </Text>
+            <Text
+              numberOfLines={1}
+              style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
+            >
+              {[formatDocSubtitle(d.content_type, d.size_bytes), d.hospital_name]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: 6,
+                alignItems: "center",
+              }}
+            >
+              <RecordBadge category={d.category} />
+              <Text
+                style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
+              >
+                {formattedDate}
+              </Text>
+            </View>
+          </View>
+          <Icon name="chevron" size={18} color={t.ink3} />
+        </>
+      )}
     </Pressable>
   );
 }
@@ -297,7 +391,7 @@ export function HomePanel({
       at: g.created_at,
       icon: "share",
       title: kind + " created",
-      detail: "Expires " + new Date(g.expires_at).toLocaleDateString(),
+      detail: "Expires " + formatDisplayDate(g.expires_at),
     });
     if (g.revoked_at)
       feed.push({
@@ -357,7 +451,17 @@ export function HomePanel({
         }}
       >
         <View style={{ flex: 1, minWidth: 260, gap: 6 }}>
-          <Eyebrow>{longDate()}</Eyebrow>
+          <Text
+            style={{
+              fontFamily: fonts.body,
+              fontSize: 13,
+              fontWeight: "600",
+              color: t.ink3,
+              letterSpacing: 0.2,
+            }}
+          >
+            {longDate()}
+          </Text>
           <Title>
             {firstName ? `${greeting()}, ${firstName}` : greeting()}
           </Title>
@@ -371,29 +475,29 @@ export function HomePanel({
           >
             <Fact
               value={count(docs.length)}
-              label="records"
+              label={docs.length === 1 && !data.documentsMore ? "record" : "records"}
               onPress={() => onNavigate("Records")}
             />
             <Fact
               value={count(labs)}
-              label="lab reports"
+              label={labs === 1 ? "lab report" : "lab reports"}
               onPress={() => onNavigate("Records", { category: "lab_report" })}
             />
             <Fact
               value={count(prescriptions)}
-              label="prescriptions"
+              label={prescriptions === 1 ? "prescription" : "prescriptions"}
               onPress={() =>
                 onNavigate("Records", { category: "prescription" })
               }
             />
             <Fact
               value={ready ? String(hospitals) : "–"}
-              label="hospitals and labs"
+              label={hospitals === 1 ? "hospital or lab" : "hospitals and labs"}
               onPress={() => onNavigate("Records")}
             />
             <Fact
               value={data.grantsReady ? String(activeShares) : "–"}
-              label="active shares"
+              label={activeShares === 1 ? "active share" : "active shares"}
               onPress={() => onNavigate("Sharing")}
             />
           </View>
@@ -402,10 +506,12 @@ export function HomePanel({
           <Button
             title="Ask your records"
             variant="secondary"
+            icon="ask"
             onPress={() => onNavigate("Ask records")}
           />
           <Button
             title="Upload a record"
+            icon="upload"
             onPress={() => onNavigate("Upload")}
           />
         </View>
@@ -462,11 +568,11 @@ export function HomePanel({
                   >
                     {d.original_filename}
                   </Text>
-                  <Pill tone={look.tone}>{look.short}</Pill>
+                  <RecordBadge category={d.category} />
                 </View>
                 <BodyText muted>
                   {d.hospital_name} ·{" "}
-                  {d.document_date ?? d.uploaded_at.slice(0, 10)} ·{" "}
+                  {formatDisplayDate(d.document_date ?? d.uploaded_at)} ·{" "}
                   {d.processing_status}
                 </BodyText>
                 {!!highlight && <BodyText>{highlight}</BodyText>}
@@ -550,7 +656,7 @@ export function HomePanel({
                         color: t.ink2,
                       }}
                     >
-                      {e.date}
+                      {formatDisplayDate(e.date)}
                     </Text>
                   </Pressable>
                 </View>
@@ -558,9 +664,9 @@ export function HomePanel({
             ))}
           {!!summary && (
             <BodyText muted>
-              Generated {new Date(summary.at).toLocaleDateString()}
+              Generated {formatDisplayDate(summary.at)}
               {summary.sourceCount
-                ? ` from ${summary.sourceCount} records`
+                ? ` from ${summary.sourceCount} ${summary.sourceCount === 1 ? "record" : "records"}`
                 : ""}
               . Not a diagnosis.
             </BodyText>
@@ -698,7 +804,7 @@ export function HomePanel({
                     color: t.ink3,
                   }}
                 >
-                  {a.detail} · {new Date(a.at).toLocaleString()}
+                  {a.detail} · {formatDateTime(a.at)}
                 </Text>
               </View>
             </View>
@@ -713,7 +819,9 @@ export function HomePanel({
             link={
               <LinkButton
                 title={
-                  ready ? `All ${docs.length}${plus} records` : "All records"
+                  ready
+                    ? `All ${docs.length}${plus} ${docs.length === 1 && !plus ? "record" : "records"}`
+                    : "All records"
                 }
                 onPress={() => onNavigate("Records")}
               />

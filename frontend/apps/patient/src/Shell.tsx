@@ -95,11 +95,13 @@ function NavLink({
   active,
   badge,
   onPress,
+  collapsed = false,
 }: {
   item: NavItem;
   active: boolean;
   badge?: string;
   onPress: () => void;
+  collapsed?: boolean;
 }) {
   const t = useTheme();
   const colour = active ? t.brandText : t.ink2;
@@ -116,9 +118,12 @@ function NavLink({
           {
             flexDirection: "row" as const,
             alignItems: "center" as const,
+            justifyContent: collapsed
+              ? ("center" as const)
+              : ("flex-start" as const),
             gap: 12,
             minHeight: 44,
-            paddingHorizontal: 12,
+            paddingHorizontal: collapsed ? 8 : 12,
             borderRadius: 10,
             backgroundColor: active
               ? t.brandSoft
@@ -131,37 +136,41 @@ function NavLink({
       }}
     >
       <Icon name={item.icon} size={20} color={colour} />
-      <Text
-        style={{
-          flex: 1,
-          fontFamily: fonts.body,
-          fontSize: 15,
-          fontWeight: "600",
-          color: colour,
-        }}
-      >
-        {item.label}
-      </Text>
-      {!!badge && (
-        <View
-          style={{
-            paddingHorizontal: 7,
-            paddingVertical: 1,
-            borderRadius: 999,
-            backgroundColor: active ? t.surface : t.surface3,
-          }}
-        >
+      {!collapsed && (
+        <>
           <Text
             style={{
+              flex: 1,
               fontFamily: fonts.body,
-              fontSize: 11,
-              fontWeight: "700",
-              color: t.ink2,
+              fontSize: 15,
+              fontWeight: "600",
+              color: colour,
             }}
           >
-            {badge}
+            {item.label}
           </Text>
-        </View>
+          {!!badge && (
+            <View
+              style={{
+                paddingHorizontal: 7,
+                paddingVertical: 1,
+                borderRadius: 999,
+                backgroundColor: active ? t.surface : t.surface3,
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: 11,
+                  fontWeight: "700",
+                  color: t.ink2,
+                }}
+              >
+                {badge}
+              </Text>
+            </View>
+          )}
+        </>
       )}
     </Pressable>
   );
@@ -172,11 +181,15 @@ function Navigation({
   active,
   onSelect,
   onLogout,
+  collapsed = false,
+  onToggleCollapse,
 }: {
   groups: NavGroup[];
   active: string;
   onSelect: (key: string) => void;
   onLogout: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -196,13 +209,44 @@ function Navigation({
   const name = data.profile?.full_name;
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ paddingHorizontal: 8, paddingBottom: 18 }}>
-        <Logo />
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: collapsed ? "center" : "space-between",
+          paddingHorizontal: collapsed ? 0 : 8,
+          paddingBottom: 18,
+        }}
+      >
+        {!collapsed && <Logo />}
+        {!!onToggleCollapse && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              collapsed ? "Expand sidebar" : "Collapse sidebar"
+            }
+            onPress={onToggleCollapse}
+            style={(state) => [
+              {
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                alignItems: "center" as const,
+                justifyContent: "center" as const,
+                backgroundColor: (state as { hovered?: boolean }).hovered
+                  ? t.surface2
+                  : "transparent",
+              },
+            ]}
+          >
+            <Icon name="sidebar" size={18} color={t.ink2} />
+          </Pressable>
+        )}
       </View>
       <ScrollView contentContainerStyle={{ gap: 12 }}>
         {groups.map((group, index) => (
           <View key={group.label ?? "home" + index} style={{ gap: 2 }}>
-            {!!group.label && (
+            {!!group.label && !collapsed && (
               <Text
                 style={[
                   styles.eyebrow,
@@ -218,6 +262,7 @@ function Navigation({
                 item={item}
                 active={item.key === active}
                 badge={badges[item.key]}
+                collapsed={collapsed}
                 onPress={() => onSelect(item.key)}
               />
             ))}
@@ -226,45 +271,47 @@ function Navigation({
       </ScrollView>
       <View style={{ gap: 12, paddingTop: 12 }}>
         {/* How many files the app has loaded and their size. There is no storage limit to measure against, so the line is decoration. */}
-        <View
-          style={{
-            gap: 8,
-            padding: 14,
-            borderRadius: radius.md,
-            backgroundColor: t.surface2,
-          }}
-        >
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Icon name="shield" size={18} color={t.brandText} />
-            <Text
-              style={{
-                fontFamily: fonts.body,
-                fontSize: 14,
-                fontWeight: "700",
-                color: t.ink,
-              }}
-            >
-              Originals kept private
-            </Text>
-          </View>
-          <Text style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}>
-            {data.documentsReady
-              ? `${data.documents.length}${data.documentsMore ? "+" : ""} files · ${formatBytes(bytes)} loaded`
-              : "Loading your files…"}
-          </Text>
+        {!collapsed && (
           <View
-            aria-hidden
             style={{
-              height: 4,
-              borderRadius: 2,
-              backgroundColor: t.brand,
-              opacity: 0.85,
+              gap: 8,
+              padding: 14,
+              borderRadius: radius.md,
+              backgroundColor: t.surface2,
             }}
-          />
-        </View>
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Icon name="shield" size={18} color={t.brandText} />
+              <Text
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: 14,
+                  fontWeight: "700",
+                  color: t.ink,
+                }}
+              >
+                Originals kept private
+              </Text>
+            </View>
+            <Text style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}>
+              {data.documentsReady
+                ? `${data.documents.length}${data.documentsMore ? "+" : ""} files · ${formatBytes(bytes)} loaded`
+                : "Loading your files…"}
+            </Text>
+            <View
+              aria-hidden
+              style={{
+                height: 4,
+                borderRadius: 2,
+                backgroundColor: t.brand,
+                opacity: 0.85,
+              }}
+            />
+          </View>
+        )}
         <View
           style={{
-            flexDirection: "row",
+            flexDirection: collapsed ? "column" : "row",
             alignItems: "center",
             gap: 8,
             borderTopWidth: 1,
@@ -278,10 +325,13 @@ function Navigation({
             onPress={() => onSelect("Profile")}
             style={(state) => [
               {
-                flex: 1,
+                flex: collapsed ? 0 : 1,
                 minWidth: 0,
                 flexDirection: "row" as const,
                 alignItems: "center" as const,
+                justifyContent: collapsed
+                  ? ("center" as const)
+                  : ("flex-start" as const),
                 gap: 10,
                 padding: 6,
                 borderRadius: 10,
@@ -312,29 +362,31 @@ function Navigation({
                 {name ? initialsOf(name) : "·"}
               </Text>
             </View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text
-                numberOfLines={1}
-                style={{
-                  fontFamily: fonts.body,
-                  fontSize: 14,
-                  fontWeight: "700",
-                  color: t.ink,
-                }}
-              >
-                {name ?? "Your account"}
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={{
-                  fontFamily: fonts.body,
-                  fontSize: 12.5,
-                  color: t.ink3,
-                }}
-              >
-                {data.profile?.email ?? ""}
-              </Text>
-            </View>
+            {!collapsed && (
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontFamily: fonts.body,
+                    fontSize: 14,
+                    fontWeight: "700",
+                    color: t.ink,
+                  }}
+                >
+                  {name ?? "Your account"}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    fontFamily: fonts.body,
+                    fontSize: 12.5,
+                    color: t.ink3,
+                  }}
+                >
+                  {data.profile?.email ?? ""}
+                </Text>
+              </View>
+            )}
           </Pressable>
           <IconButton name="logout" label="Log out" onPress={onLogout} t={t} />
         </View>
@@ -449,6 +501,7 @@ function SearchBar({ onSearch }: { onSearch: (query: string) => void }) {
         label="Search records"
         hideLabel
         placeholder="Search records, tests, hospitals"
+        leadingIcon="search"
         value={query}
         onChange={setQuery}
         onEnter={() => {
@@ -482,6 +535,7 @@ export function AppShell({
   const t = useTheme();
   const wide = useWindowDimensions().width >= WIDE;
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const current =
     groups.flatMap((g) => g.items).find((i) => i.key === active)?.label ??
     active;
@@ -489,12 +543,14 @@ export function AppShell({
     setOpen(false);
     onSelect(key);
   };
-  const sidebar = (
+  const renderSidebar = (collapsedMode = false) => (
     <Navigation
       groups={groups}
       active={active}
       onSelect={choose}
       onLogout={onLogout}
+      collapsed={collapsedMode}
+      onToggleCollapse={wide ? () => setCollapsed(!collapsed) : undefined}
     />
   );
   return (
@@ -502,16 +558,16 @@ export function AppShell({
       {wide && (
         <View
           style={{
-            width: 264,
+            width: collapsed ? 72 : 264,
             backgroundColor: t.surface,
             borderRightWidth: 1,
             borderColor: t.line,
             paddingTop: 20,
             paddingBottom: 16,
-            paddingHorizontal: 16,
+            paddingHorizontal: collapsed ? 8 : 16,
           }}
         >
-          {sidebar}
+          {renderSidebar(collapsed)}
         </View>
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -631,7 +687,7 @@ export function AppShell({
               ...shadow(t, "lg"),
             }}
           >
-            {sidebar}
+            {renderSidebar(false)}
           </View>
           <Pressable
             accessibilityRole="button"

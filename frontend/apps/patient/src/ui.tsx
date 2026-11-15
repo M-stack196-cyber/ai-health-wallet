@@ -11,6 +11,7 @@ import {
   View,
   type KeyboardTypeOptions,
 } from "react-native";
+import type { Category } from "@health-wallet/api";
 import {
   focusRing,
   fonts,
@@ -19,7 +20,8 @@ import {
   useTheme,
   type Theme,
 } from "./theme";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
+import { categoryLook } from "./format";
 
 // Light-theme colours as plain values. Kept as one literal block on purpose: tests/r8.quality.ts reads it to check
 // the 4.5:1 contrast of text on both backgrounds. The full light and dark palettes live in theme.ts (same hex values).
@@ -192,6 +194,9 @@ function makeStyles(t: Theme) {
       minHeight: 40,
       paddingHorizontal: 14,
       justifyContent: "center",
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 6,
       borderRadius: 9,
     },
     segmentSelected: { backgroundColor: t.surface, ...shadow(t) },
@@ -410,12 +415,36 @@ export function Title({ children }: { children: ReactNode }) {
     </Text>
   );
 }
+/** Bold 16px sentence-case card title for right-rail and secondary cards. */
+export function CardTitle({
+  children,
+  color,
+}: {
+  children: ReactNode;
+  color?: string;
+}) {
+  const t = useTheme();
+  return (
+    <Text
+      accessibilityRole="header"
+      style={{
+        fontFamily: fonts.body,
+        fontSize: 16,
+        fontWeight: "700",
+        color: color ?? t.ink,
+      }}
+    >
+      {children}
+    </Text>
+  );
+}
 export function Button({
   title,
   onPress,
   disabled = false,
   secondary = false,
   variant,
+  icon,
 }: {
   title: string;
   onPress: () => void;
@@ -423,6 +452,7 @@ export function Button({
   /** Older shorthand: the quieter button. New code can pass `variant` instead. */
   secondary?: boolean;
   variant?: Variant;
+  icon?: IconName;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -441,7 +471,12 @@ export function Button({
         const s = state as PressState;
         return [
           styles.button,
-          { backgroundColor: colours.bg, borderColor: colours.border },
+          {
+            backgroundColor: colours.bg,
+            borderColor: colours.border,
+            flexDirection: "row" as const,
+            gap: 8,
+          },
           // Hover (web) and press feedback.
           !disabled &&
             (s.hovered || s.pressed) && { backgroundColor: colours.hover },
@@ -451,6 +486,7 @@ export function Button({
         ];
       }}
     >
+      {!!icon && <Icon name={icon} size={16} color={colours.fg} />}
       <Text style={[styles.buttonText, { color: colours.fg }]}>{title}</Text>
     </Pressable>
   );
@@ -469,6 +505,9 @@ export function Field({
   maxLength,
   onEnter,
   minHeight,
+  leadingIcon,
+  trailingIcon,
+  accessibilityLabel,
 }: {
   label: string;
   value: string;
@@ -487,6 +526,9 @@ export function Field({
   onEnter?: () => void;
   /** Height of a multiline field (default 110). */
   minHeight?: number;
+  leadingIcon?: IconName;
+  trailingIcon?: IconName;
+  accessibilityLabel?: string;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -494,51 +536,83 @@ export function Field({
   return (
     <View>
       {!hideLabel && <Text style={styles.label}>{label}</Text>}
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChange}
-        placeholder={placeholder}
-        editable={!readOnly}
-        maxLength={maxLength}
-        onSubmitEditing={!multiline ? onEnter : undefined}
-        onKeyPress={(event) => {
-          const key = event.nativeEvent as unknown as {
-            key: string;
-            shiftKey?: boolean;
-          };
-          if (
-            multiline &&
-            onEnter &&
-            Platform.OS === "web" &&
-            key.key === "Enter" &&
-            !key.shiftKey
-          ) {
-            (
-              event as unknown as { preventDefault?: () => void }
-            ).preventDefault?.();
-            onEnter();
-          }
-        }}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        secureTextEntry={secret}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType={keyboard}
-        multiline={multiline}
-        placeholderTextColor={t.ink3}
-        style={[
-          styles.input,
-          focused && { borderColor: t.brand, ...focusRing(t, 2, true) },
-          !!error && { borderColor: t.danger },
-          readOnly && { backgroundColor: t.surface2, color: t.ink2 },
-          multiline && {
-            minHeight: minHeight ?? 110,
-            textAlignVertical: "top",
-          },
-        ]}
-      />
+      <View style={{ position: "relative", justifyContent: "center" }}>
+        {!!leadingIcon && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              left: 14,
+              zIndex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Icon name={leadingIcon} size={18} color={t.ink2} />
+          </View>
+        )}
+        <TextInput
+          accessibilityLabel={accessibilityLabel ?? label}
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          editable={!readOnly}
+          maxLength={maxLength}
+          onSubmitEditing={!multiline ? onEnter : undefined}
+          onKeyPress={(event) => {
+            const key = event.nativeEvent as unknown as {
+              key: string;
+              shiftKey?: boolean;
+            };
+            if (
+              multiline &&
+              onEnter &&
+              Platform.OS === "web" &&
+              key.key === "Enter" &&
+              !key.shiftKey
+            ) {
+              (
+                event as unknown as { preventDefault?: () => void }
+              ).preventDefault?.();
+              onEnter();
+            }
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          secureTextEntry={secret}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType={keyboard}
+          multiline={multiline}
+          placeholderTextColor={t.ink3}
+          style={[
+            styles.input,
+            leadingIcon && { paddingLeft: 42 },
+            trailingIcon && { paddingRight: 42 },
+            focused && { borderColor: t.brand, ...focusRing(t, 2, true) },
+            !!error && { borderColor: t.danger },
+            readOnly && { backgroundColor: t.surface2, color: t.ink2 },
+            multiline && {
+              minHeight: minHeight ?? 110,
+              textAlignVertical: "top",
+            },
+          ]}
+        />
+        {!!trailingIcon && (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              right: 14,
+              zIndex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Icon name={trailingIcon} size={18} color={t.ink2} />
+          </View>
+        )}
+      </View>
       {!!error && (
         <Text accessibilityLiveRegion="polite" style={styles.fieldError}>
           {error}
@@ -584,6 +658,7 @@ export function Choices({
   onChange,
   variant = "chips",
   hideLabel = false,
+  icons,
 }: {
   label: string;
   value: string;
@@ -592,8 +667,10 @@ export function Choices({
   variant?: "chips" | "segmented";
   /** Keep the group's name for screen readers but do not draw it. */
   hideLabel?: boolean;
+  icons?: Record<string, IconName>;
 }) {
   const styles = useStyles();
+  const t = useTheme();
   const segmented = variant === "segmented";
   return (
     <View style={{ gap: 8, flexShrink: 1, maxWidth: "100%" }}>
@@ -605,6 +682,12 @@ export function Choices({
       >
         {Object.entries(values).map(([v, l]) => {
           const on = value === v;
+          const iconName = icons?.[v];
+          const iconColor = on
+            ? segmented
+              ? t.ink
+              : t.bg
+            : t.ink2;
           return (
             <Pressable
               key={v}
@@ -614,10 +697,16 @@ export function Choices({
               onPress={() => onChange(v)}
               style={[
                 segmented ? styles.segment : styles.chip,
+                !segmented && iconName
+                  ? { flexDirection: "row", alignItems: "center", gap: 6 }
+                  : undefined,
                 on &&
                   (segmented ? styles.segmentSelected : styles.chipSelected),
               ]}
             >
+              {!!iconName && (
+                <Icon name={iconName} size={15} color={iconColor} />
+              )}
               <Text
                 style={[
                   segmented ? styles.segmentText : styles.chipText,
@@ -641,9 +730,11 @@ type Tone = "ok" | "high" | "low" | "danger" | "brand" | "muted";
 export function Pill({
   children,
   tone = "muted",
+  icon,
 }: {
   children: ReactNode;
   tone?: Tone;
+  icon?: IconName;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -657,9 +748,21 @@ export function Pill({
   };
   const [bg, fg] = pair[tone];
   return (
-    <View style={[styles.pill, { backgroundColor: bg }]}>
+    <View style={[styles.pill, { backgroundColor: bg, gap: icon ? 5 : 0 }]}>
+      {!!icon && <Icon name={icon} size={12} color={fg} />}
       <Text style={[styles.pillText, { color: fg }]}>{children}</Text>
     </View>
+  );
+}
+
+/** Standardized category badge with leading category icon and themed pill colors. */
+export function RecordBadge({ category }: { category: Category }) {
+  const t = useTheme();
+  const look = categoryLook(t, category);
+  return (
+    <Pill tone={look.tone} icon={look.icon}>
+      {look.short}
+    </Pill>
   );
 }
 /**
