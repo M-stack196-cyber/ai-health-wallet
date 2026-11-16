@@ -124,6 +124,10 @@ export interface Grant {
   created_at: string;
   expires_at: string;
   revoked_at: string | null;
+  label?: string | null;
+  document_count?: number;
+  view_count?: number;
+  last_viewed_at?: string | null;
 }
 export interface CreatedGrant {
   grant: Grant;

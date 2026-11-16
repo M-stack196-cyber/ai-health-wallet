@@ -165,12 +165,20 @@ export function patientApi(client: ApiClient) {
         question,
       }),
     grants: () => client.request<{ grants: Grant[] }>(root + "/sharing/grants"),
-    share: (document_ids: string[], share_type: "qr_code" | "unique_link") => {
+    share: (
+      document_ids: string[],
+      share_type: "qr_code" | "unique_link",
+      options?: { expires_in_seconds?: number; label?: string },
+    ) => {
       if (!document_ids.length)
         throw new InputError("Select at least one record.");
       return client.request<CreatedGrant>(root + "/sharing/grants", "POST", {
         document_ids,
         share_type,
+        ...(options?.expires_in_seconds !== undefined
+          ? { expires_in_seconds: options.expires_in_seconds }
+          : {}),
+        ...(options?.label?.trim() ? { label: options.label.trim() } : {}),
       });
     },
     revoke: (grantId: string) =>

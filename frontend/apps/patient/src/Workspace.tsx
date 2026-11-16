@@ -3063,6 +3063,8 @@ export function SharingPanel({ api, run, busy, live }: Context) {
     [created, setCreated] = useState<CreatedGrant>(),
     [shareUrls, setShareUrls] = useState<Record<string, string>>({}),
     [method, setMethod] = useState("unique_link"),
+    [expiry, setExpiry] = useState("86400"),
+    [recipientNote, setRecipientNote] = useState(""),
     [more, setMore] = useState(false),
     [now, setNow] = useState(Date.now());
   async function load() {
@@ -3312,6 +3314,25 @@ export function SharingPanel({ api, run, busy, live }: Context) {
               icons={{ unique_link: "link", qr_code: "qr" }}
               onChange={setMethod}
             />
+            <Choices
+              label="Expires after"
+              variant="segmented"
+              value={expiry}
+              values={{
+                "3600": "1 hour",
+                "86400": "24 hours",
+                "259200": "3 days",
+                "604800": "7 days",
+              }}
+              onChange={setExpiry}
+            />
+            <Field
+              label="Who is this for? (optional)"
+              placeholder="e.g. Dr. Sana Malik, cardiology visit"
+              value={recipientNote}
+              maxLength={120}
+              onChange={setRecipientNote}
+            />
             <View
               style={{
                 flexDirection: "row",
@@ -3343,6 +3364,10 @@ export function SharingPanel({ api, run, busy, live }: Context) {
                     const grant = await api.share(
                       [...selected],
                       method as "qr_code" | "unique_link",
+                      {
+                        expires_in_seconds: Number(expiry),
+                        label: recipientNote,
+                      },
                     );
                     if (live()) {
                       setCreated(grant);
@@ -3351,6 +3376,7 @@ export function SharingPanel({ api, run, busy, live }: Context) {
                         [grant.grant.id]: grant.share_url,
                       }));
                       setSelected([]);
+                      setRecipientNote("");
                       setGrants((await api.grants()).grants);
                       data.refresh();
                     }
@@ -3486,18 +3512,40 @@ export function SharingPanel({ api, run, busy, live }: Context) {
                       gap: 10,
                     }}
                   >
-                    <Text
-                      style={{
-                        fontFamily: fonts.body,
-                        fontSize: 15,
-                        fontWeight: "700",
-                        color: t.ink,
-                      }}
-                    >
-                      {g.sharing_method === "qr_code"
-                        ? "QR share"
-                        : "Online link"}
-                    </Text>
+                    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          fontFamily: fonts.body,
+                          fontSize: 15,
+                          fontWeight: "700",
+                          color: t.ink,
+                        }}
+                      >
+                        {g.label?.trim()
+                          ? g.label
+                          : g.sharing_method === "qr_code"
+                            ? "QR share"
+                            : "Online link"}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: fonts.body,
+                          fontSize: 12.5,
+                          color: t.ink2,
+                        }}
+                      >
+                        {g.sharing_method === "qr_code"
+                          ? "QR code"
+                          : "Link"}
+                        {typeof g.document_count === "number"
+                          ? ` · ${g.document_count} ${g.document_count === 1 ? "record" : "records"}`
+                          : ""}
+                        {typeof g.view_count === "number"
+                          ? ` · ${g.view_count} ${g.view_count === 1 ? "view" : "views"}`
+                          : ""}
+                      </Text>
+                    </View>
                     <Pill
                       tone={
                         state === "Active"

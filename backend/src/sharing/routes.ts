@@ -35,9 +35,11 @@ export function createSharingRoutes(db:RagDatabase,auth:AuthenticationConfig,doc
  const token=(value:any)=>{if(typeof value!=='string'||value.length>160)throw shareDenied();return value;};
  async function rate(req:Request,kind:string,subject:string,max:number,windowSeconds=3600){for(const [i,key] of [rateHash(auth.jwtKey,kind+':ip',req.ip??'unknown'),rateHash(auth.jwtKey,kind+':subject',subject)].entries())if(!await security.rate(key,i===0?Math.max(max,100):max,windowSeconds))throw new ApiError(429,'SHARING_RATE_LIMITED','Too many sharing attempts. Try again later.');}
  r.post('/sharing/grants',patient,ready,rejectQueryParameters,requireJson,async(req,res)=>{
-  const b=fields(req.body,['document_ids','share_type','doctor_email']);if(!Array.isArray(b.document_ids)||!b.document_ids.length||b.document_ids.length>20||new Set(b.document_ids).size!==b.document_ids.length||!['qr_code','unique_link'].includes(b.share_type))throw new ApiError(400,'INVALID_SHARE_SELECTION','Select exact records and a sharing type.');
-  const ids=b.document_ids.map((id:any)=>documentId(id)),recipient=b.doctor_email===undefined?undefined:email(b.doctor_email);
-  await rate(req,'grant_create',patientIdentity(req),60);const created=await repo!.create(patientIdentity(req),req.auth!.sessionId!,ids,b.share_type,recipient);await assertCurrentPatient(req,db);
+  const b=fields(req.body,['document_ids','share_type','doctor_email','expires_in_seconds','label']);if(!Array.isArray(b.document_ids)||!b.document_ids.length||b.document_ids.length>20||new Set(b.document_ids).size!==b.document_ids.length||!['qr_code','unique_link'].includes(b.share_type))throw new ApiError(400,'INVALID_SHARE_SELECTION','Select exact records and a sharing type.');
+  if(b.expires_in_seconds!==undefined&&(!Number.isSafeInteger(b.expires_in_seconds)||b.expires_in_seconds<3600||b.expires_in_seconds>604800))throw new ApiError(400,'INVALID_SHARE_INPUT','Share expiry must be between 1 hour and 7 days.');
+  if(b.label!==undefined&&b.label!==null&&(typeof b.label!=='string'||b.label.length>120||/[\u0000-\u001f\u007f]/.test(b.label)))throw new ApiError(400,'INVALID_SHARE_INPUT','Share note is invalid.');
+  const ids=b.document_ids.map((id:any)=>documentId(id)),recipient=b.doctor_email===undefined?undefined:email(b.doctor_email),ttl=b.expires_in_seconds,note=typeof b.label==='string'&&b.label.trim()?b.label.trim():undefined;
+  await rate(req,'grant_create',patientIdentity(req),60);const created=await repo!.create(patientIdentity(req),req.auth!.sessionId!,ids,b.share_type,recipient,ttl,note);await assertCurrentPatient(req,db);
   const url=options.config!.origin+'/#/share/'+created.token;
   res.status(201).json({success:true,grant:created.grant,selected_document_ids:ids,share_url:url,qr_svg:b.share_type==='qr_code'?await QRCode.toString(url,{type:'svg',errorCorrectionLevel:'M'}):undefined});
  });

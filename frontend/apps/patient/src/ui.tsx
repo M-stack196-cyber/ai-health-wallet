@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Modal,
@@ -533,6 +533,20 @@ export function Field({
   const t = useTheme();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
+  const dateInputRef = useRef<any>(null);
+  const isoDateValue = /^\d{4}-\d{2}-\d{2}$/.test(value.trim()) ? value.trim() : "";
+  const openWebDatePicker = () => {
+    const el = dateInputRef.current;
+    if (!el) return;
+    if (typeof el.showPicker === "function") {
+      try {
+        el.showPicker();
+        return;
+      } catch {}
+    }
+    el.focus?.();
+    el.click?.();
+  };
   return (
     <View>
       {!hideLabel && <Text style={styles.label}>{label}</Text>}
@@ -598,20 +612,58 @@ export function Field({
             },
           ]}
         />
-        {!!trailingIcon && (
-          <View
-            pointerEvents="none"
-            style={{
-              position: "absolute",
-              right: 14,
-              zIndex: 1,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Icon name={trailingIcon} size={18} color={t.ink2} />
-          </View>
-        )}
+        {!!trailingIcon &&
+          (trailingIcon === "calendar" && Platform.OS === "web" && !readOnly ? (
+            <>
+              <input
+                ref={dateInputRef}
+                type="date"
+                aria-hidden="true"
+                tabIndex={-1}
+                value={isoDateValue}
+                onChange={(e) => onChange(e.target.value)}
+                style={{
+                  position: "absolute",
+                  right: 14,
+                  width: 24,
+                  height: 24,
+                  opacity: 0,
+                  pointerEvents: "none",
+                }}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Choose ${label}`}
+                onPress={openWebDatePicker}
+                style={({ hovered }: any) => ({
+                  position: "absolute",
+                  right: 8,
+                  zIndex: 2,
+                  width: 32,
+                  height: 32,
+                  borderRadius: 8,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: hovered ? t.surface2 : "transparent",
+                })}
+              >
+                <Icon name="calendar" size={18} color={t.ink2} />
+              </Pressable>
+            </>
+          ) : (
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                right: 14,
+                zIndex: 1,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Icon name={trailingIcon} size={18} color={t.ink2} />
+            </View>
+          ))}
       </View>
       {!!error && (
         <Text accessibilityLiveRegion="polite" style={styles.fieldError}>
