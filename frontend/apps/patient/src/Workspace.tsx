@@ -3361,14 +3361,25 @@ export function SharingPanel({ api, run, busy, live }: Context) {
                 onPress={() => {
                   setCreated(undefined);
                   void run(async () => {
-                    const grant = await api.share(
-                      [...selected],
-                      method as "qr_code" | "unique_link",
-                      {
-                        expires_in_seconds: Number(expiry),
-                        label: recipientNote,
-                      },
-                    );
+                    const expiryNum = Number(expiry);
+                    const labelTrim = recipientNote.trim();
+                    const hasOpts =
+                      expiryNum !== 86400 || labelTrim.length > 0;
+                    const grant = await (hasOpts
+                      ? api.share(
+                          [...selected],
+                          method as "qr_code" | "unique_link",
+                          {
+                            ...(expiryNum !== 86400
+                              ? { expires_in_seconds: expiryNum }
+                              : {}),
+                            ...(labelTrim ? { label: labelTrim } : {}),
+                          },
+                        )
+                      : api.share(
+                          [...selected],
+                          method as "qr_code" | "unique_link",
+                        ));
                     if (live()) {
                       setCreated(grant);
                       setShareUrls((prev) => ({
