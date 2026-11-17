@@ -177,7 +177,7 @@ let backupDir='',backupFile='',seeded:{emails:string[];names:string[]}={emails:[
 before(async()=>{
  if(!(await owner.query("SELECT 1 FROM pg_roles WHERE rolname='health_wallet_app'")).rows.length){await owner.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await owner.query('CREATE ROLE health_wallet_migrator NOLOGIN');}
  for(const name of ['hw_r7_source','hw_r7_target_restore','hw_r7_second_restore','hw_r7_live'])await owner.query('CREATE DATABASE '+name);
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,22);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,23);
  const c=new pg.Client({host:socket,port:55481,user:userInfo().username,database:'hw_r7_source'});await c.connect();
  try{
   await c.query('CREATE EXTENSION IF NOT EXISTS vector');
