@@ -104,7 +104,7 @@ export default function App({
   }, [session]);
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.screen}>
+      <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : undefined}

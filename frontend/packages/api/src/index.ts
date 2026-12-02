@@ -128,6 +128,20 @@ export function patientApi(client: ApiClient) {
         "POST",
         {},
       ),
+    indexForRag: (documentId: string) =>
+      client.request<{
+        result: {
+          document_id: string;
+          indexed_chunks: number;
+          chunker: string;
+          embedding_model: string;
+          mode: string;
+        };
+      }>(
+        root + "/documents/" + id(documentId) + "/rag-index",
+        "POST",
+        {},
+      ),
     summary: (documentId: string) =>
       client.request<{ summary: Summary }>(
         root + "/documents/" + id(documentId) + "/summary",

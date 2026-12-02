@@ -45,7 +45,7 @@ import {
   type Grant,
   type CreatedGrant,
 } from "@health-wallet/api";
-import { presentOriginal, pickedForm } from "./platform";
+import { presentOriginal, pickedForm, previewCitationOriginal, closeCitationPreview } from "./platform";
 import { normalizeDate, checkDate } from "./dates";
 import {
   Button,
@@ -377,13 +377,9 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
   const guardianRef = useRef<ComponentRef<typeof View>>(null);
   const devicesRef = useRef<ComponentRef<typeof View>>(null);
   const dataRef = useRef<ComponentRef<typeof View>>(null);
-  const jump = (label: string, ref: { current: unknown }) => {
+  const jump = (label: string, _ref: { current: unknown }) => {
     setActiveSection(label);
-    (
-      ref.current as {
-        scrollIntoView?: (o: { behavior: string; block: string }) => void;
-      } | null
-    )?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+
   };
   const guardianOpen =
     !!guardian && ["PENDING", "ACTIVE"].includes(guardian.status);
@@ -468,7 +464,52 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
             gap: 16,
           }}
         >
-          <View ref={personalRef}>
+          {!wide && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              accessibilityRole="tablist"
+              style={{ width: "100%", flexGrow: 0, marginBottom: 4 }}
+              contentContainerStyle={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+                paddingRight: 16,
+              }}
+            >
+              {sections.map(([label, ref]) => {
+                const active = activeSection === label;
+                return (
+                  <Pressable
+                    key={label}
+                    accessibilityRole="tab"
+                    accessibilityLabel={label}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => jump(label, ref)}
+                    style={{
+                      borderRadius: 10,
+                      paddingHorizontal: 14,
+                      paddingVertical: 11,
+                      backgroundColor: active ? t.brandSoft : t.surface2,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: fonts.body,
+                        fontSize: 13,
+                        fontWeight: active ? "700" : "500",
+                        color: active ? t.brandText : t.ink2,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+
+          <View ref={personalRef} style={{ display: activeSection === "Personal details" ? "flex" : "none" }}>
             <Card>
               <Eyebrow>YOUR PROFILE</Eyebrow>
               {profile && (
@@ -527,7 +568,7 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
               <Field
                 label="Email"
                 value={profile?.email ?? ""}
-                onChange={() => {}}
+                onChange={() => { }}
                 readOnly
               />
               <BodyText muted>Email cannot be edited here.</BodyText>
@@ -634,26 +675,87 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
               })()}
             </Card>
           </View>
-          <View ref={guardianRef}>
+          <View ref={guardianRef} style={{ display: activeSection === "Guardian" ? "flex" : "none" }}>
             <Card>
-              <CardTitle>Guardian</CardTitle>
               <View
                 style={{
                   flexDirection: "row",
-                  flexWrap: "wrap",
                   alignItems: "center",
-                  gap: 10,
+                  flexWrap: "wrap",
+                  gap: 12,
                 }}
               >
+                <View
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 12,
+                    backgroundColor: t.brandSoft,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Icon name="users" size={21} color={t.brandText} />
+                </View>
+                <View style={{ flex: 1, minWidth: 160, gap: 3 }}>
+                  <CardTitle>Guardian Management</CardTitle>
+                  <BodyText muted>
+                    Manage your trusted guardian relationship.
+                  </BodyText>
+                </View>
                 <Pill tone={guardianTone}>
                   {"Status: " + (guardian?.status ?? "Loading")}
                 </Pill>
-                {!!guardian?.email && <BodyText>{guardian.email}</BodyText>}
               </View>
+              {!!guardian?.email && (
+                <View
+                  style={{
+                    padding: 14,
+                    borderRadius: 12,
+                    backgroundColor: t.surface2,
+                    gap: 5,
+                  }}
+                >
+                  <BodyText muted>Guardian email</BodyText>
+                  <BodyText>{guardian.email}</BodyText>
+                </View>
+              )}
               <BodyText muted>
-                Replacement requires new consent. Guardian medical notifications
-                remain separately gated.
+                {guardian?.status === "ACTIVE"
+                  ? "Your guardian has accepted the invitation. This relationship does not automatically grant access to your medical records."
+                  : guardian?.status === "PENDING"
+                    ? "Your invitation is awaiting acceptance. The guardian relationship is not active yet."
+                    : guardian?.status === "REVOKED"
+                      ? "This guardian relationship has been revoked. The previous guardian no longer has permission through this relationship."
+                      : guardian?.status === "EXPIRED"
+                        ? "The invitation has expired. You can invite a guardian again."
+                        : guardian?.status === "NONE"
+                          ? "No guardian is currently linked to your account."
+                          : "Loading guardian relationship status."}
               </BodyText>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "flex-start",
+                  gap: 12,
+                  padding: 14,
+                  borderRadius: 12,
+                  backgroundColor: t.surface2,
+                }}
+              >
+                <Icon name="shield" size={20} color={t.brandText} />
+                <View style={{ flex: 1, gap: 5 }}>
+                  <BodyText>Medical data permissions</BodyText>
+                  <BodyText muted>
+                    A guardian relationship does not automatically grant access
+                    to medical records. Record sharing and medical notifications
+                    require separate authorization.
+                  </BodyText>
+                  <BodyText muted>
+                    Replacing a guardian requires new consent.
+                  </BodyText>
+                </View>
+              </View>
               <Field
                 label="Guardian email"
                 value={guardianEmail}
@@ -721,44 +823,53 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
               </View>
             </Card>
           </View>
-          <View ref={devicesRef}>
+          <View ref={devicesRef} style={{ display: activeSection === "Sign-in and devices" ? "flex" : "none" }}>
             <Card>
-              <CardTitle>Sign-in and devices</CardTitle>
+              <View style={{ gap: 6 }}>
+                <CardTitle>Sign-in and devices</CardTitle>
+                <BodyText muted>
+                  Review your current session and protect your account.
+                </BodyText>
+              </View>
               <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 12 }}
+                style={{
+                  padding: 14,
+                  borderRadius: 12,
+                  backgroundColor: t.surface2,
+                  gap: 12,
+                }}
               >
                 <View
                   style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 10,
+                    flexDirection: "row",
                     alignItems: "center",
-                    justifyContent: "center",
-                    backgroundColor: t.surface2,
+                    gap: 10,
                   }}
                 >
-                  <Icon name="shield" size={20} color={t.ink2} />
+                  <Icon name="shield" size={20} color={t.brandText} />
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={{
+                        fontFamily: fonts.body,
+                        fontSize: 15,
+                        fontWeight: "700",
+                        color: t.ink,
+                      }}
+                    >
+                      {Platform.OS === "web"
+                        ? "Current browser session"
+                        : "This device"}
+                    </Text>
+                  </View>
                 </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text
-                    style={{
-                      fontFamily: fonts.body,
-                      fontSize: 15,
-                      fontWeight: "700",
-                      color: t.ink,
-                    }}
-                  >
-                    {Platform.OS === "web"
-                      ? "Current browser session"
-                      : "This device"}
-                  </Text>
-                  <BodyText muted>
-                    {Platform.OS === "web"
-                      ? "Active now · your sign-in is kept in memory only and ends when you reload or close this page."
-                      : "Active now · your sign-in is kept in secure storage on this device."}
-                  </BodyText>
+                <View style={{ flexDirection: "row" }}>
+                  <Pill tone="ok">Active now</Pill>
                 </View>
-                <Pill tone="ok">Active now</Pill>
+                <BodyText muted>
+                  {Platform.OS === "web"
+                    ? "Your sign-in is kept in memory only and ends when you reload or close this page."
+                    : "Your sign-in is kept in secure storage on this device."}
+                </BodyText>
               </View>
               <View style={{ flexDirection: "row" }}>
                 <Button
@@ -772,13 +883,29 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
                   }
                 />
               </View>
-              <BodyText muted>
-                To reset your password, choose "Recover password" on the sign-in
-                screen. Resetting it ends every other sign-in.
-              </BodyText>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "flex-start",
+                  gap: 12,
+                  padding: 14,
+                  borderRadius: 12,
+                  backgroundColor: t.surface2,
+                }}
+              >
+                <Icon name="lock" size={20} color={t.brandText} />
+                <View style={{ flex: 1, gap: 6 }}>
+                  <BodyText>Password security</BodyText>
+                  <BodyText muted>
+                    To change a forgotten password, select "Recover password"
+                    on the sign-in screen. After resetting your password,
+                    previous sessions are invalidated.
+                  </BodyText>
+                </View>
+              </View>
             </Card>
           </View>
-          <View ref={dataRef} style={{ gap: 16 }}>
+          <View ref={dataRef} style={{ gap: 16, display: activeSection === "Your data" ? "flex" : "none" }}>
             <Card>
               <CardTitle>Your data</CardTitle>
               <BodyText>
@@ -889,14 +1016,53 @@ function DeletionRequestCard({
     <Card edge={dangerEdge}>
       <CardTitle color={t.danger}>Delete account</CardTitle>
       <BodyText>Request account deletion</BodyText>
-      <BodyText muted>
-        If you continue, your access ends right away: you are signed out
-        everywhere, doctor shares stop and your guardian link is removed. You
-        cannot undo this from the app. Nothing is permanently deleted yet,
-        because the deletion and retention rules are still waiting for a legal
-        decision. Individual document access can be removed from the record
-        library.
-      </BodyText>
+      <View style={{ gap: 12 }}>
+        <View
+          style={{
+            padding: 14,
+            borderRadius: 12,
+            backgroundColor: t.surface2,
+            gap: 6,
+          }}
+        >
+          <BodyText>1. Immediate access changes</BodyText>
+          <BodyText muted>
+            Your sessions end, doctor sharing stops, and your guardian link
+            is removed immediately after a successful deletion request.
+          </BodyText>
+        </View>
+        <View
+          style={{
+            padding: 14,
+            borderRadius: 12,
+            backgroundColor: t.surface2,
+            gap: 6,
+          }}
+        >
+          <BodyText>2. What happens to your data</BodyText>
+          <BodyText muted>
+            Medical records are not permanently erased when you submit this
+            request. Retention and permanent deletion depend on legal and
+            policy decisions. You can manage individual document access
+            from the Records library.
+          </BodyText>
+        </View>
+        <View
+          style={{
+            padding: 14,
+            borderRadius: 12,
+            backgroundColor: t.surface2,
+            gap: 6,
+          }}
+        >
+          <BodyText>3. Before you continue</BodyText>
+          <BodyText muted>
+            You cannot reverse the account access revocation from this app.
+            To submit a request, enter your current password and the exact
+            confirmation phrase.
+          </BodyText>
+        </View>
+      </View>
       {!open ? (
         <View style={{ flexDirection: "row" }}>
           <Button
@@ -1012,7 +1178,7 @@ export function UploadPanel({
   // Web only: dropping a file on the zone. It feeds the same checks as the picker; nothing is sent until "Upload original".
   const zone = useRef<ComponentRef<typeof Pressable>>(null);
   // The browser's File type (the name "File" here is expo-file-system's).
-  const dropped = useRef<(file: globalThis.File) => void>(() => {});
+  const dropped = useRef<(file: globalThis.File) => void>(() => { });
   dropped.current = (file) =>
     void run(async () =>
       accept({
@@ -1396,9 +1562,12 @@ export function RecordsPanel(
   },
 ) {
   const { api, run, busy, live, onNavigate } = context;
+  const data = useWorkspaceData();
   const styles = useStyles();
   const t = useTheme();
-  const table = useWindowDimensions().width >= 1100;
+  const viewportWidth = useWindowDimensions().width;
+  const table = viewportWidth >= 1100;
+  const compactSearch = viewportWidth < 600;
   const [records, setRecords] = useState<MedicalDocument[]>([]),
     [more, setMore] = useState(false),
     [search, setSearch] = useState(context.initialSearch ?? ""),
@@ -1425,6 +1594,29 @@ export function RecordsPanel(
   useEffect(() => {
     void run(() => load());
   }, []);
+  useEffect(() => {
+    if (!data.documentsReady) return;
+    // The documents API is authoritative for aggregate document status.
+    // Extraction-job completion does not imply aggregate completion.
+    const byId = new Map(data.documents.map((doc) => [doc.id, doc.processing_status]));
+    setRecords((previous) => {
+      let changed = false;
+      const next = previous.map((record) => {
+        const status = byId.get(record.id);
+        if (status === undefined || status === record.processing_status) return record;
+        changed = true;
+        return { ...record, processing_status: status };
+      });
+      return changed ? next : previous;
+    });
+    setDetail((previous) => {
+      if (!previous) return previous;
+      const status = byId.get(previous.id);
+      return status !== undefined && status !== previous.processing_status
+        ? { ...previous, processing_status: status }
+        : previous;
+    });
+  }, [data.documents, data.documentsReady]);
   // Hospital and date filters are tucked away; this tells the person when some are still applied.
   const hidden = [hospital, from, to].filter(Boolean).length;
   const count = (c: Category) => records.filter((d) => d.category === c).length;
@@ -1448,13 +1640,17 @@ export function RecordsPanel(
         <View style={{ padding: 20, gap: 14 }}>
           <View
             style={{
-              flexDirection: "row",
+              flexDirection: compactSearch ? "column" : "row",
               flexWrap: "wrap",
-              gap: 12,
-              alignItems: "flex-start",
+              gap: 10,
+              alignItems: compactSearch ? "stretch" : "center",
             }}
           >
-            <View style={{ flex: 1, minWidth: 220 }}>
+            <View style={{
+              flex: compactSearch ? undefined : 1,
+              width: compactSearch ? "100%" : undefined,
+              minWidth: compactSearch ? 0 : 180,
+            }}>
               <Field
                 label="Search loaded records"
                 hideLabel
@@ -1464,18 +1660,20 @@ export function RecordsPanel(
                 onChange={setSearch}
               />
             </View>
-            <Button
-              title={
-                filtersOpen
-                  ? "Hide filters"
-                  : hidden
-                    ? `Filters · ${hidden}`
-                    : "Filters"
-              }
-              variant="secondary"
-              icon="sliders"
-              onPress={() => setFiltersOpen((open) => !open)}
-            />
+            <View style={{ flexShrink: 0 }}>
+              <Button
+                title={
+                  filtersOpen
+                    ? "Hide filters"
+                    : hidden
+                      ? `Filters · ${hidden}`
+                      : "Filters"
+                }
+                variant="secondary"
+                icon="sliders"
+                onPress={() => setFiltersOpen((open) => !open)}
+              />
+            </View>
           </View>
           <Choices
             label="Category filter"
@@ -1499,18 +1697,20 @@ export function RecordsPanel(
                     onChange={setHospital}
                   />
                 </View>
-                <View style={{ flex: 1, minWidth: 160 }}>
+                <View style={{ flex: 1, minWidth: 150 }}>
                   <Field
                     label="Uploaded from (e.g. 2026-11-09)"
                     value={from}
                     onChange={setFrom}
+                    trailingIcon="calendar"
                   />
                 </View>
-                <View style={{ flex: 1, minWidth: 160 }}>
+                <View style={{ flex: 1, minWidth: 150 }}>
                   <Field
                     label="Uploaded to (e.g. 2026-11-09)"
                     value={to}
                     onChange={setTo}
+                    trailingIcon="calendar"
                   />
                 </View>
               </View>
@@ -1742,9 +1942,9 @@ function RecordRow({
           </Text>
         </>
       ) : (
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
           <Text
-            numberOfLines={1}
+            numberOfLines={2}
             style={{
               fontFamily: fonts.body,
               fontSize: 15,
@@ -1755,18 +1955,39 @@ function RecordRow({
             {d.original_filename}
           </Text>
           <Text
-            numberOfLines={1}
-            style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
+            numberOfLines={2}
+            style={{
+              fontFamily: fonts.body,
+              fontSize: 13,
+              lineHeight: 19,
+              color: t.ink2,
+            }}
           >
-            {[subtitle, d.hospital_name, date].filter(Boolean).join(" · ")}
+            {[subtitle, d.hospital_name].filter(Boolean).join(" · ")}
           </Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 6,
+            }}
+          >
             <RecordBadge category={d.category} />
             {d.processing_status !== "completed" && (
               <Pill tone={statusTone(d.processing_status)}>
                 {d.processing_status}
               </Pill>
             )}
+            <Text
+              style={{
+                fontFamily: fonts.body,
+                fontSize: 12.5,
+                color: t.ink3,
+              }}
+            >
+              {date}
+            </Text>
           </View>
         </View>
       )}
@@ -1781,7 +2002,11 @@ export function RecordDetail({
   live,
   document: d,
   onRemoved,
-}: { document: MedicalDocument; onRemoved: () => void } & Context) {
+}: {
+  document: MedicalDocument;
+  onRemoved: () => void;
+} & Context) {
+  const data = useWorkspaceData();
   const [processing, setProcessing] = useState<Processing>(),
     [summary, setSummary] = useState<Summary>(),
     [job, setJob] = useState<{ id: string; status: string }>(),
@@ -1789,11 +2014,33 @@ export function RecordDetail({
     [date, setDate] = useState(d.document_date ?? ""),
     [dateError, setDateError] = useState(""),
     [category, setCategory] = useState<Category>(d.category),
-    [removed, setRemoved] = useState(false);
+    [removed, setRemoved] = useState(false),
+    [editOpen, setEditOpen] = useState(false),
+    [ragIndexResult, setRagIndexResult] = useState<{
+      indexed_chunks: number;
+      embedding_model: string;
+      mode: string;
+    }>(),
+    [summaryOpen, setSummaryOpen] = useState(false),
+    [technicalOpen, setTechnicalOpen] = useState(false);
+  // Two independent server-owned states: aggregate document status and extraction-job status.
+  const [documentStatus, setDocumentStatus] = useState(d.processing_status);
   useEffect(() => {
-    void run(async () =>
-      setProcessing((await api.processing(d.id)).processing),
-    );
+    setDocumentStatus(d.processing_status);
+  }, [d.processing_status]);
+  const syncExtractionStatus = async (explicitRefresh = false) => {
+    const next = (await api.processing(d.id)).processing;
+    if (!live()) return;
+    setProcessing(next);
+    if (explicitRefresh) {
+      const freshDocument = (await api.record(d.id)).document;
+      if (!live()) return;
+      setDocumentStatus(freshDocument.processing_status);
+      data.refreshDocuments();
+    }
+  };
+  useEffect(() => {
+    void run(() => syncExtractionStatus(false));
   }, []);
   if (removed)
     return (
@@ -1805,12 +2052,13 @@ export function RecordDetail({
       </Card>
     );
   const t = useTheme();
-  const status = processing?.status ?? d.processing_status;
+  // The document API owns this status; it is never inferred from extraction.
+  const docStatus = documentStatus;
   return (
     <View style={{ gap: 22 }}>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Pill tone="brand">{d.category_label}</Pill>
-        <Pill tone={statusTone(status)}>{status}</Pill>
+        <Pill tone={statusTone(docStatus)}>Document: {docStatus}</Pill>
       </View>
       <Section title="Details">
         <Detail label="File name" value={d.original_filename} />
@@ -1823,30 +2071,74 @@ export function RecordDetail({
           label="Uploaded"
           value={new Date(d.uploaded_at).toLocaleString()}
         />
-        <Detail label="File type" value={d.content_type} />
-        <Detail label="Size" value={d.size_bytes + " bytes"} />
-        <Detail label="SHA-256" value={d.sha256} mono />
       </Section>
+      <View style={{ gap: 12 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            technicalOpen
+              ? "Collapse Technical file information"
+              : "Expand Technical file information"
+          }
+          accessibilityState={{ expanded: technicalOpen }}
+          onPress={() => setTechnicalOpen((open) => !open)}
+          style={({ pressed }) => ({
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            minHeight: 44,
+            paddingVertical: 10,
+            borderTopWidth: 1,
+            borderColor: t.line,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <Text
+            style={{
+              fontFamily: fonts.body,
+              fontSize: 14,
+              fontWeight: "700",
+              color: t.ink,
+            }}
+          >
+            Technical file information
+          </Text>
+          <View
+            aria-hidden
+            pointerEvents="none"
+            style={{
+              transform: [
+                { rotate: technicalOpen ? "90deg" : "0deg" },
+              ],
+            }}
+          >
+            <Icon name="chevron" size={18} color={t.ink2} />
+          </View>
+        </Pressable>
+        {technicalOpen && (
+          <View style={{ gap: 12 }}>
+            <Detail label="File type" value={d.content_type} />
+            <Detail label="Size" value={d.size_bytes + " bytes"} />
+            <Detail label="SHA-256" value={d.sha256} mono />
+          </View>
+        )}
+      </View>
       <Section title="Processing">
         <BodyText>
-          Extraction: {processing?.status ?? "Not loaded"}
+          Text extraction: {processing?.status ?? "Not loaded"}
           {processing?.failure_code
             ? ` · ${processing.failure_code.replaceAll("_", " ")}`
             : ""}
         </BodyText>
         <BodyText muted>
-          Extraction readiness does not imply OCR/AI completion.
+          Extraction completion does not mean overall document processing or AI summary generation is complete.
         </BodyText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           <Button
             title="Refresh processing status"
             secondary
             disabled={busy}
-            onPress={() =>
-              void run(async () =>
-                setProcessing((await api.processing(d.id)).processing),
-              )
-            }
+            onPress={() => void run(() => syncExtractionStatus(true))}
           />
           {processing?.retry_allowed && (
             <Button
@@ -1855,7 +2147,7 @@ export function RecordDetail({
               onPress={() =>
                 void run(async () => {
                   await api.retry(d.id);
-                  setProcessing((await api.processing(d.id)).processing);
+                  await syncExtractionStatus(true);
                 }, "Retry accepted by backend.")
               }
             />
@@ -1865,6 +2157,39 @@ export function RecordDetail({
           <BodyText muted>
             Retry is not currently approved or available for this source.
           </BodyText>
+        )}
+      </Section>
+      <Section title="AI Search">
+        <BodyText muted>
+          Prepare this document for evidence-based questions in Ask Records.
+          Text extraction and AI search indexing are separate operations.
+        </BodyText>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+          <Button
+            title="Prepare for AI Search"
+            secondary
+            disabled={busy || processing?.status !== "completed"}
+            onPress={() =>
+              void run(async () => {
+                setRagIndexResult(undefined);
+                const response = await api.indexForRag(d.id);
+                if (live()) setRagIndexResult(response.result);
+              }, "Document prepared for AI search.")
+            }
+          />
+        </View>
+        {ragIndexResult && (
+          <View style={{ gap: 6 }}>
+            <BodyText>
+              AI search indexing completed: {ragIndexResult.indexed_chunks} chunks.
+            </BodyText>
+            <BodyText muted>
+              Embedding model: {ragIndexResult.embedding_model}
+            </BodyText>
+            <BodyText muted>
+              Mode: {ragIndexResult.mode}
+            </BodyText>
+          </View>
         )}
       </Section>
       <Section title="Original file">
@@ -1889,7 +2214,28 @@ export function RecordDetail({
           />
         </View>
       </Section>
-      <Section title="Edit details">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={editOpen ? "Collapse Edit details" : "Expand Edit details"}
+        accessibilityState={{ expanded: editOpen }}
+        onPress={() => setEditOpen((open) => !open)}
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          minHeight: 48,
+          paddingVertical: 12,
+          borderTopWidth: 1,
+          borderColor: t.line,
+        }}
+      >
+        <CardTitle>Edit details</CardTitle>
+        <View style={{ transform: [{ rotate: editOpen ? "90deg" : "0deg" }] }}>
+          <Icon name="chevron" size={18} color={t.ink2} />
+        </View>
+      </Pressable>
+      {editOpen && (
+      <View style={{ gap: 12 }}>
         <Choices
           label="Document category"
           value={category}
@@ -1926,8 +2272,30 @@ export function RecordDetail({
             }}
           />
         </View>
-      </Section>
-      <Section title="Report summary">
+      </View>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={summaryOpen ? "Collapse Report summary" : "Expand Report summary"}
+        accessibilityState={{ expanded: summaryOpen }}
+        onPress={() => setSummaryOpen((open) => !open)}
+        style={{
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          minHeight: 48,
+          paddingVertical: 12,
+          borderTopWidth: 1,
+          borderColor: t.line,
+        }}
+      >
+        <CardTitle>Report summary</CardTitle>
+        <View style={{ transform: [{ rotate: summaryOpen ? "90deg" : "0deg" }] }}>
+          <Icon name="chevron" size={18} color={t.ink2} />
+        </View>
+      </Pressable>
+      {summaryOpen && (
+      <View style={{ gap: 12 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
           <Button
             title="Load report summary"
@@ -1980,7 +2348,8 @@ export function RecordDetail({
           </View>
         )}
         {summary && <SummaryCard summary={summary} />}
-      </Section>
+      </View>
+      )}
       <View
         style={{
           borderTopWidth: 1,
@@ -2048,7 +2417,9 @@ function SummaryCard({ summary }: { summary: Summary }) {
 export function TimelinePanel(context: Context) {
   const { api, run, busy } = context;
   const t = useTheme();
-  const wide = useWindowDimensions().width >= 1180;
+  const viewportWidth = useWindowDimensions().width;
+  const wide = viewportWidth >= 1180;
+  const compactTimeline = viewportWidth < 600;
   const [timeline, setTimeline] = useState<Timeline>(),
     [source, setSource] = useState<MedicalDocument>(),
     [filter, setFilter] = useState("");
@@ -2153,11 +2524,42 @@ export function TimelinePanel(context: Context) {
                 const look = categoryLook(t, e.document.category);
                 const when = dayMonth(e.event_date);
                 const fallback = e.date_source !== "document_date";
+                const monthStart =
+                  i === 0 ||
+                  group[i - 1].event_date.slice(0, 7) !==
+                    e.event_date.slice(0, 7);
+                const monthLabel = new Date(
+                  e.event_date.slice(0, 10) + "T00:00:00Z",
+                ).toLocaleDateString("en-US", {
+                  month: "long",
+                  timeZone: "UTC",
+                });
                 return (
-                  <View
-                    key={e.source_document_id}
-                    style={{ flexDirection: "row", gap: 12 }}
-                  >
+                  <React.Fragment key={e.source_document_id}>
+                    {monthStart && (
+                      <View
+                        style={{
+                          paddingTop: i === 0 ? 4 : 14,
+                          paddingBottom: 6,
+                          paddingLeft: compactTimeline ? 2 : 8,
+                        }}
+                      >
+                        <Text
+                          accessibilityRole="header"
+                          style={{
+                            fontFamily: fonts.body,
+                            fontSize: 12,
+                            fontWeight: "700",
+                            letterSpacing: 1,
+                            color: t.brandText,
+                            textTransform: "uppercase",
+                          }}
+                        >
+                          {monthLabel}
+                        </Text>
+                      </View>
+                    )}
+                    <View style={{ flexDirection: "row", gap: 12 }}>
                     <View
                       style={{
                         width: 44,
@@ -2248,31 +2650,45 @@ export function TimelinePanel(context: Context) {
                       >
                         <View
                           style={{
-                            flexDirection: "row",
+                            flexDirection: compactTimeline ? "column" : "row",
                             alignItems: "flex-start",
                             justifyContent: "space-between",
                             gap: 10,
                           }}
                         >
                           <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                            <BodyText>{e.document.original_filename}</BodyText>
                             <Text
-                              numberOfLines={1}
+                              numberOfLines={2}
+                              style={{
+                                fontFamily: fonts.body,
+                                fontSize: 15,
+                                lineHeight: 21,
+                                fontWeight: "600",
+                                color: t.ink,
+                              }}
+                            >
+                              {e.document.original_filename}
+                            </Text>
+                            <Text
+                              numberOfLines={2}
                               style={{
                                 fontFamily: fonts.body,
                                 fontSize: 13,
+                                lineHeight: 19,
                                 color: t.ink2,
                               }}
                             >
                               {e.document.hospital_name}
                             </Text>
                           </View>
-                          <RecordBadge category={e.document.category} />
+                          <View style={{ alignSelf: "flex-start" }}>
+                            <RecordBadge category={e.document.category} />
+                          </View>
                         </View>
                         <BodyText muted>
                           {e.date_source === "document_date"
                             ? "Document date"
-                            : "Upload date fallback"}{" "}
+                            : "Upload date used"}{" "}
                           · {e.document.processing_status}
                         </BodyText>
                         {fallback && (
@@ -2282,7 +2698,8 @@ export function TimelinePanel(context: Context) {
                         )}
                       </Pressable>
                     </View>
-                  </View>
+                    </View>
+                  </React.Fragment>
                 );
               })}
             </View>
@@ -2358,7 +2775,7 @@ export function TimelinePanel(context: Context) {
 export function HistoryPanel(context: Context & { onNavigate?: Navigate }) {
   const { api, run, busy } = context;
   const t = useTheme();
-  const wide = useWindowDimensions().width >= 1180;
+  const wide = useWindowDimensions().width >= 1000;
   const data = useWorkspaceData();
   // The latest summary opened in this session is shown again when you come back to this screen.
   const latest = data.summaries[0];
@@ -2367,7 +2784,8 @@ export function HistoryPanel(context: Context & { onNavigate?: Navigate }) {
     [sourceCount, setSourceCount] = useState<number | undefined>(
       latest?.sourceCount,
     ),
-    [openedAt, setOpenedAt] = useState<string | undefined>(latest?.at);
+    [openedAt, setOpenedAt] = useState<string | undefined>(latest?.at),
+    [source, setSource] = useState<MedicalDocument>();
   const show = (summary: {
     id: string;
     data: History;
@@ -2448,9 +2866,28 @@ export function HistoryPanel(context: Context & { onNavigate?: Navigate }) {
           )}
           {!history && !busy && (
             <Card>
-              <EmptyState title="No summary yet">
-                Request a history summary to build one from your reports.
-              </EmptyState>
+              {wide ? (
+                <EmptyState title="No summary yet">
+                  Request a history summary to build one from your reports.
+                </EmptyState>
+              ) : (
+                <View style={{ gap: 8, paddingVertical: 10 }}>
+                  <Text
+                    style={{
+                      fontFamily: fonts.body,
+                      fontSize: 16,
+                      fontWeight: "600",
+                      color: t.ink,
+                    }}
+                  >
+                    No summary yet
+                  </Text>
+                  <BodyText muted>
+                    Request a history summary using your uploaded medical
+                    reports. Supported findings will link to their source records.
+                  </BodyText>
+                </View>
+              )}
             </Card>
           )}
           {history && (
@@ -2497,19 +2934,65 @@ export function HistoryPanel(context: Context & { onNavigate?: Navigate }) {
                 <View
                   key={e.source_document_id}
                   style={{
-                    gap: 8,
-                    paddingTop: 14,
-                    borderTopWidth: 1,
+                    gap: 10,
+                    padding: 14,
+                    borderRadius: radius.md,
+                    backgroundColor: t.surface2,
+                    borderWidth: 1,
                     borderColor: t.line,
                   }}
                 >
-                  <Eyebrow>
-                    {e.date} · {e.date_source}
-                  </Eyebrow>
-                  <BodyText>
-                    {e.text ?? "Insufficient supported evidence."}
-                  </BodyText>
-                  <View style={{ flexDirection: "row" }}>
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 6,
+                    }}
+                  >
+                    <View style={{ gap: 5, flex: 1, minWidth: 0 }}>
+                      <Text
+                        accessibilityRole="header"
+                        style={{
+                          fontFamily: fonts.body,
+                          fontSize: 14,
+                          fontWeight: "700",
+                          color: t.ink,
+                        }}
+                      >
+                        {`Finding ${index + 1}`}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: fonts.body,
+                          fontSize: 12,
+                          color: t.ink2,
+                        }}
+                      >
+                        {formatDisplayDate(e.date)} ·{" "}
+                        {e.date_source === "document_date"
+                          ? "Document date"
+                          : "Upload date used"}
+                      </Text>
+                    </View>
+                    <Pill tone="brand">Source Finding</Pill>
+                  </View>
+                  <View
+                    style={{
+                      paddingVertical: 10,
+                      paddingHorizontal: 12,
+                      borderLeftWidth: 3,
+                      borderLeftColor: t.brand,
+                      borderRadius: 6,
+                      backgroundColor: t.surface,
+                    }}
+                  >
+                    <BodyText>
+                      {e.text ?? "Insufficient supported evidence."}
+                    </BodyText>
+                  </View>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-start", paddingTop: 2 }}>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Check history source [${index + 1}]`}
@@ -2520,40 +3003,40 @@ export function HistoryPanel(context: Context & { onNavigate?: Navigate }) {
                           const record = (
                             await api.record(e.source_document_id)
                           ).document;
-                          Alert.alert(
-                            "Source record",
-                            record.original_filename +
-                              " · " +
-                              record.hospital_name,
-                          );
+                          setSource(record);
                         })
                       }
-                      style={(state) => [
-                        {
-                          flexDirection: "row" as const,
-                          alignItems: "center" as const,
-                          gap: 4,
-                          minHeight: 28,
-                          paddingHorizontal: 10,
-                          borderRadius: 8,
-                          borderWidth: 1,
-                          borderColor: t.line,
-                          backgroundColor: t.surface2,
-                        },
-                        (state as { focused?: boolean }).focused &&
-                          focusRing(t),
-                      ]}
+                      style={(state) => {
+                        const h = state as { hovered?: boolean; focused?: boolean; pressed?: boolean };
+                        return [
+                          {
+                            flexDirection: "row" as const,
+                            alignItems: "center" as const,
+                            gap: 6,
+                            minHeight: 36,
+                            minWidth: 44,
+                            paddingHorizontal: 12,
+                            paddingVertical: 6,
+                            borderRadius: radius.sm,
+                            borderWidth: 1,
+                            borderColor: h.hovered ? t.brand : t.lineStrong,
+                            backgroundColor: h.hovered ? t.surface : t.surface,
+                            transform: [{ scale: h.pressed ? 0.98 : 1 }],
+                          },
+                          h.focused && focusRing(t),
+                        ];
+                      }}
                     >
-                      <Icon name="file" size={12} color={t.ink2} />
+                      <Icon name="file" size={14} color={t.brandText} />
                       <Text
                         style={{
                           fontFamily: fonts.body,
                           fontSize: 13,
                           fontWeight: "600",
-                          color: t.ink2,
+                          color: t.brandText,
                         }}
                       >
-                        {`[${index + 1}]`}
+                        {`Source [${index + 1}]`}
                       </Text>
                     </Pressable>
                   </View>
@@ -2695,6 +3178,13 @@ export function HistoryPanel(context: Context & { onNavigate?: Navigate }) {
           </Card>
         </View>
       </View>
+      {source && (
+        <RecordSheet
+          context={context}
+          document={source}
+          onClose={() => setSource(undefined)}
+        />
+      )}
     </>
   );
 }
@@ -2709,7 +3199,8 @@ const questionBytes = (q: string) =>
   typeof TextEncoder !== "undefined"
     ? new TextEncoder().encode(q).length
     : q.length;
-export function RagPanel({ api, run, busy }: Context) {
+export function RagPanel({ api, run, busy, live }: Context) {
+  useEffect(() => () => closeCitationPreview(), []);
   const t = useTheme();
   const wide = useWindowDimensions().width >= 1180;
   const data = useWorkspaceData();
@@ -2804,11 +3295,11 @@ export function RagPanel({ api, run, busy }: Context) {
                     style={
                       insufficient
                         ? {
-                            gap: 6,
-                            padding: 14,
-                            borderRadius: radius.md,
-                            backgroundColor: t.highSoft,
-                          }
+                          gap: 6,
+                          padding: 14,
+                          borderRadius: radius.md,
+                          backgroundColor: t.highSoft,
+                        }
                         : undefined
                     }
                   >
@@ -2863,11 +3354,15 @@ export function RagPanel({ api, run, busy }: Context) {
                                   const record = (
                                     await api.record(c.document_id)
                                   ).document;
-                                  Alert.alert(
-                                    "Citation source",
-                                    record.original_filename +
-                                      " · " +
-                                      record.hospital_name,
+                                  if (!live()) return;
+                                  const blob = await api.original(c.document_id);
+                                  if (!live()) return;
+                                  await previewCitationOriginal(
+                                    blob,
+                                    record,
+                                    live,
+                                    c.page,
+                                    c.quote,
                                   );
                                 })
                               }
@@ -3335,8 +3830,8 @@ export function SharingPanel({ api, run, busy, live }: Context) {
             />
             <View
               style={{
-                flexDirection: "row",
-                alignItems: "center",
+                flexDirection: "column",
+                alignItems: "stretch",
                 justifyContent: "space-between",
                 gap: 12,
                 borderTopWidth: 1,
@@ -3367,19 +3862,19 @@ export function SharingPanel({ api, run, busy, live }: Context) {
                       expiryNum !== 86400 || labelTrim.length > 0;
                     const grant = await (hasOpts
                       ? api.share(
-                          [...selected],
-                          method as "qr_code" | "unique_link",
-                          {
-                            ...(expiryNum !== 86400
-                              ? { expires_in_seconds: expiryNum }
-                              : {}),
-                            ...(labelTrim ? { label: labelTrim } : {}),
-                          },
-                        )
+                        [...selected],
+                        method as "qr_code" | "unique_link",
+                        {
+                          ...(expiryNum !== 86400
+                            ? { expires_in_seconds: expiryNum }
+                            : {}),
+                          ...(labelTrim ? { label: labelTrim } : {}),
+                        },
+                      )
                       : api.share(
-                          [...selected],
-                          method as "qr_code" | "unique_link",
-                        ));
+                        [...selected],
+                        method as "qr_code" | "unique_link",
+                      ));
                     if (live()) {
                       setCreated(grant);
                       setShareUrls((prev) => ({

@@ -9,6 +9,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type KeyboardTypeOptions,
 } from "react-native";
 import type { Category } from "@health-wallet/api";
@@ -163,8 +164,9 @@ function makeStyles(t: Theme) {
     },
     // Choices
     chip: {
-      minHeight: 36,
+      minHeight: 44,
       paddingHorizontal: 14,
+      paddingVertical: 8,
       justifyContent: "center",
       borderRadius: 999,
       borderWidth: 1,
@@ -334,8 +336,8 @@ export function TextLink({
       disabled={disabled}
       hitSlop={8}
       style={(state) => [
-        // At least 28px tall: small text links are easy to miss with a finger or a mouse.
-        { minHeight: 28, justifyContent: "center" as const },
+        // 44px minimum effective touch target while keeping inline text clean.
+        { minHeight: 44, justifyContent: "center" as const },
         disabled && { opacity: 0.5 },
         (state as PressState).focused && focusRing(t),
       ]}
@@ -637,11 +639,11 @@ export function Field({
                 onPress={openWebDatePicker}
                 style={({ hovered }: any) => ({
                   position: "absolute",
-                  right: 8,
+                  right: 4,
                   zIndex: 2,
-                  width: 32,
-                  height: 32,
-                  borderRadius: 8,
+                  width: 40,
+                  height: 40,
+                  borderRadius: 10,
                   alignItems: "center",
                   justifyContent: "center",
                   backgroundColor: hovered ? t.surface2 : "transparent",
@@ -918,13 +920,22 @@ export function Detail({
   mono?: boolean;
 }) {
   const t = useTheme();
+  const stack = useWindowDimensions().width < 420;
   return (
-    <View style={{ flexDirection: "row", gap: 16, alignItems: "flex-start" }}>
+    <View
+      style={{
+        flexDirection: stack ? "column" : "row",
+        gap: stack ? 2 : 16,
+        alignItems: "flex-start",
+      }}
+    >
       <Text
         style={{
-          width: 120,
+          width: stack ? undefined : 120,
+          flexShrink: 0,
           fontFamily: fonts.body,
-          fontSize: 14,
+          fontSize: stack ? 12.5 : 14,
+          fontWeight: stack ? "600" : "400",
           color: t.ink3,
         }}
       >
@@ -933,12 +944,16 @@ export function Detail({
       <Text
         selectable
         style={{
-          flex: 1,
+          flex: stack ? undefined : 1,
+          width: stack ? "100%" : undefined,
           minWidth: 0,
           fontFamily: mono ? fonts.mono : fonts.body,
-          fontSize: mono ? 12 : 14,
-          lineHeight: 20,
+          fontSize: mono ? (stack ? 11 : 12) : 14,
+          lineHeight: mono ? 16 : 20,
           color: t.ink,
+          ...(Platform.OS === "web"
+            ? ({ wordBreak: "break-all" } as object)
+            : {}),
         }}
       >
         {value}
@@ -1024,7 +1039,7 @@ export function PageHeader({
         gap: 16,
       }}
     >
-      <View style={{ flex: 1, minWidth: 240, gap: 6 }}>
+      <View style={{ flex: 1, minWidth: 160, gap: 6 }}>
         <Title>{title}</Title>
         {!!subtitle && <BodyText muted>{subtitle}</BodyText>}
       </View>

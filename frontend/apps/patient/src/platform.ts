@@ -47,7 +47,10 @@ export function createSession() {
   let base =
     process.env.EXPO_PUBLIC_API_URL ||
     process.env.EXPO_PUBLIC_API_BASE_URL ||
-    (dev ? "http://192.168.18.18:5000/api/v1" : undefined);
+    (dev ? "http://192.168.18.18:5000" : undefined);
+  if (base) {
+    base = base.replace(/\/api\/v1\/?$/, "");
+  }
   // Development web only: the local API listens on loopback, so when the page itself is
   // opened on localhost / 127.0.0.1, use that same host for the API. One env value then
   // works on web (loopback) and on a phone (LAN address).
@@ -60,7 +63,7 @@ export function createSession() {
     const host = window.location.hostname;
     if (host === "localhost" || host === "127.0.0.1")
       base = base.replace(
-        /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}(?=[:/]|$)/,
+        /^http:\/\/(?:192\.168|10)\.\d{1,3}\.\d{1,3}\.\d{1,3}(?=[:/]|$)/,
         "http://" + host,
       );
   }
@@ -69,7 +72,7 @@ export function createSession() {
     (!base.startsWith("https://") &&
       !(
         dev &&
-        /^http:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?(\/.*)?$/.test(
+        /^http:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})(:\d+)?(\/.*)?$/.test(
           base,
         )
       ))
@@ -173,4 +176,18 @@ export async function pickedForm(
   if (metadata.document_date)
     form.append("document_date", metadata.document_date);
   return form;
+}
+
+export function closeCitationPreview() {
+  // Native uses the operating system's file-sharing UI.
+}
+
+export async function previewCitationOriginal(
+  blob: Blob,
+  doc: MedicalDocument,
+  isAuthorized: () => boolean,
+  _page: number | null,
+  _quote: string,
+) {
+  await presentOriginal(blob, doc, isAuthorized);
 }

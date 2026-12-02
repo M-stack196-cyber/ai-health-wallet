@@ -52,6 +52,8 @@ export interface WorkspaceData {
   uploads: SessionUpload[];
   /** Loads the three lists again, for example after an upload, a delete or a share change. */
   refresh: () => void;
+  /** Re-fetches document status from the authoritative documents API. */
+  refreshDocuments: () => void;
   saveSummary: (summary: { id: string; data: History; sourceCount?: number }) => void;
   addUpload: (upload: { name: string; size?: number }) => void;
 }
@@ -63,9 +65,10 @@ const empty: WorkspaceData = {
   grantsReady: false,
   summaries: [],
   uploads: [],
-  refresh() {},
-  saveSummary() {},
-  addUpload() {},
+  refresh() { },
+  refreshDocuments() { },
+  saveSummary() { },
+  addUpload() { },
 };
 const Context = createContext<WorkspaceData>(empty);
 export const useWorkspaceData = () => useContext(Context);
@@ -86,42 +89,69 @@ export function WorkspaceDataProvider({
   const [summaries, setSummaries] = useState<SessionSummary[]>([]);
   const [uploads, setUploads] = useState<SessionUpload[]>([]);
   const mounted = useRef(true);
+  const docsInFlight = useRef(false);
+  const docsEpoch = useRef(0);
+
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      docsEpoch.current += 1;
+      docsInFlight.current = false;
     };
   }, []);
 
-  const refresh = useCallback(() => {
+  const isSessionActive = useCallback(() => {
+    if (!mounted.current) return false;
+    return typeof session.authorized === "boolean" ? session.authorized : true;
+  }, [session]);
+
+  const refreshDocuments = useCallback(() => {
+    if (!isSessionActive() || docsInFlight.current) return;
+    docsInFlight.current = true;
+    const epoch = ++docsEpoch.current;
     const api = patientApi(session);
-    // Each list is independent: one failing (for example a disabled service) must not hide the others.
-    void api
-      .profile()
-      .then((r) => mounted.current && setProfile(r.patient))
-      .catch(() => {});
     void api
       .records({ limit: 100 })
       .then((r) => {
-        if (!mounted.current) return;
+        if (!isSessionActive() || epoch !== docsEpoch.current) return;
+        // Never replace a document's server status with the extraction-job status.
         setDocuments(r.documents);
         setDocumentsMore(r.pagination.has_more);
         setDocumentsReady(true);
       })
-      .catch(() => {});
+      .catch(() => { })
+      .finally(() => {
+        if (epoch === docsEpoch.current) docsInFlight.current = false;
+      });
+  }, [session, isSessionActive]);
+
+  const refresh = useCallback(() => {
+    if (!isSessionActive()) return;
+    const api = patientApi(session);
+    // Each list is independent: one failing (for example a disabled service) must not hide the others.
+    void api
+      .profile()
+      .then((r) => isSessionActive() && setProfile(r.patient))
+      .catch(() => { });
+    refreshDocuments();
     void api
       .grants()
       .then((r) => {
-        if (!mounted.current) return;
+        if (!isSessionActive()) return;
         setGrants(r.grants);
         setGrantsReady(true);
       })
-      .catch(() => {});
-  }, [session]);
+      .catch(() => { });
+  }, [session, isSessionActive, refreshDocuments]);
+
   useEffect(() => {
     refresh();
   }, [refresh]);
 
+  // Do not poll forever based on aggregate 'processing': that state is intentionally
+  // retained when extraction has completed under the current backend contract.
+  // Document state refreshes on screen actions and explicit refresh requests.
   const saveSummary = useCallback(
     (summary: { id: string; data: History; sourceCount?: number }) =>
       setSummaries((previous) => {
@@ -157,6 +187,7 @@ export function WorkspaceDataProvider({
       summaries,
       uploads,
       refresh,
+      refreshDocuments,
       saveSummary,
       addUpload,
     }),
@@ -170,6 +201,7 @@ export function WorkspaceDataProvider({
       summaries,
       uploads,
       refresh,
+      refreshDocuments,
       saveSummary,
       addUpload,
     ],

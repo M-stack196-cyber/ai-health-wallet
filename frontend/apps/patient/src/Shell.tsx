@@ -12,6 +12,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { grantState } from "@health-wallet/api";
 import { Icon, type IconName } from "./Icon";
 import { Field, Pill, useStyles } from "./ui";
@@ -37,6 +38,7 @@ export interface NavGroup {
   items: NavItem[];
 }
 const WIDE = 900;
+const TABLET = 768;
 
 export function Logo({ onDark = false }: { onDark?: boolean }) {
   const t = useTheme();
@@ -439,68 +441,99 @@ function TabBar({
   onSelect: (key: string) => void;
 }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // On very narrow screens (< 360px), optimize horizontal padding so touch targets stay >= 44px
+  const isNarrow = width < 360;
+
   return (
     <View
       accessibilityRole="tablist"
       style={{
-        flexDirection: "row",
         backgroundColor: t.surface,
         borderTopWidth: 1,
         borderColor: t.line,
-        padding: 6,
-        gap: 4,
+        paddingTop: 6,
+        paddingBottom: Math.max(insets.bottom, 6),
+        paddingHorizontal: isNarrow ? 2 : 6,
+        ...shadow(t, "sm"),
       }}
     >
-      {items.map((item) => {
-        const on = item.key === active;
-        return (
-          <Pressable
-            key={item.key}
-            accessibilityRole="tab"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected: on }}
-            onPress={() => onSelect(item.key)}
-            style={{
-              flex: 1,
-              minHeight: 52,
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 2,
-              borderRadius: 10,
-              backgroundColor: on ? t.brandSoft : "transparent",
-            }}
-          >
-            <Icon
-              name={item.icon}
-              size={20}
-              color={on ? t.brandText : t.ink2}
-            />
-            <Text
-              numberOfLines={1}
-              style={{
-                fontFamily: fonts.body,
-                fontSize: 11,
-                fontWeight: "700",
-                color: on ? t.brandText : t.ink2,
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        {items.map((item) => {
+          const on = item.key === active;
+          return (
+            <Pressable
+              key={item.key}
+              accessibilityRole="tab"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: on }}
+              onPress={() => onSelect(item.key)}
+              style={(state) => {
+                const s = state as { hovered?: boolean; pressed?: boolean; focused?: boolean };
+                return [
+                  {
+                    flex: 1,
+                    minHeight: 48,
+                    minWidth: 44,
+                    alignItems: "center" as const,
+                    justifyContent: "center" as const,
+                    paddingVertical: 4,
+                    paddingHorizontal: isNarrow ? 1 : 4,
+                    borderRadius: 10,
+                    backgroundColor: on
+                      ? t.brandSoft
+                      : s.hovered || s.pressed
+                        ? t.surface2
+                        : "transparent",
+                    transform: [{ scale: s.pressed ? 0.96 : 1 }],
+                  },
+                  s.focused && focusRing(t),
+                ];
               }}
             >
-              {item.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+              <Icon
+                name={item.icon}
+                size={isNarrow ? 19 : 20}
+                color={on ? t.brandText : t.ink2}
+              />
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                style={{
+                  fontFamily: fonts.body,
+                  fontSize: isNarrow ? 10 : 11,
+                  fontWeight: on ? "700" : "600",
+                  color: on ? t.brandText : t.ink2,
+                  marginTop: 2,
+                  textAlign: "center",
+                }}
+              >
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
-function SearchBar({ onSearch }: { onSearch: (query: string) => void }) {
+function SearchBar({ onSearch, compact = false }: { onSearch: (query: string) => void; compact?: boolean }) {
   const [query, setQuery] = useState("");
   return (
-    <View style={{ flex: 1, minWidth: 0, maxWidth: 440 }}>
+    <View style={{ flex: 1, minWidth: 0, maxWidth: compact ? undefined : 440 }}>
       <Field
         label="Search records"
         hideLabel
-        placeholder="Search records, tests, hospitals"
+        placeholder={compact ? "Search records, tests..." : "Search records, tests, hospitals"}
         leadingIcon="search"
         value={query}
         onChange={setQuery}
@@ -533,9 +566,16 @@ export function AppShell({
   children: ReactNode;
 }) {
   const t = useTheme();
-  const wide = useWindowDimensions().width >= WIDE;
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= WIDE;
+  const isTablet = width >= TABLET && width < WIDE;
+  const wide = isDesktop || isTablet;
+
   const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [userCollapsed, setUserCollapsed] = useState<boolean | null>(null);
+  // Auto-collapse on tablet (768px-899px) by default while allowing manual toggle; expand on desktop (>=900px)
+  const collapsed = userCollapsed !== null ? userCollapsed : isTablet;
+
   const current =
     groups.flatMap((g) => g.items).find((i) => i.key === active)?.label ??
     active;
@@ -550,7 +590,7 @@ export function AppShell({
       onSelect={choose}
       onLogout={onLogout}
       collapsed={collapsedMode}
-      onToggleCollapse={wide ? () => setCollapsed(!collapsed) : undefined}
+      onToggleCollapse={wide ? () => setUserCollapsed(!collapsed) : undefined}
     />
   );
   return (
@@ -558,7 +598,7 @@ export function AppShell({
       {wide && (
         <View
           style={{
-            width: collapsed ? 72 : 264,
+            width: collapsed ? 72 : isDesktop ? 264 : 240,
             backgroundColor: t.surface,
             borderRightWidth: 1,
             borderColor: t.line,
@@ -574,9 +614,8 @@ export function AppShell({
         {/* Top bar: stays in place while the content below scrolls. */}
         <View
           style={{
-            gap: 8,
-            paddingHorizontal: wide ? 28 : 12,
-            paddingVertical: 10,
+            paddingHorizontal: wide ? (width >= 1024 ? 28 : 20) : 14,
+            paddingVertical: wide ? 10 : 8,
             backgroundColor: t.bg,
             borderBottomWidth: 1,
             borderColor: t.line,
@@ -586,7 +625,7 @@ export function AppShell({
             style={{
               flexDirection: "row",
               alignItems: "center",
-              gap: 12,
+              gap: wide ? 12 : 8,
               minHeight: 44,
             }}
           >
@@ -604,9 +643,9 @@ export function AppShell({
                 alignItems: "center",
                 gap: 6,
                 flexShrink: 1,
+                minWidth: 0,
               }}
             >
-              {/* On a phone there is no room for the workspace name, so only the page name is shown. */}
               {wide && (
                 <>
                   <Text
@@ -636,16 +675,20 @@ export function AppShell({
             </View>
             <View style={{ flex: 1 }} />
             {wide && <SearchBar onSearch={onSearch} />}
-            <View style={{ alignSelf: "center" }}>
+            <View style={{ alignSelf: "center", flexShrink: 0 }}>
               <Pill tone="high">Development</Pill>
             </View>
           </View>
-          {!wide && <SearchBar onSearch={onSearch} />}
+          {!wide && (
+            <View style={{ paddingTop: 6, paddingBottom: 2 }}>
+              <SearchBar onSearch={onSearch} compact />
+            </View>
+          )}
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
-            padding: wide ? 28 : 16,
+            padding: wide ? (width >= 1024 ? 28 : 20) : 16,
             paddingBottom: wide ? 40 : 24,
           }}
         >

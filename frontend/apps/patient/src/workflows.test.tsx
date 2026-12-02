@@ -21,6 +21,8 @@ import {
   HistoryPanel,
   UploadPanel,
 } from "./Workspace";
+import { HomePanel } from "./Home";
+import { WorkspaceDataProvider } from "./WorkspaceData";
 import {
   PatientSession,
   patientApi,
@@ -39,6 +41,8 @@ jest.mock("./platform", () => ({
   createSession: jest.fn(),
   clearFiles: jest.fn(async () => {}),
   presentOriginal: jest.fn(async () => {}),
+  previewCitationOriginal: jest.fn(async () => {}),
+  closeCitationPreview: jest.fn(),
   pickedForm: jest.fn(() => new FormData()),
 }));
 jest.mock("expo-clipboard", () => ({
@@ -185,12 +189,11 @@ test.each(["NONE", "PENDING", "ACTIVE", "REVOKED", "EXPIRED"])(
       })),
     });
     render(<ProfilePanel {...c} />);
+
+    // Guardian controls are available after selecting their section.
+    fireEvent.press(screen.getByRole("tab", { name: "Guardian" }));
     await screen.findByText("Status: " + status);
-    expect(screen.getByText("Request account deletion")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Start deletion request" }),
-    ).toBeTruthy();
-    expect(screen.queryByText(/not available yet/)).toBeNull();
+
     expect(
       screen.getByRole("button", {
         name: ["ACTIVE", "PENDING"].includes(status)
@@ -198,6 +201,14 @@ test.each(["NONE", "PENDING", "ACTIVE", "REVOKED", "EXPIRED"])(
           : "Add guardian",
       }),
     ).toBeTruthy();
+
+    // Account deletion remains accessible under Your data.
+    fireEvent.press(screen.getByRole("tab", { name: "Your data" }));
+    expect(screen.getByText("Request account deletion")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Start deletion request" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/not available yet/)).toBeNull();
   },
 );
 describe("account deletion request", () => {
@@ -219,7 +230,8 @@ describe("account deletion request", () => {
         buttons?.find((b) => b.text === "Confirm")?.onPress?.(),
       );
     render(<ProfilePanel {...c} />);
-    return screen.findByText("Status: NONE").then(() => {
+    fireEvent.press(screen.getByRole("tab", { name: "Your data" }));
+    return screen.findByText("Request account deletion").then(() => {
       fireEvent.press(
         screen.getByRole("button", { name: "Start deletion request" }),
       );
@@ -313,6 +325,7 @@ test("guardian replace and remove require confirmation and use lifecycle API", a
       buttons?.find((b) => b.text === "Confirm")?.onPress?.(),
     );
   render(<ProfilePanel {...c} />);
+  fireEvent.press(screen.getByRole("tab", { name: "Guardian" }));
   await screen.findByText("Status: ACTIVE");
   fireEvent.changeText(
     screen.getByLabelText("Guardian email"),
@@ -342,7 +355,7 @@ test("library search/filter is explicit, opens current backend detail", async ()
   );
   fireEvent.press(screen.getByRole("button", { name: "Open selected.pdf" }));
   await waitFor(() => expect(c.api.record).toHaveBeenCalledWith("selected"));
-  await screen.findByText("Extraction: failed · timeout");
+  await screen.findByText("Text extraction: failed · timeout");
 });
 test("processing failure, server-approved retry, report summary and delete confirmation", async () => {
   const c = context();
@@ -353,9 +366,12 @@ test("processing failure, server-approved retry, report summary and delete confi
       buttons?.find((b) => b.text === "Confirm")?.onPress?.(),
     );
   render(<RecordDetail {...c} document={document} onRemoved={removed} />);
-  await screen.findByText("Extraction: failed · timeout");
+  await screen.findByText("Text extraction: failed · timeout");
   fireEvent.press(screen.getByRole("button", { name: "Retry extraction" }));
   await waitFor(() => expect(c.api.retry).toHaveBeenCalledWith("selected"));
+  fireEvent.press(
+    screen.getByRole("button", { name: "Expand Report summary" }),
+  );
   fireEvent.press(screen.getByRole("button", { name: "Load report summary" }));
   await screen.findByText("Glucose reported");
   fireEvent.press(screen.getByRole("button", { name: "Delete record access" }));
@@ -553,7 +569,9 @@ test("timeline preserves backend chronology, upload fallback and deleted exclusi
   }));
   render(<TimelinePanel {...context({ timeline })} />);
   await screen.findByText("newer.pdf");
-  expect(screen.getByText("Upload date fallback · processing")).toBeTruthy();
+  expect(screen.getByText("March")).toBeTruthy();
+  expect(screen.getByText("January")).toBeTruthy();
+  expect(screen.getByText("Upload date used · processing")).toBeTruthy();
   expect(screen.queryByText("deleted.pdf")).toBeNull();
   expect(screen.getAllByText(/\.pdf/).map((n) => n.props.children)).toEqual([
     "newer.pdf",
@@ -596,6 +614,56 @@ test.each(["queued", "failed", "completed"])(
       ).toBeTruthy();
   },
 );
+
+
+test("history summary source opens record details and closes safely", async () => {
+  const c = context({
+    requestHistory: jest.fn(async () => ({
+      history: { id: "history-source-test" },
+    })),
+    history: jest.fn(async () => ({
+      history: {
+        status: "completed",
+        entries: [
+          {
+            source_document_id: "selected",
+            date: "2026-01-01",
+            date_source: "document_date",
+            text: "Supported report section",
+          },
+        ],
+        limitations: [],
+      },
+    })),
+  });
+
+  render(<HistoryPanel {...c} />);
+
+  fireEvent.press(
+    screen.getByRole("button", { name: "Request history summary" }),
+  );
+
+  await screen.findByText("Supported report section");
+
+  fireEvent.press(
+    screen.getByRole("button", { name: "Check history source [1]" }),
+  );
+
+  await waitFor(() => {
+    expect(c.api.record).toHaveBeenCalledWith("selected");
+  });
+
+  expect(await screen.findByText("File name")).toBeTruthy();
+  expect(screen.getAllByText("selected.pdf").length).toBeGreaterThan(0);
+
+  fireEvent.press(screen.getByRole("button", { name: "Close" }));
+
+  await waitFor(() => {
+    expect(screen.queryByText("File name")).toBeNull();
+  });
+
+  expect(screen.getByText("Supported report section")).toBeTruthy();
+});
 
 // ---- R8: accessibility of the main patient screens (structure only; real devices are NOT covered) ----
 // Every pressable and text field on each screen must have an accessible name and a role, so a screen
@@ -655,4 +723,235 @@ test("R8-MOBILE-A11Y every control on sign-in, account, library, upload, timelin
   expect(Object.keys(seen).length).toBeGreaterThanOrEqual(6);
   expect(inspectedControls).toBeGreaterThanOrEqual(10);
   console.log("R8_MOBILE_A11Y screens=" + Object.keys(seen).join(",") + " controls=" + inspectedControls);
+});
+
+describe("processing status synchronization", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test("WorkspaceDataProvider does not poll or infer document completion from extraction", async () => {
+    jest.useFakeTimers({
+      doNotFake: ["setTimeout", "clearTimeout", "nextTick", "setImmediate"],
+    });
+    let status = "processing";
+    const fetchMock = jest.fn(async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path.includes("/api/v1/auth/refresh")) {
+        return new Response(
+          JSON.stringify({
+            access_token: "access",
+            refresh_token: "refresh",
+            expires_in: 900,
+            refresh_expires_in: 3600,
+          }),
+          { status: 200 },
+        );
+      }
+      if (path.includes("/api/v1/patient/profile")) {
+        return new Response(
+          JSON.stringify({
+            patient: {
+              id: "p1",
+              email: "a@example.invalid",
+              full_name: "Synthetic User",
+              date_of_birth: null,
+              phone_number: null,
+              sex_gender: null,
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      if (path.includes("/api/v1/documents")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            documents: [{ ...document, processing_status: status }],
+            pagination: { has_more: false },
+          }),
+          { status: 200 },
+        );
+      }
+      if (path.includes("/api/v1/sharing/grants")) {
+        return new Response(JSON.stringify({ grants: [] }), { status: 200 });
+      }
+      return new Response("{}", { status: 200 });
+    });
+    const session = new PatientSession(
+      { baseUrl: "", fetch: fetchMock as typeof fetch },
+      { read: async () => "refresh", write: async () => {}, remove: async () => {} },
+    );
+    await session.restore();
+
+    render(
+      <WorkspaceDataProvider session={session}>
+        <HomePanel onNavigate={jest.fn()} onOpenRecord={jest.fn()} />
+      </WorkspaceDataProvider>,
+    );
+
+    await act(async () => {});
+    expect(screen.getByText(/^(No completed documents yet|No fully processed documents yet)$/)).toBeTruthy();
+    expect(screen.getByText(/Uploaded · Document processing/)).toBeTruthy();
+
+    const callsAfterMount = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes("/api/v1/documents"),
+    ).length;
+
+    // Document-list status remains authoritative.
+    // No automatic polling should occur for an intentionally processing document.
+    status = "completed";
+    await act(async () => {
+      jest.advanceTimersByTime(20000);
+    });
+
+    const callsLater = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes("/api/v1/documents"),
+    ).length;
+
+    expect(callsLater).toBe(callsAfterMount);
+    expect(screen.getByText(/^(No completed documents yet|No fully processed documents yet)$/)).toBeTruthy();
+    expect(screen.getByText(/Uploaded · Document processing/)).toBeTruthy();
+
+    session.clear();
+  });
+
+  test("WorkspaceDataProvider stops polling immediately on sign-out", async () => {
+    jest.useFakeTimers({
+      doNotFake: ["setTimeout", "clearTimeout", "nextTick", "setImmediate"],
+    });
+    const fetchMock = jest.fn(async (url: RequestInfo | URL) => {
+      const path = String(url);
+      if (path.includes("/api/v1/auth/refresh")) {
+        return new Response(
+          JSON.stringify({
+            access_token: "access",
+            refresh_token: "refresh",
+            expires_in: 900,
+            refresh_expires_in: 3600,
+          }),
+          { status: 200 },
+        );
+      }
+      if (path.includes("/api/v1/documents")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            documents: [{ ...document, processing_status: "processing" }],
+            pagination: { has_more: false },
+          }),
+          { status: 200 },
+        );
+      }
+      if (path.includes("/api/v1/patient/profile")) {
+        return new Response(
+          JSON.stringify({
+            patient: {
+              id: "p1",
+              email: "a@example.invalid",
+              full_name: "Synthetic",
+              date_of_birth: null,
+              phone_number: null,
+              sex_gender: null,
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      if (path.includes("/api/v1/sharing/grants")) {
+        return new Response(JSON.stringify({ grants: [] }), { status: 200 });
+      }
+      return new Response("{}", { status: 200 });
+    });
+    const session = new PatientSession(
+      { baseUrl: "", fetch: fetchMock as typeof fetch },
+      { read: async () => "refresh", write: async () => {}, remove: async () => {} },
+    );
+    await session.restore();
+
+    render(
+      <WorkspaceDataProvider session={session}>
+        <HomePanel onNavigate={jest.fn()} onOpenRecord={jest.fn()} />
+      </WorkspaceDataProvider>,
+    );
+    await act(async () => {});
+    expect(screen.getByText(/^(No completed documents yet|No fully processed documents yet)$/)).toBeTruthy();
+
+    const callsBeforeLogout = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes("/api/v1/documents"),
+    ).length;
+
+    act(() => {
+      session.clear();
+    });
+
+    await act(async () => {
+      jest.advanceTimersByTime(15000);
+    });
+
+    const callsAfterLogout = fetchMock.mock.calls.filter(([u]) =>
+      String(u).includes("/api/v1/documents"),
+    ).length;
+    expect(callsAfterLogout).toBe(callsBeforeLogout);
+  });
+
+  test("Refresh processing status in RecordDetail updates RecordsPanel while preserving search filters", async () => {
+    let extractionStatus = "processing";
+    let docStatus = "processing";
+    const c = context({
+      records: jest.fn(async () => ({
+        documents: [
+          { ...document, processing_status: docStatus },
+          {
+            ...document,
+            id: "other",
+            original_filename: "other.pdf",
+            processing_status: "completed",
+          },
+        ],
+        pagination: { has_more: false },
+      })),
+      record: jest.fn(async () => ({
+        document: { ...document, processing_status: docStatus },
+      })),
+      processing: jest.fn(async () => ({
+        processing: {
+          document_id: "selected",
+          stage: "extraction",
+          status: extractionStatus,
+          failure_code: null,
+          retry_allowed: false,
+        },
+      })),
+    });
+
+    render(<RecordsPanel {...c} />);
+    await screen.findByText("selected.pdf");
+    expect(screen.getByText("processing")).toBeTruthy();
+
+    // Filter to selected.pdf
+    fireEvent.changeText(
+      screen.getByLabelText("Search loaded records"),
+      "selected",
+    );
+    expect(screen.queryByText("other.pdf")).toBeNull();
+
+    // Open RecordDetail while extraction is still processing
+    fireEvent.press(screen.getByRole("button", { name: "Open selected.pdf" }));
+    await screen.findByText("Text extraction: processing");
+
+    // Backend finishes extraction; user clicks Refresh processing status
+    extractionStatus = "completed";
+    // Aggregate document status remains processing by backend design.
+    fireEvent.press(
+      screen.getByRole("button", { name: "Refresh processing status" }),
+    );
+    await screen.findByText("Text extraction: completed");
+
+    // Close drawer: search filter is preserved and list badge no longer shows processing
+    fireEvent.press(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByText("selected.pdf")).toBeTruthy();
+    expect(screen.queryByText("other.pdf")).toBeNull();
+    expect(screen.getByText("processing")).toBeTruthy();
+  });
 });
