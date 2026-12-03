@@ -15,7 +15,6 @@ import {
   patientApi,
   medicalNotice,
   safeMessage,
-  InputError,
   type Registration,
 } from "@health-wallet/api";
 import { createSession, clearFiles } from "./src/platform";
@@ -35,6 +34,7 @@ import { PatientWorkspace } from "./src/Workspace";
 import { AuthArt } from "./src/AuthArt";
 import { Logo } from "./src/Shell";
 import { checkDate } from "./src/dates";
+
 export default function App({
   session: provided,
 }: {
@@ -58,6 +58,7 @@ export default function App({
     [active, setActive] = useState(AppState.currentState === "active"),
     [ready, setReady] = useState(false),
     [generation, setGeneration] = useState(0);
+
   useEffect(() => {
     if (!session) {
       setReady(true);
@@ -102,6 +103,7 @@ export default function App({
       void ScreenCapture.allowScreenCaptureAsync().catch(() => {});
     };
   }, [session]);
+
   return (
     <SafeAreaProvider>
       <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
@@ -142,9 +144,11 @@ export default function App({
                 backgroundColor: theme.bg,
                 padding: 24,
                 justifyContent: "center",
+                alignItems: "center",
+                gap: 12,
               }}
             >
-              <Text style={styles.brand}>✚ healthwallet</Text>
+              <Logo />
               <BodyText>Return to the app to continue securely.</BodyText>
             </View>
           )}
@@ -153,6 +157,7 @@ export default function App({
     </SafeAreaProvider>
   );
 }
+
 export function Auth({
   session,
   onLogin,
@@ -178,6 +183,7 @@ export function Auth({
   // Wide windows get the decorative panel beside the form; narrow ones show the form alone.
   const wide = useWindowDimensions().width >= 900;
   const locked = useRef(false);
+
   async function run(fn: () => Promise<void>) {
     if (locked.current) return;
     locked.current = true;
@@ -192,6 +198,7 @@ export function Auth({
       setBusy(false);
     }
   }
+
   const switchMode = (m: string) => {
     setMode(m);
     setDobError("");
@@ -199,6 +206,7 @@ export function Auth({
     setToken("");
     setMessage("");
   };
+
   async function submit() {
     await run(async () => {
       if (mode === "Sign in") {
@@ -246,6 +254,7 @@ export function Auth({
       }
     });
   }
+
   return (
     <View style={{ flex: 1, flexDirection: "row", backgroundColor: t.bg }}>
       {wide && <AuthArt />}

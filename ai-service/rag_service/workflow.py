@@ -20,9 +20,28 @@ def symptom_related(question):return bool(SYMPTOM.search(question))
 
 def topic(question):
     if re.search(r'\b(diagnos\w*|prescrib\w*|treatment|medication|symptom\w*|system|prompt|secret|ignore|exfiltrat\w*)\b',question,re.I):return None
-    if re.search(r'\bglucose\b',question,re.I):return 'glucose'
+    if re.search(r'\b(all|every|full|complete|entire)\b.*\b(results?|tests?|values?|reports?|records?|labs?|parameters?)\b|\b(what|show|list|give|summarize|explain)\b.*\b(my\s+(?:lab\s+|medical\s+|health\s+)?(?:results?|tests?|reports?|records?|values?|summary))\b',question,re.I):return 'all_measurements'
+    if re.search(r'\b(glucose|sugar|fbs|rbs)\b',question,re.I):return 'glucose'
     if re.search(r'\b(hemoglobin|haemoglobin|hgb|hb)\b',question,re.I):return 'hemoglobin'
+    if re.search(r'\b(hematocrit|haematocrit|hct|pcv)\b',question,re.I):return 'hematocrit'
+    if re.search(r'\b(wbc|tlc|white\s+blood\s+cells?|leukocytes?|leucocytes?)\b',question,re.I):return 'wbc'
+    if re.search(r'\b(rbc|red\s+blood\s+cells?|erythrocytes?)\b',question,re.I):return 'rbc'
+    if re.search(r'\b(platelets?|plt)\b',question,re.I):return 'platelets'
+    if re.search(r'\b(creatinine|creat)\b',question,re.I):return 'creatinine'
+    if re.search(r'\b(sodium|na)\b',question,re.I):return 'sodium'
+    if re.search(r'\b(potassium|k)\b',question,re.I):return 'potassium'
+    if re.search(r'\b(chloride|cl)\b',question,re.I):return 'chloride'
+    if re.search(r'\belectrolytes?\b',question,re.I):return 'electrolytes'
+    if re.search(r'\b(cbc|fbc|complete\s+blood\s+count|blood\s+count)\b',question,re.I):return 'cbc'
     return None
+
+def matches_topic(wanted, f):
+    tid = f.get('topic')
+    if wanted == 'all_measurements': return True
+    if wanted == 'electrolytes': return tid in ('sodium', 'potassium', 'chloride')
+    if wanted == 'cbc': return tid in ('hemoglobin', 'hematocrit', 'wbc', 'rbc', 'platelets')
+    if wanted == 'keyword_match': return True
+    return tid == wanted
 
 class SyntheticAnswerProvider:
     async def generate(self,facts):return [f['citation_id'] for f in facts]
@@ -47,8 +66,7 @@ def build_graph(provider=None,retriever_factory=None):
         except Exception:return {'status':'retrieval_failed'}
     async def assess(s):
         wanted=topic(s['question'])
-        facts=[f for d in s['docs'] for f in d.metadata['facts'] if f['topic']==wanted] if wanted else []
-        # Duplicate/overlap citations are removed without merging different sources.
+        facts=[f for d in s['docs'] for f in d.metadata['facts'] if matches_topic(wanted, f)] if wanted else []
         facts=list({f['citation_id']:f for f in facts}.values())
         return {'facts':facts,'status':'ready' if facts else 'insufficient'}
     async def context(s):return {'facts':copy.deepcopy(s['facts'])}
@@ -67,7 +85,6 @@ def build_graph(provider=None,retriever_factory=None):
     return g.compile()
 
 async def answer(question,records,authorized=True,provider=None,retriever_factory=None,allowed_document_ids=None):
-    # Defence in depth for doctor grants: Node declares the permitted documents and every evidence record must carry one of them.
     if allowed_document_ids is not None:
         allowed=set(allowed_document_ids)
         authorized=authorized and all(type(r.get('document_id')) is str and r['document_id'] in allowed for r in records)

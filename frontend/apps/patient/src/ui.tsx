@@ -11,6 +11,8 @@ import {
   View,
   useWindowDimensions,
   type KeyboardTypeOptions,
+  type StyleProp,
+  type ViewStyle,
 } from "react-native";
 import type { Category } from "@health-wallet/api";
 import {
@@ -381,6 +383,7 @@ export function Card({
     </View>
   );
 }
+
 export function BodyText({
   children,
   muted = false,
@@ -493,6 +496,7 @@ export function Button({
     </Pressable>
   );
 }
+
 export function Field({
   label,
   value,
@@ -500,8 +504,8 @@ export function Field({
   secret = false,
   keyboard = "default",
   multiline = false,
-  error = "",
   placeholder,
+  error = "",
   hideLabel = false,
   readOnly = false,
   maxLength,
@@ -517,8 +521,8 @@ export function Field({
   secret?: boolean;
   keyboard?: KeyboardTypeOptions;
   multiline?: boolean;
-  error?: string;
   placeholder?: string;
+  error?: string;
   /** Keep the label for screen readers but do not draw it (for example a search bar). */
   hideLabel?: boolean;
   /** Shown as a field but not editable, for example the account email. */
