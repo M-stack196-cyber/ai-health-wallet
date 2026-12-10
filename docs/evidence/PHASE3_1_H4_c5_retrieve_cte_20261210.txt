@@ -1,0 +1,184 @@
+
+> backend@1.0.0 c5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5
+
+✔ C5-01 migration 0027 registers the local Ollama model as a candidate only, and the synthetic default is untouched (61977.506235ms)
+✔ C5-02 the client takes the embedding model by name, refuses unknown names and odd waits, and defaults to synthetic (2.432678ms)
+document-validation duration_ms=978 outcome=valid
+H4 authorize 4
+H4 unindexed 31
+H4 embedding 54
+H4 retrieve rows=4 106
+H4 rerank 107
+H4 records built sources=1 124
+H4 before answers 128
+H4 answers 318
+H4 saved 544
+✔ C5-03 with the 768-dimension model, indexing stores 768-number vectors under its key and a question is answered with a citation (2500.420234ms)
+document-validation duration_ms=755 outcome=valid
+document-validation duration_ms=639 outcome=valid
+H4 authorize 1
+H4 unindexed 8
+H4 embedding 15
+H4 retrieve rows=1 24
+H4 rerank 24
+H4 records built sources=1 25
+H4 before answers 27
+H4 answers 138
+H4 saved 242
+✔ C5-04 another patient never sees these vectors, and a document is only searched under the model it was indexed with (2729.441765ms)
+document-validation duration_ms=567 outcome=valid
+H4 authorize 1
+H4 unindexed 152
+H4 embedding 160
+H4 retrieve rows=1 178
+H4 rerank 179
+H4 records built sources=1 179
+H4 before answers 181
+H4 answers 208
+H4 saved 321
+H4 authorize 1
+H4 unindexed 179
+H4 embedding 184
+H4 retrieve rows=1 191
+H4 rerank 191
+H4 records built sources=1 191
+H4 before answers 195
+H4 answers 215
+H4 saved 273
+✔ C5-05 switching the model re-embeds a document under the new model and leaves one model per document (1633.06768ms)
+document-validation duration_ms=582 outcome=valid
+✔ C5-06 a service reply with the wrong model name, wrong vector size or an out-of-range value is refused as unavailable, with no detail (1199.977835ms)
+document-validation duration_ms=659 outcome=valid
+document-validation duration_ms=668 outcome=valid
+document-validation duration_ms=691 outcome=valid
+H4 authorize 1
+H4 unindexed 257
+H4 embedding 260
+H4 retrieve rows=2 268
+H4 rerank 268
+H4 records built sources=1 270
+H4 before answers 271
+H4 answers 295
+H4 saved 382
+H4 authorize 1
+H4 unindexed 27
+H4 embedding 274
+H4 retrieve rows=2 307
+H4 rerank 307
+H4 records built sources=1 308
+H4 before answers 312
+H4 answers 710
+H4 saved 835
+H4 authorize 1
+H4 unindexed 14
+H4 embedding 223
+H4 retrieve rows=1 231
+H4 rerank 231
+H4 records built sources=1 231
+H4 before answers 233
+H4 answers 325
+H4 saved 412
+✔ C5-07 real Ollama: 768-number embeddings are stored in PostgreSQL and retrieved through the real RAG pipeline, per patient (18064.409092ms)
+document-validation duration_ms=630 outcome=valid
+document-validation duration_ms=514 outcome=valid
+document-validation duration_ms=574 outcome=valid
+document-validation duration_ms=448 outcome=valid
+document-validation duration_ms=434 outcome=valid
+document-validation duration_ms=554 outcome=valid
+document-validation duration_ms=478 outcome=valid
+document-validation duration_ms=468 outcome=valid
+document-validation duration_ms=469 outcome=valid
+document-validation duration_ms=512 outcome=valid
+document-validation duration_ms=487 outcome=valid
+document-validation duration_ms=523 outcome=valid
+document-validation duration_ms=696 outcome=valid
+document-validation duration_ms=431 outcome=valid
+document-validation duration_ms=539 outcome=valid
+document-validation duration_ms=641 outcome=valid
+document-validation duration_ms=427 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=348 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=351 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=347 outcome=valid
+document-validation duration_ms=356 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=401 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=348 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=358 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=351 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=358 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=350 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=345 outcome=valid
+document-validation duration_ms=341 outcome=valid
+✖ C5-08 H2: with many indexed documents the unindexed-documents query stays cheap, and still finds stale and unindexed ones (52004.121876ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 155417.465114
+
+✖ failing tests:
+
+test at src/rag/embedding-model.test.ts:1:22012
+✖ C5-08 H2: with many indexed documents the unindexed-documents query stays cheap, and still finds stale and unindexed ones (52004.121876ms)
+  error: canceling statement due to statement timeout
+      at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg/lib/client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async tx (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/repository.ts:19:318)
+      at async Object.unindexedDocumentIds (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/repository.ts:25:11)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/embedding-model.test.ts:243:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    length: 210,
+    severity: 'ERROR',
+    code: '57014',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'SQL function "document_accessible" during startup\nSQL function "summary_source_current" statement 1',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postgres.c',
+    line: '3418',
+    routine: 'ProcessInterrupts'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-oYqHwG","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

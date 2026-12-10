@@ -1,0 +1,59 @@
+
+> backend@1.0.0 phase5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase5
+
+document-validation duration_ms=709 outcome=valid
+✔ P5-01 pgvector capability, metadata dimensions, deterministic chunking, provenance and idempotent indexing (51645.240947ms)
+document-validation duration_ms=614 outcome=valid
+document-validation duration_ms=401 outcome=valid
+document-validation duration_ms=378 outcome=valid
+✔ P5-02 real LangChain/LangGraph path returns patient-only grounded multi-source citations, dates and contradictory values (5029.821745ms)
+document-validation duration_ms=535 outcome=valid
+document-validation duration_ms=460 outcome=valid
+✔ P5-03 no records, pending/failed sources and unsupported questions never invent an answer (3724.105335ms)
+document-validation duration_ms=380 outcome=valid
+✔ P5-04 malicious document/OCR instructions remain inert; ambiguous values are not repaired (1196.423949ms)
+document-validation duration_ms=429 outcome=valid
+✔ P5-05 index→delete denies vectors, saved answers, reindex and new context without deleting original (1628.79756ms)
+document-validation duration_ms=488 outcome=valid
+✔ P5-06 reprocessing invalidates old vector/answer provenance; reindex updates stable chunk slots without duplicate active rows (2865.587228ms)
+document-validation duration_ms=605 outcome=valid
+✔ P5-07 post-retrieval deletion, provider/citation tampering and account denial fail closed (1475.779396ms)
+✔ P5-08 exact versus candidate HNSW benchmark uses owned temporary synthetic vectors only (1213.820428ms)
+document-validation duration_ms=629 outcome=valid
+✔ P5-09 real structured extraction pages produce verified page citations; a forged page mapping is rejected (2508.108432ms)
+document-validation duration_ms=522 outcome=valid
+✔ P5-10 vector RLS, source restriction and private service failure preserve patient boundaries (2185.163754ms)
+document-validation duration_ms=624 outcome=valid
+document-validation duration_ms=581 outcome=valid
+document-validation duration_ms=514 outcome=valid
+document-validation duration_ms=520 outcome=valid
+✔ C4-05 questions about radiology, discharge and prescription records give exact cited lines, stay in the patient scope, and lab questions still return measurements (8915.669924ms)
+document-validation duration_ms=476 outcome=valid
+document-validation duration_ms=433 outcome=valid
+document-validation duration_ms=483 outcome=valid
+✔ PH2-01 a lab-topic question is answered from measurements only; a related note or a date in the question never makes the answer unavailable (4518.772138ms)
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=342 outcome=valid
+✔ PH3-02 a question that names two lab tests is answered from both, and from nothing else (2200.314886ms)
+document-validation duration_ms=344 outcome=valid
+✔ PH3-04 a question and a report may use different names for the same test (1965.788735ms)
+document-validation duration_ms=331 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=356 outcome=valid
+document-validation duration_ms=339 outcome=valid
+✔ PH3-05 a different scan is never used as an answer, and a date in the question picks the documents with that date (6053.749299ms)
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=601 outcome=valid
+document-validation duration_ms=332 outcome=valid
+✔ PH3-06 date lookup uses the confirmed report date only: not a date written in the text, not the upload date, not a missing date; ranges narrow nothing (4610.777698ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 102890.810248
+{"evidenceDirectory":"/tmp/hw-phase1-pg-FQcmYF","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

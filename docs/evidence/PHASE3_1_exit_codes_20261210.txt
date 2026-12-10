@@ -1,0 +1,3 @@
+documents:closure:test exit=0
+phase4:test exit=0
+phase5:test exit=0

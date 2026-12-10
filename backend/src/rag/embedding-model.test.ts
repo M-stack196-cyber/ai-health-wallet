@@ -1,6 +1,6 @@
 import {createRagRoutes} from '../rag/routes.js';
 import {createRagClient,embeddingModel,embeddingModels,ragClientFromEnvironment,type RagClient,type EmbeddingModel} from '../rag/client.js';
-import {createRagRepository} from '../rag/repository.js';
+import {createRagRepository,UNINDEXED_SQL} from '../rag/repository.js';
 import {createRagService} from '../rag/service.js';
 import {createSummaryRoutes} from '../summaries/routes.js';
 import {createSummaryJobRepository} from '../summaries/jobs.js';
@@ -229,4 +229,36 @@ test('C5-07 real Ollama: 768-number embeddings are stored in PostgreSQL and retr
   const other=await ask(b,'What was my fasting glucose?');assert.ok(other.data.result.answer.includes('999 mg/dL'));assert.equal(other.data.result.answer.includes('92 mg/dL'),false);
   assert.equal((await index(b,sugar.id)).status,404);   // another patient's document cannot be indexed
  }finally{real.kill();await once(real,'exit').catch(()=>{});}
+});
+
+// Phase 3.1 / H2. Scale check for the "which documents still need indexing" query (the one that hit statement_timeout 57014 in a benchmark run).
+test('C5-08 H2: with many indexed documents the unindexed-documents query stays cheap, and still finds stale and unindexed ones',async()=>{
+ const tables=['rag_chunk_embeddings','medical_document_chunks','summary_source_snapshots','medical_documents','extracted_medical_text','document_processing_jobs'];
+ for(const t of tables)await admin.query('ALTER TABLE public.'+t+' SET (autovacuum_enabled=false)');
+ current=defaultClient();const u=await user(),svc=createRagService(db,u.id,current,async()=>{}),N=Number(process.env.H2_DOCS??60),model=embeddingModels['synthetic-hash-32-v1']!,ids:string[]=[];
+ for(let i=0;i<N;i++){const d=await processed(u,'Glucose: '+(80+i)+' mg/dL\n'+('Synthetic untrusted source prose number '+i+'. ').repeat(45));await svc.index(d.id);ids.push(d.id);}   // direct service call: the HTTP index route is rate limited
+ const fresh=await processed(u,'Glucose: 70 mg/dL');   // processed but never indexed
+ const timeIt=async(sql:string,params:unknown[])=>scoped(u,async c=>{const t=performance.now();const r=await c.query(sql,params);return {ms:performance.now()-t,rows:r.rows.length};});
+ const repo=createRagRepository(db,u.id,undefined,model);
+ console.log('H2-measure STALE plan (no ANALYZE yet, EXPLAIN only):\n'+await scoped(u,async c=>(await c.query('EXPLAIN (COSTS OFF) '+UNINDEXED_SQL,[u.id,null,null,model.key,model.dimensions])).rows.map((r:any)=>r['QUERY PLAN']).join('\n')));
+ const found=await repo.unindexedDocumentIds();assert.deepEqual(found,[fresh.id]);   // only the unindexed one; all N indexed documents are recognised as current
+ const lit=UNINDEXED_SQL.replace('r.dimensions=$5','r.dimensions=32');
+ const rows:Record<string,number>={};
+ const explain=(sql:string,p:unknown[])=>scoped(u,async c=>(await c.query('EXPLAIN (ANALYZE, BUFFERS, COSTS OFF) '+sql,p)).rows.map((r:any)=>r['QUERY PLAN']).join('\n'));
+ const stale:Record<string,number>={};for(const q of ['param','literal']){const t:number[]=[];for(let k=0;k<3;k++)t.push((await timeIt(q==='param'?UNINDEXED_SQL:lit,q==='param'?[u.id,null,null,model.key,model.dimensions]:[u.id,null,null,model.key])).ms);stale[q]=Math.round(t.sort((a,b)=>a-b)[1]!);}
+ const t0=performance.now();const askStale=await ask(u,'What is my hemoglobin?');const askStaleMs=Math.round(performance.now()-t0);
+ await admin.query('ANALYZE public.rag_chunk_embeddings');await admin.query('ANALYZE public.medical_document_chunks');await admin.query('ANALYZE public.summary_source_snapshots');await admin.query('ANALYZE public.medical_documents');await admin.query('ANALYZE public.extracted_medical_text');await admin.query('ANALYZE public.document_processing_jobs');
+ const t1=performance.now();await ask(u,'What is my hemoglobin?');const askFreshMs=Math.round(performance.now()-t1);
+ console.log('H2-measure STALE-STATS unindexed_ms='+JSON.stringify(stale)+' ask_ms='+askStaleMs+' status='+askStale.status+' | AFTER ANALYZE ask_ms='+askFreshMs);
+ for(const t of tables)await admin.query('ALTER TABLE public.'+t+' RESET (autovacuum_enabled)');
+ assert.ok(stale.param!<3000&&stale.literal!<3000,'with no planner statistics the unindexed query must still be fast (it used to hit the 10 s statement timeout)');
+ const firstPlan=await explain(UNINDEXED_SQL,[u.id,null,null,model.key,model.dimensions]);console.log('H2-measure FIRST plan right after loading, before any timing:\n'+firstPlan.split('\n').filter(l=>/Execution Time|Planning Time|Seq Scan|Hash|Nested/.test(l)).join('\n'));
+ for(const [name,sql,p] of [['param',UNINDEXED_SQL,[u.id,null,null,model.key,model.dimensions]],['literal',lit,[u.id,null,null,model.key]],['param_again',UNINDEXED_SQL,[u.id,null,null,model.key,model.dimensions]]] as const){
+  const t:number[]=[];for(let k=0;k<5;k++)t.push((await timeIt(sql,[...p])).ms);t.sort((a,b)=>a-b);rows[name]=Math.round(t[2]!);
+ }
+ const plan=await scoped(u,async c=>(await c.query('EXPLAIN (ANALYZE, BUFFERS, COSTS OFF) '+UNINDEXED_SQL,[u.id,null,null,model.key,model.dimensions])).rows.map((r:any)=>r['QUERY PLAN']).join('\n'));
+ console.log('H2-measure docs='+(N+1)+' median_ms '+JSON.stringify(rows)+'\n'+plan);
+ const emb=await scoped(u,async c=>(await c.query('SELECT count(*)::int AS n FROM rag_chunk_embeddings WHERE patient_id=$1',[u.id])).rows[0].n);console.log('H2-measure embedding_rows='+emb);
+ for(const q of ['What are my glucose results?','What is my hemoglobin?','Show my MRI report','What medicines were prescribed at Synthetic Hospital?']){const t0=performance.now();const a=await ask(u,q);console.log('H2-measure ask ms='+Math.round(performance.now()-t0)+' status='+a.status+' q='+q);}
+ assert.ok(rows.param!<5000,'query median over 5 s at this size');
 });

@@ -1,0 +1,178 @@
+
+> backend@1.0.0 c5r:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5r
+
+document-validation duration_ms=2654 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=397 outcome=valid
+document-validation duration_ms=386 outcome=valid
+document-validation duration_ms=377 outcome=valid
+document-validation duration_ms=441 outcome=valid
+document-validation duration_ms=491 outcome=valid
+document-validation duration_ms=400 outcome=valid
+document-validation duration_ms=389 outcome=valid
+document-validation duration_ms=368 outcome=valid
+document-validation duration_ms=388 outcome=valid
+document-validation duration_ms=381 outcome=valid
+document-validation duration_ms=355 outcome=valid
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=354 outcome=valid
+document-validation duration_ms=343 outcome=valid
+document-validation duration_ms=364 outcome=valid
+document-validation duration_ms=369 outcome=valid
+document-validation duration_ms=397 outcome=valid
+document-validation duration_ms=361 outcome=valid
+document-validation duration_ms=343 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=354 outcome=valid
+document-validation duration_ms=347 outcome=valid
+document-validation duration_ms=345 outcome=valid
+document-validation duration_ms=355 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=343 outcome=valid
+document-validation duration_ms=373 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=364 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=398 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=350 outcome=valid
+document-validation duration_ms=728 outcome=valid
+document-validation duration_ms=363 outcome=valid
+document-validation duration_ms=361 outcome=valid
+document-validation duration_ms=356 outcome=valid
+document-validation duration_ms=351 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=353 outcome=valid
+document-validation duration_ms=352 outcome=valid
+document-validation duration_ms=412 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=434 outcome=valid
+document-validation duration_ms=373 outcome=valid
+document-validation duration_ms=399 outcome=valid
+document-validation duration_ms=357 outcome=valid
+document-validation duration_ms=420 outcome=valid
+document-validation duration_ms=376 outcome=valid
+document-validation duration_ms=387 outcome=valid
+document-validation duration_ms=454 outcome=valid
+document-validation duration_ms=372 outcome=valid
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=358 outcome=valid
+document-validation duration_ms=397 outcome=valid
+document-validation duration_ms=391 outcome=valid
+document-validation duration_ms=355 outcome=valid
+document-validation duration_ms=345 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=359 outcome=valid
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=351 outcome=valid
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=350 outcome=valid
+H4 authorize 1
+H4 unindexed 122
+H4 embedding 125
+H4 retrieve rows=20 258
+H4 rerank 259
+H4 records built sources=9 266
+H4 before answers 268
+H4 answers 498
+H4 saved 778
+H4 authorize 1
+H4 unindexed 160
+H4 embedding 164
+H4 retrieve rows=20 298
+H4 rerank 298
+H4 records built sources=7 301
+H4 before answers 302
+H4 answers 314
+H4 saved 656
+H4 authorize 1
+H4 unindexed 121
+H4 embedding 124
+H4 retrieve rows=1 130
+H4 rerank 131
+H4 records built sources=1 131
+H4 before answers 132
+H4 answers 143
+H4 saved 346
+H4 authorize 2
+H4 unindexed 141
+H4 embedding 143
+H4 retrieve rows=1 150
+H4 rerank 150
+H4 records built sources=1 150
+H4 before answers 151
+H4 answers 165
+H4 saved 423
+H4 authorize 1
+H4 unindexed 124
+H4 embedding 128
+H4 retrieve rows=20 262
+H4 rerank 262
+H4 records built sources=6 264
+H4 before answers 265
+H4 answers 281
+H4 saved 473
+H4 authorize 1
+H4 unindexed 144
+H4 embedding 147
+H4 retrieve rows=1 154
+H4 rerank 154
+H4 records built sources=3 154
+H4 before answers 155
+H4 answers 170
+H4 saved 372
+H4 authorize 1
+H4 unindexed 126
+H4 embedding 129
+H4 retrieve rows=20 265
+H4 rerank 265
+H4 records built sources=2 269
+H4 before answers 270
+H4 answers 282
+H4 saved 389
+H4 authorize 2
+H4 unindexed 148
+H4 embedding 151
+H4 retrieve rows=20 289
+H4 rerank 289
+H4 records built sources=1 293
+H4 before answers 294
+H4 answers 306
+H4 saved 435
+H4 authorize 2
+H4 unindexed 182
+H4 embedding 186
+H4 retrieve rows=20 333
+H4 rerank 333
+H4 records built sources=0 334
+H4 before answers 335
+H4 answers 344
+H4 saved 513
+H4 authorize 2
+H4 unindexed 131
+H4 embedding 135
+H4 retrieve rows=20 274
+H4 rerank 274
+H4 records built sources=0 275
+H4 before answers 276
+H4 answers 286
+H4 saved 389
+RETRIEVAL_EVAL_FILE /tmp/hw-retrieval-eval/h4-p20-trace-1796909030717.json
+✔ R-EVAL deterministic retrieval evaluation on the development set and a held-out set (165520.923048ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 169131.966072
+{"evidenceDirectory":"/tmp/hw-phase1-pg-4mMb9A","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

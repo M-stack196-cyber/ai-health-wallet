@@ -1,0 +1,144 @@
+
+> backend@1.0.0 c5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5
+
+✔ C5-01 migration 0027 registers the local Ollama model as a candidate only, and the synthetic default is untouched (28045.942307ms)
+✔ C5-02 the client takes the embedding model by name, refuses unknown names and odd waits, and defaults to synthetic (1.478761ms)
+document-validation duration_ms=921 outcome=valid
+✔ C5-03 with the 768-dimension model, indexing stores 768-number vectors under its key and a question is answered with a citation (2080.654179ms)
+document-validation duration_ms=384 outcome=valid
+document-validation duration_ms=385 outcome=valid
+✔ C5-04 another patient never sees these vectors, and a document is only searched under the model it was indexed with (3882.444254ms)
+document-validation duration_ms=450 outcome=valid
+✔ C5-05 switching the model re-embeds a document under the new model and leaves one model per document (1948.601145ms)
+document-validation duration_ms=365 outcome=valid
+✔ C5-06 a service reply with the wrong model name, wrong vector size or an out-of-range value is refused as unavailable, with no detail (1849.592442ms)
+document-validation duration_ms=435 outcome=valid
+document-validation duration_ms=467 outcome=valid
+document-validation duration_ms=386 outcome=valid
+✔ C5-07 real Ollama: 768-number embeddings are stored in PostgreSQL and retrieved through the real RAG pipeline, per patient (7547.056951ms)
+document-validation duration_ms=487 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=394 outcome=valid
+document-validation duration_ms=565 outcome=valid
+document-validation duration_ms=502 outcome=valid
+document-validation duration_ms=469 outcome=valid
+document-validation duration_ms=644 outcome=valid
+document-validation duration_ms=491 outcome=valid
+document-validation duration_ms=568 outcome=valid
+document-validation duration_ms=481 outcome=valid
+document-validation duration_ms=527 outcome=valid
+document-validation duration_ms=404 outcome=valid
+document-validation duration_ms=469 outcome=valid
+document-validation duration_ms=407 outcome=valid
+document-validation duration_ms=385 outcome=valid
+document-validation duration_ms=405 outcome=valid
+document-validation duration_ms=404 outcome=valid
+document-validation duration_ms=393 outcome=valid
+document-validation duration_ms=393 outcome=valid
+document-validation duration_ms=613 outcome=valid
+document-validation duration_ms=381 outcome=valid
+document-validation duration_ms=402 outcome=valid
+document-validation duration_ms=506 outcome=valid
+document-validation duration_ms=411 outcome=valid
+document-validation duration_ms=763 outcome=valid
+document-validation duration_ms=633 outcome=valid
+document-validation duration_ms=612 outcome=valid
+document-validation duration_ms=642 outcome=valid
+document-validation duration_ms=546 outcome=valid
+document-validation duration_ms=581 outcome=valid
+document-validation duration_ms=563 outcome=valid
+document-validation duration_ms=583 outcome=valid
+document-validation duration_ms=592 outcome=valid
+document-validation duration_ms=640 outcome=valid
+document-validation duration_ms=744 outcome=valid
+document-validation duration_ms=661 outcome=valid
+document-validation duration_ms=680 outcome=valid
+document-validation duration_ms=633 outcome=valid
+document-validation duration_ms=692 outcome=valid
+document-validation duration_ms=633 outcome=valid
+document-validation duration_ms=711 outcome=valid
+document-validation duration_ms=585 outcome=valid
+document-validation duration_ms=692 outcome=valid
+document-validation duration_ms=619 outcome=valid
+document-validation duration_ms=483 outcome=valid
+document-validation duration_ms=664 outcome=valid
+document-validation duration_ms=869 outcome=valid
+document-validation duration_ms=618 outcome=valid
+document-validation duration_ms=674 outcome=valid
+document-validation duration_ms=712 outcome=valid
+document-validation duration_ms=636 outcome=valid
+document-validation duration_ms=739 outcome=valid
+document-validation duration_ms=409 outcome=valid
+document-validation duration_ms=448 outcome=valid
+document-validation duration_ms=477 outcome=valid
+document-validation duration_ms=506 outcome=valid
+document-validation duration_ms=1453 outcome=valid
+document-validation duration_ms=12089 outcome=valid
+document-validation duration_ms=453 outcome=valid
+document-validation duration_ms=414 outcome=valid
+document-validation duration_ms=420 outcome=valid
+H2-measure FIRST plan right after loading, before any timing:
+        ->  Nested Loop Anti Join (actual time=9.662..108.716 rows=1 loops=1)
+              ->  Nested Loop (actual time=0.223..2.134 rows=61 loops=1)
+                    ->  Seq Scan on extracted_medical_text e (actual time=0.206..1.705 rows=61 loops=1)
+                            ->  Seq Scan on patients p (actual time=0.002..0.004 rows=8 loops=1)
+                    ->  Nested Loop (actual time=1.743..1.743 rows=1 loops=61)
+Planning Time: 0.658 ms
+Execution Time: 108.779 ms
+H2-measure docs=61 median_ms {"param":121,"literal":169,"param_again":166}
+Limit (actual time=142.954..142.958 rows=1 loops=1)
+  Buffers: shared hit=2722
+  ->  Sort (actual time=142.953..142.955 rows=1 loops=1)
+        Sort Key: d.uploaded_at DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=2722
+        ->  Nested Loop Anti Join (actual time=13.866..142.946 rows=1 loops=1)
+              Buffers: shared hit=2722
+              ->  Nested Loop (actual time=0.719..3.299 rows=61 loops=1)
+                    Buffers: shared hit=319
+                    ->  Seq Scan on extracted_medical_text e (actual time=0.648..2.601 rows=61 loops=1)
+                          Filter: ((patient_id = '8e808bf0-2a68-4f07-82a3-cbaaa3bf1775'::uuid) AND (processing_status = 'completed'::text) AND document_accessible(document_id, patient_id))
+                          Rows Removed by Filter: 8
+                          Buffers: shared hit=196
+                    ->  Index Scan using medical_documents_id_patient_id_key on medical_documents d (actual time=0.008..0.008 rows=1 loops=61)
+                          Index Cond: ((id = e.document_id) AND (patient_id = '8e808bf0-2a68-4f07-82a3-cbaaa3bf1775'::uuid))
+                          Filter: ((deleted_at IS NULL) AND (access_state = 'active'::text) AND (hashed SubPlan 2))
+                          Buffers: shared hit=123
+                          SubPlan 2
+                            ->  Seq Scan on patients p (actual time=0.006..0.010 rows=8 loops=1)
+                                  Filter: ((email_verified_at IS NOT NULL) AND (account_status = 'active'::text))
+                                  Rows Removed by Filter: 1
+                                  Buffers: shared hit=1
+              ->  Result (actual time=2.288..2.288 rows=1 loops=61)
+                    One-Time Filter: ((NULLIF(current_setting('app.rag_patient_id'::text, true), ''::text))::uuid = '8e808bf0-2a68-4f07-82a3-cbaaa3bf1775'::uuid)
+                    Buffers: shared hit=2403
+                    ->  Nested Loop (actual time=2.282..2.282 rows=1 loops=61)
+                          Buffers: shared hit=2403
+                          ->  Index Scan using rag_vector_patient_model on rag_chunk_embeddings r (actual time=1.273..1.273 rows=1 loops=61)
+                                Index Cond: ((patient_id = '8e808bf0-2a68-4f07-82a3-cbaaa3bf1775'::uuid) AND (model_key = 'synthetic-hash-32-v1'::text) AND (document_id = d.id))
+                                Filter: ((dimensions = 32) AND rag_chunk_current(chunk_id, patient_id, snapshot_id, source_fingerprint) AND ((NULLIF(current_setting('app.doctor_session_hash'::text, true), ''::text) IS NULL) OR doctor_document_current(current_setting('app.doctor_session_hash'::text, true), document_id)))
+                                Buffers: shared hit=1115
+                          ->  Index Scan using summary_snapshot_patient_idx on summary_source_snapshots s (actual time=1.021..1.021 rows=1 loops=60)
+                                Index Cond: ((patient_id = '8e808bf0-2a68-4f07-82a3-cbaaa3bf1775'::uuid) AND (id = r.snapshot_id))
+                                Filter: ((r.document_id = document_id) AND document_accessible(document_id, patient_id) AND summary_source_current(s.*))
+                                Buffers: shared hit=1288
+Planning:
+  Buffers: shared hit=20
+Planning Time: 3.985 ms
+Execution Time: 143.128 ms
+H2-measure embedding_rows=300
+H2-measure ask ms=2959 status=200 q=What are my glucose results?
+H2-measure ask ms=1897 status=200 q=What is my hemoglobin?
+H2-measure ask ms=1524 status=200 q=Show my MRI report
+H2-measure ask ms=1478 status=200 q=What medicines were prescribed at Synthetic Hospital?
+✔ C5-08 H2: with many indexed documents the unindexed-documents query stays cheap, and still finds stale and unindexed ones (115051.0497ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 161498.987952
+{"evidenceDirectory":"/tmp/hw-phase1-pg-YNraHB","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

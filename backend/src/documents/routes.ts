@@ -14,7 +14,7 @@ import { createDocumentService, notFound, storageUnavailable } from "./service.j
 import { documentId, filters, metadata, type MetadataPatch } from "./validation.js";
 import { parseUpload, type ParsedDocument } from "./multipart.js";
 import { createPatientFileAccess } from "./file-access.js";
-import { verifyIntegrity } from "./integrity.js";
+import { verifyIntegrity, ValidationUnavailableError } from "./integrity.js";
 
 export function createDocumentRoutes(database: PatientDatabase, auth: AuthenticationConfig, config: DocumentConfig, storage: DocumentStorage | null) {
   const router = Router();
@@ -49,6 +49,7 @@ export function createDocumentRoutes(database: PatientDatabase, auth: Authentica
       if (!res.destroyed) res.status(201).json({ success: true, document: publicDocument(row) });
     } catch (error) {
       if (!req.readableEnded) { req.resume(); res.set("Connection", "close"); }
+      if (error instanceof ValidationUnavailableError) res.set("Retry-After", "5");
       throw error;
     } finally {
       clearTimeout(deadline);

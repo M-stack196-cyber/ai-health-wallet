@@ -5,6 +5,20 @@ import {embeddingModel,embeddingModels,ragUnavailable,type EmbeddingModel} from 
 export type RagDatabase=PatientDatabase&SummaryDatabase;
 export interface Chunk {order:number;start_byte:number;end_byte:number;text:string;page:number|null;embedding:number[];}
 export interface DoctorRagScope {grantId:string;sessionHash:string;permittedDocumentIds:readonly string[];}
+// One cheap indexed lookup per document that stops at the first current embedding (LATERAL ... LIMIT 1 cannot be flattened into a join).
+// The earlier NOT EXISTS form let the planner, when table statistics were missing (right after a bulk load), scan every embedding row of the patient
+// for every document and run the currency checks on each: documents x chunks work, which hit the 10 s statement timeout (Phase 3.1 / H2).
+export const UNINDEXED_SQL=`SELECT d.id FROM medical_documents d
+   JOIN extracted_medical_text e ON e.document_id=d.id AND e.patient_id=d.patient_id AND e.processing_status='completed'
+   LEFT JOIN LATERAL (
+    SELECT 1 AS current_embedding FROM rag_chunk_embeddings r
+    JOIN summary_source_snapshots s ON s.id=r.snapshot_id AND s.document_id=r.document_id AND s.patient_id=r.patient_id
+    WHERE r.document_id=d.id AND r.patient_id=$1 AND r.model_key=$4 AND r.dimensions=$5 AND public.summary_source_current(s)
+    LIMIT 1
+   ) i ON true
+   WHERE d.patient_id=$1 AND d.deleted_at IS NULL AND ($2::text IS NULL OR d.category=$2) AND ($3::uuid[] IS NULL OR d.id=ANY($3::uuid[]))
+   AND i.current_embedding IS NULL
+   ORDER BY d.uploaded_at DESC LIMIT 20`;
 export function createRagRepository(db:RagDatabase,patient:string,doctor?:DoctorRagScope,model:EmbeddingModel=embeddingModels[embeddingModel]!){
  const snapshots=createSummaryJobRepository(db,patient);
  async function tx<T>(work:(c:SummaryConnection)=>Promise<T>){
@@ -14,14 +28,7 @@ export function createRagRepository(db:RagDatabase,patient:string,doctor?:Doctor
  snapshot:(id:string)=>snapshots.captureSnapshot(id),
  async unindexedDocumentIds(category?:string){
   // Runs inside the patient-scoped transaction: the embedding table is row-level protected, and without the scope every document looked unindexed.
-  return (await tx(c=>c.query<{id:string}>(`SELECT d.id FROM medical_documents d
-   JOIN extracted_medical_text e ON e.document_id=d.id AND e.patient_id=d.patient_id AND e.processing_status='completed'
-   WHERE d.patient_id=$1 AND d.deleted_at IS NULL AND ($2::text IS NULL OR d.category=$2) AND ($3::uuid[] IS NULL OR d.id=ANY($3::uuid[]))
-   AND NOT EXISTS (
-    SELECT 1 FROM rag_chunk_embeddings r
-    JOIN summary_source_snapshots s ON s.id=r.snapshot_id AND s.document_id=r.document_id AND s.patient_id=r.patient_id
-    WHERE r.document_id=d.id AND r.patient_id=$1 AND r.model_key=$4 AND r.dimensions=$5 AND public.summary_source_current(s)
-   ) ORDER BY d.uploaded_at DESC LIMIT 20`,[patient,category??null,doctor?[...doctor.permittedDocumentIds]:null,model.key,model.dimensions]))).rows.map(r=>r.id);
+  return (await tx(c=>c.query<{id:string}>(UNINDEXED_SQL,[patient,category??null,doctor?[...doctor.permittedDocumentIds]:null,model.key,model.dimensions]))).rows.map(r=>r.id);
  },
  async pages(s:SummarySnapshot){
   const r=(await db.query('SELECT structured_content FROM document_processing_results WHERE document_id=$1 AND patient_id=$2 AND attempt=$3 AND lease_token=$4',[s.document_id,patient,s.processing_attempt,s.processing_claim_token])).rows[0];

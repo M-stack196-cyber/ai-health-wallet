@@ -1,0 +1,4 @@
+c5:test exit=0
+phase6:test exit=0
+documents:test exit=1
+phase7:test exit=0

@@ -1,0 +1,80 @@
+
+> backend@1.0.0 c5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5
+
+✔ C5-01 migration 0027 registers the local Ollama model as a candidate only, and the synthetic default is untouched (24756.293579ms)
+✔ C5-02 the client takes the embedding model by name, refuses unknown names and odd waits, and defaults to synthetic (1.560543ms)
+document-validation duration_ms=2738 outcome=valid
+✔ C5-03 with the 768-dimension model, indexing stores 768-number vectors under its key and a question is answered with a citation (4639.369969ms)
+document-validation duration_ms=619 outcome=valid
+document-validation duration_ms=650 outcome=valid
+✔ C5-04 another patient never sees these vectors, and a document is only searched under the model it was indexed with (2731.058397ms)
+document-validation duration_ms=549 outcome=valid
+✔ C5-05 switching the model re-embeds a document under the new model and leaves one model per document (1318.422395ms)
+document-validation duration_ms=574 outcome=valid
+✔ C5-06 a service reply with the wrong model name, wrong vector size or an out-of-range value is refused as unavailable, with no detail (1732.205763ms)
+document-validation duration_ms=576 outcome=valid
+document-validation duration_ms=487 outcome=valid
+document-validation duration_ms=628 outcome=valid
+✔ C5-07 real Ollama: 768-number embeddings are stored in PostgreSQL and retrieved through the real RAG pipeline, per patient (36235.454105ms)
+document-validation duration_ms=437 outcome=valid
+document-validation duration_ms=405 outcome=valid
+document-validation duration_ms=421 outcome=valid
+document-validation duration_ms=523 outcome=valid
+document-validation duration_ms=516 outcome=valid
+document-validation duration_ms=517 outcome=valid
+document-validation duration_ms=587 outcome=valid
+document-validation duration_ms=525 outcome=valid
+document-validation duration_ms=526 outcome=valid
+document-validation duration_ms=471 outcome=valid
+document-validation duration_ms=367 outcome=valid
+document-validation duration_ms=451 outcome=valid
+document-validation duration_ms=409 outcome=valid
+document-validation duration_ms=484 outcome=valid
+document-validation duration_ms=511 outcome=valid
+document-validation duration_ms=376 outcome=valid
+document-validation duration_ms=363 outcome=valid
+document-validation duration_ms=406 outcome=valid
+document-validation duration_ms=393 outcome=valid
+document-validation duration_ms=409 outcome=valid
+document-validation duration_ms=556 outcome=valid
+document-validation duration_ms=479 outcome=valid
+document-validation duration_ms=406 outcome=valid
+document-validation duration_ms=412 outcome=valid
+document-validation duration_ms=425 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=390 outcome=valid
+document-validation duration_ms=462 outcome=valid
+document-validation duration_ms=430 outcome=valid
+document-validation duration_ms=395 outcome=valid
+document-validation duration_ms=377 outcome=valid
+✖ C5-08 H2: with many indexed documents the unindexed-documents query stays cheap, and still finds stale and unindexed ones (33032.702546ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 107500.561424
+
+✖ failing tests:
+
+test at src/rag/embedding-model.test.ts:1:21964
+✖ C5-08 H2: with many indexed documents the unindexed-documents query stays cheap, and still finds stale and unindexed ones (33032.702546ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  429 !== 200
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/embedding-model.test.ts:237:150)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 429,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-tkIc9B","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

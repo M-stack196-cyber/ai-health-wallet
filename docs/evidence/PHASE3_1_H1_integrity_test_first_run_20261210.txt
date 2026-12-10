@@ -1,0 +1,27 @@
+document-validation duration_ms=586 outcome=valid
+✔ H1-01 a valid PDF passes validation (605.093704ms)
+document-validation duration_ms=156 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+✔ H1-02 a malformed PDF is a content rejection: 422 INVALID_DOCUMENT_CONTENT (158.657871ms)
+document-validation duration_ms=2 outcome=timeout
+document-validation-failed cause=timeout
+document-validation duration_ms=1 outcome=aborted
+document-validation-failed cause=aborted
+✔ H1-03 a validation timeout on a VALID file is a retryable 503, never a 422 (9.989782ms)
+✔ H1-04 a client abort is 400 UPLOAD_INTERRUPTED, not a content verdict (8.847364ms)
+document-validation duration_ms=305 outcome=worker_rejected
+document-validation duration_ms=310 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=546 outcome=valid
+document-validation duration_ms=545 outcome=valid
+✔ H1-05 four validations at once all finish with the right verdicts (valid x2, malformed x2) (566.92469ms)
+✔ H1-06 the log line carries duration and outcome but no path or file name (352.293411ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1985.570175

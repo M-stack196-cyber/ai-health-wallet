@@ -1,0 +1,211 @@
+
+> backend@1.0.0 c5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5
+
+✔ C5-01 migration 0027 registers the local Ollama model as a candidate only, and the synthetic default is untouched (24182.949241ms)
+✔ C5-02 the client takes the embedding model by name, refuses unknown names and odd waits, and defaults to synthetic (1.0371ms)
+document-validation duration_ms=671 outcome=valid
+H4 authorize 1
+H4 unindexed 9
+H4 embedding 19
+H4 retrieve rows=4 54
+H4 rerank 56
+H4 records built sources=1 64
+H4 before answers 67
+H4 answers 128
+H4 saved 336
+✔ C5-03 with the 768-dimension model, indexing stores 768-number vectors under its key and a question is answered with a citation (1574.880667ms)
+document-validation duration_ms=467 outcome=valid
+document-validation duration_ms=399 outcome=valid
+H4 authorize 1
+H4 unindexed 7
+H4 embedding 14
+H4 retrieve rows=1 23
+H4 rerank 23
+H4 records built sources=1 24
+H4 before answers 26
+H4 answers 106
+H4 saved 360
+✔ C5-04 another patient never sees these vectors, and a document is only searched under the model it was indexed with (2494.873643ms)
+document-validation duration_ms=405 outcome=valid
+H4 authorize 3
+H4 unindexed 97
+H4 embedding 107
+H4 retrieve rows=1 125
+H4 rerank 125
+H4 records built sources=1 126
+H4 before answers 127
+H4 answers 147
+H4 saved 224
+H4 authorize 1
+H4 unindexed 123
+H4 embedding 133
+H4 retrieve rows=1 154
+H4 rerank 154
+H4 records built sources=1 155
+H4 before answers 158
+H4 answers 176
+H4 saved 265
+✔ C5-05 switching the model re-embeds a document under the new model and leaves one model per document (1733.256534ms)
+document-validation duration_ms=407 outcome=valid
+✔ C5-06 a service reply with the wrong model name, wrong vector size or an out-of-range value is refused as unavailable, with no detail (1722.039298ms)
+document-validation duration_ms=356 outcome=valid
+document-validation duration_ms=394 outcome=valid
+document-validation duration_ms=362 outcome=valid
+H4 authorize 1
+H4 unindexed 222
+H4 embedding 231
+H4 retrieve rows=2 245
+H4 rerank 245
+H4 records built sources=1 246
+H4 before answers 247
+H4 answers 259
+H4 saved 290
+H4 authorize 1
+H4 unindexed 12
+H4 embedding 151
+H4 retrieve rows=2 158
+H4 rerank 159
+H4 records built sources=1 159
+H4 before answers 160
+H4 answers 199
+H4 saved 234
+H4 authorize 2
+H4 unindexed 14
+H4 embedding 192
+H4 retrieve rows=1 199
+H4 rerank 199
+H4 records built sources=1 199
+H4 before answers 200
+H4 answers 263
+H4 saved 317
+✔ C5-07 real Ollama: 768-number embeddings are stored in PostgreSQL and retrieved through the real RAG pipeline, per patient (5540.122244ms)
+document-validation duration_ms=422 outcome=valid
+document-validation duration_ms=423 outcome=valid
+document-validation duration_ms=367 outcome=valid
+document-validation duration_ms=373 outcome=valid
+document-validation duration_ms=371 outcome=valid
+document-validation duration_ms=352 outcome=valid
+document-validation duration_ms=401 outcome=valid
+document-validation duration_ms=378 outcome=valid
+document-validation duration_ms=395 outcome=valid
+document-validation duration_ms=418 outcome=valid
+document-validation duration_ms=352 outcome=valid
+document-validation duration_ms=363 outcome=valid
+document-validation duration_ms=354 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=358 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=343 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=349 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=420 outcome=valid
+document-validation duration_ms=367 outcome=valid
+document-validation duration_ms=417 outcome=valid
+document-validation duration_ms=389 outcome=valid
+document-validation duration_ms=368 outcome=valid
+document-validation duration_ms=366 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=392 outcome=valid
+document-validation duration_ms=410 outcome=valid
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=360 outcome=valid
+document-validation duration_ms=357 outcome=valid
+document-validation duration_ms=373 outcome=valid
+document-validation duration_ms=369 outcome=valid
+document-validation duration_ms=376 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=381 outcome=valid
+document-validation duration_ms=411 outcome=valid
+document-validation duration_ms=364 outcome=valid
+document-validation duration_ms=351 outcome=valid
+document-validation duration_ms=360 outcome=valid
+document-validation duration_ms=391 outcome=valid
+document-validation duration_ms=357 outcome=valid
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=397 outcome=valid
+document-validation duration_ms=358 outcome=valid
+document-validation duration_ms=356 outcome=valid
+document-validation duration_ms=343 outcome=valid
+document-validation duration_ms=348 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=343 outcome=valid
+document-validation duration_ms=351 outcome=valid
+document-validation duration_ms=353 outcome=valid
+document-validation duration_ms=363 outcome=valid
+H2-measure STALE plan (no ANALYZE yet, EXPLAIN only):
+Limit
+  ->  Sort
+        Sort Key: d.uploaded_at DESC
+        ->  Nested Loop
+              Join Filter: (e.document_id = d.id)
+              ->  Nested Loop Anti Join
+                    Join Filter: (r.document_id = d.id)
+                    ->  Seq Scan on medical_documents d
+                          Filter: ((deleted_at IS NULL) AND (access_state = 'active'::text) AND (patient_id = '699e5387-b8c2-413e-8405-f59efbe63804'::uuid) AND (hashed SubPlan 2))
+                          SubPlan 2
+                            ->  Seq Scan on patients p
+                                  Filter: ((email_verified_at IS NOT NULL) AND (account_status = 'active'::text))
+                    ->  Result
+                          One-Time Filter: ((NULLIF(current_setting('app.rag_patient_id'::text, true), ''::text))::uuid = '699e5387-b8c2-413e-8405-f59efbe63804'::uuid)
+                          ->  Nested Loop
+                                ->  Index Scan using rag_vector_patient_model on rag_chunk_embeddings r
+                                      Index Cond: ((patient_id = '699e5387-b8c2-413e-8405-f59efbe63804'::uuid) AND (model_key = 'synthetic-hash-32-v1'::text))
+                                      Filter: ((dimensions = 32) AND rag_chunk_current(chunk_id, patient_id, snapshot_id, source_fingerprint) AND ((NULLIF(current_setting('app.doctor_session_hash'::text, true), ''::text) IS NULL) OR doctor_document_current(current_setting('app.doctor_session_hash'::text, true), document_id)))
+                                ->  Index Scan using summary_snapshot_patient_idx on summary_source_snapshots s
+                                      Index Cond: ((patient_id = '699e5387-b8c2-413e-8405-f59efbe63804'::uuid) AND (id = r.snapshot_id))
+                                      Filter: ((r.document_id = document_id) AND document_accessible(document_id, patient_id) AND summary_source_current(s.*))
+              ->  Bitmap Heap Scan on extracted_medical_text e
+                    Recheck Cond: (patient_id = '699e5387-b8c2-413e-8405-f59efbe63804'::uuid)
+                    Filter: ((processing_status = 'completed'::text) AND document_accessible(document_id, patient_id))
+                    ->  Bitmap Index Scan on extracted_medical_text_patient_idx
+                          Index Cond: (patient_id = '699e5387-b8c2-413e-8405-f59efbe63804'::uuid)
+✖ C5-08 H2: with many indexed documents the unindexed-documents query stays cheap, and still finds stale and unindexed ones (46920.701273ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 87619.758569
+
+✖ failing tests:
+
+test at src/rag/embedding-model.test.ts:1:22012
+✖ C5-08 H2: with many indexed documents the unindexed-documents query stays cheap, and still finds stale and unindexed ones (46920.701273ms)
+  error: canceling statement due to statement timeout
+      at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg/lib/client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async tx (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/repository.ts:19:318)
+      at async Object.unindexedDocumentIds (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/repository.ts:25:11)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/embedding-model.test.ts:244:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    length: 210,
+    severity: 'ERROR',
+    code: '57014',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'SQL function "document_accessible" during startup\nSQL function "summary_source_current" statement 1',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postgres.c',
+    line: '3418',
+    routine: 'ProcessInterrupts'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-vGmHpM","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

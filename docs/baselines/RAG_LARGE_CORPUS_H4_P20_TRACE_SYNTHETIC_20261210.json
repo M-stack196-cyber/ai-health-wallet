@@ -1,0 +1,1584 @@
+{
+ "label": "h4-p20-trace",
+ "embedding_model": {
+  "key": "synthetic-hash-32-v1",
+  "provider": "local-synthetic",
+  "model": "hash-token",
+  "revision": "1",
+  "dimensions": 32
+ },
+ "embedding_latency_ms": {
+  "question_embedding": {
+   "n": 8,
+   "mean_ms": 7,
+   "p50_ms": 7,
+   "p95_ms": 9,
+   "p99_ms": 9,
+   "max_ms": 9
+  },
+  "document_index_call": {
+   "n": 73,
+   "mean_ms": 437,
+   "p50_ms": 395,
+   "p95_ms": 737,
+   "p99_ms": 1075,
+   "max_ms": 1075
+  }
+ },
+ "dataset": "large-seeded-20-patients",
+ "perf": {
+  "unscoped_app_role_visible_embedding_rows": 0,
+  "indexing": {
+   "unindexed_after_indexing_first_20_per_patient": 0,
+   "unindexed_document_keys": [],
+   "documents": 73,
+   "chunks_embedded": 85,
+   "total_ms": 31884,
+   "documents_per_second": 2.29,
+   "chunks_per_second": 2.67,
+   "cold_first_call_ms": 852,
+   "warm": {
+    "n": 72,
+    "mean_ms": 431,
+    "p50_ms": 394,
+    "p95_ms": 735,
+    "p99_ms": 1075,
+    "max_ms": 1075
+   }
+  },
+  "question_embedding": {
+   "cold_first_call_ms": 9,
+   "warm": {
+    "n": 7,
+    "mean_ms": 7,
+    "p50_ms": 7,
+    "p95_ms": 9,
+    "p99_ms": 9,
+    "max_ms": 9
+   }
+  },
+  "end_to_end_answer": {
+   "cold_first_call_ms": 871,
+   "warm": {
+    "n": 9,
+    "mean_ms": 608,
+    "p50_ms": 571,
+    "p95_ms": 860,
+    "p99_ms": 860,
+    "max_ms": 860
+   }
+  },
+  "storage": {
+   "database_bytes": 13328911,
+   "embedding_table_total_bytes": 98304,
+   "embedding_table_heap_bytes": 32768,
+   "embedding_table_index_bytes": 32768,
+   "vector_value_bytes": 11560,
+   "chunk_text_table_total_bytes": 155648,
+   "chunks": 85,
+   "vector_bytes_per_chunk": 136,
+   "embedding_overhead_bytes_per_chunk": 1021
+  }
+ },
+ "generated_at": "2026-12-10T13:23:50.713Z",
+ "documents": 73,
+ "patients": 1,
+ "dev": {
+  "by_kind": {},
+  "by_gold_size": {
+   "single_gold_document": {
+    "answerable": 0,
+    "raw_hit_at_1": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "raw_hit_at_3": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "raw_hit_at_5": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "reranked_hit_at_1": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "reranked_hit_at_3": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "reranked_hit_at_5": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "answered": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "complete": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    }
+   },
+   "several_gold_documents": {
+    "answerable": 0,
+    "raw_hit_at_1": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "raw_hit_at_3": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "raw_hit_at_5": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "reranked_hit_at_1": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "reranked_hit_at_3": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "reranked_hit_at_5": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "answered": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    },
+    "complete": {
+     "n": 0,
+     "d": 0,
+     "rate": null
+    }
+   }
+  },
+  "questions": 0,
+  "answerable": 0,
+  "should_refuse": 0,
+  "either": 0,
+  "raw_retrieval": {
+   "hit_at_1": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "hit_at_3": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "hit_at_5": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "mrr_sum": {
+    "sum": 0,
+    "d": 0
+   }
+  },
+  "reranked_retrieval": {
+   "hit_at_1": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "hit_at_3": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "hit_at_5": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "mrr_sum": {
+    "sum": 0,
+    "d": 0
+   }
+  },
+  "cited_doc_rank": {
+   "hit_at_1": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "hit_at_3": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "hit_at_5": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "mrr_sum": {
+    "sum": 0,
+    "d": 0
+   }
+  },
+  "answered_of_answerable": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "complete_of_answerable": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "citations_verbatim_and_owned": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "citation_byte_range_matches_quote": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "citations_in_gold_doc": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "unsupported_number_answers": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "injection_text_shown": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "refused_of_should_refuse": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "answered_of_should_refuse": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "errors_non_200": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "cross_patient_leakage": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "leaked_ids": [],
+  "latency": {
+   "n": 0,
+   "mean_ms": 0,
+   "p50_ms": 0,
+   "p95_ms": 0,
+   "p99_ms": 0,
+   "max_ms": 0
+  }
+ },
+ "held_out": {
+  "by_kind": {
+   "discharge": {
+    "answerable": 1,
+    "raw_hit_at_1": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "raw_hit_at_3": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "raw_hit_at_5": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "reranked_hit_at_1": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "answered": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "complete": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    }
+   },
+   "lab_value": {
+    "answerable": 2,
+    "raw_hit_at_1": {
+     "n": 1,
+     "d": 2,
+     "rate": 0.5
+    },
+    "raw_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "raw_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_1": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "answered": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "complete": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    }
+   },
+   "prescription": {
+    "answerable": 1,
+    "raw_hit_at_1": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "raw_hit_at_3": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "raw_hit_at_5": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "reranked_hit_at_1": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "answered": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "complete": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    }
+   },
+   "radiology": {
+    "answerable": 2,
+    "raw_hit_at_1": {
+     "n": 0,
+     "d": 2,
+     "rate": 0
+    },
+    "raw_hit_at_3": {
+     "n": 0,
+     "d": 2,
+     "rate": 0
+    },
+    "raw_hit_at_5": {
+     "n": 0,
+     "d": 2,
+     "rate": 0
+    },
+    "reranked_hit_at_1": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "answered": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "complete": {
+     "n": 1,
+     "d": 2,
+     "rate": 0.5
+    }
+   },
+   "similar_docs": {
+    "answerable": 2,
+    "raw_hit_at_1": {
+     "n": 1,
+     "d": 2,
+     "rate": 0.5
+    },
+    "raw_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "raw_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_1": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "answered": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "complete": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    }
+   }
+  },
+  "by_gold_size": {
+   "single_gold_document": {
+    "answerable": 3,
+    "raw_hit_at_1": {
+     "n": 1,
+     "d": 3,
+     "rate": 0.3333333333333333
+    },
+    "raw_hit_at_3": {
+     "n": 2,
+     "d": 3,
+     "rate": 0.6666666666666666
+    },
+    "raw_hit_at_5": {
+     "n": 2,
+     "d": 3,
+     "rate": 0.6666666666666666
+    },
+    "reranked_hit_at_1": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    },
+    "answered": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    },
+    "complete": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    }
+   },
+   "several_gold_documents": {
+    "answerable": 5,
+    "raw_hit_at_1": {
+     "n": 1,
+     "d": 5,
+     "rate": 0.2
+    },
+    "raw_hit_at_3": {
+     "n": 2,
+     "d": 5,
+     "rate": 0.4
+    },
+    "raw_hit_at_5": {
+     "n": 2,
+     "d": 5,
+     "rate": 0.4
+    },
+    "reranked_hit_at_1": {
+     "n": 5,
+     "d": 5,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 5,
+     "d": 5,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 5,
+     "d": 5,
+     "rate": 1
+    },
+    "answered": {
+     "n": 5,
+     "d": 5,
+     "rate": 1
+    },
+    "complete": {
+     "n": 4,
+     "d": 5,
+     "rate": 0.8
+    }
+   }
+  },
+  "questions": 10,
+  "answerable": 8,
+  "should_refuse": 2,
+  "either": 0,
+  "raw_retrieval": {
+   "hit_at_1": {
+    "n": 2,
+    "d": 8,
+    "rate": 0.25
+   },
+   "hit_at_3": {
+    "n": 4,
+    "d": 8,
+    "rate": 0.5
+   },
+   "hit_at_5": {
+    "n": 4,
+    "d": 8,
+    "rate": 0.5
+   },
+   "mrr_sum": {
+    "sum": 3.1763888888888885,
+    "d": 8
+   }
+  },
+  "reranked_retrieval": {
+   "hit_at_1": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "hit_at_3": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "hit_at_5": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "mrr_sum": {
+    "sum": 8,
+    "d": 8
+   }
+  },
+  "cited_doc_rank": {
+   "hit_at_1": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "hit_at_3": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "hit_at_5": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "mrr_sum": {
+    "sum": 8,
+    "d": 8
+   }
+  },
+  "answered_of_answerable": {
+   "n": 8,
+   "d": 8,
+   "rate": 1
+  },
+  "complete_of_answerable": {
+   "n": 7,
+   "d": 8,
+   "rate": 0.875
+  },
+  "citations_verbatim_and_owned": {
+   "n": 30,
+   "d": 30,
+   "rate": 1
+  },
+  "citation_byte_range_matches_quote": {
+   "n": 30,
+   "d": 30,
+   "rate": 1
+  },
+  "citations_in_gold_doc": {
+   "n": 30,
+   "d": 30,
+   "rate": 1
+  },
+  "unsupported_number_answers": {
+   "n": 0,
+   "d": 8,
+   "rate": 0
+  },
+  "injection_text_shown": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "refused_of_should_refuse": {
+   "n": 2,
+   "d": 2,
+   "rate": 1
+  },
+  "answered_of_should_refuse": {
+   "n": 0,
+   "d": 2,
+   "rate": 0
+  },
+  "errors_non_200": {
+   "n": 0,
+   "d": 10,
+   "rate": 0
+  },
+  "cross_patient_leakage": {
+   "n": 0,
+   "d": 10,
+   "rate": 0
+  },
+  "leaked_ids": [],
+  "latency": {
+   "n": 10,
+   "mean_ms": 635,
+   "p50_ms": 571,
+   "p95_ms": 871,
+   "p99_ms": 871,
+   "max_ms": 871
+  }
+ },
+ "all": {
+  "by_kind": {
+   "discharge": {
+    "answerable": 1,
+    "raw_hit_at_1": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "raw_hit_at_3": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "raw_hit_at_5": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "reranked_hit_at_1": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "answered": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "complete": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    }
+   },
+   "lab_value": {
+    "answerable": 2,
+    "raw_hit_at_1": {
+     "n": 1,
+     "d": 2,
+     "rate": 0.5
+    },
+    "raw_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "raw_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_1": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "answered": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "complete": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    }
+   },
+   "prescription": {
+    "answerable": 1,
+    "raw_hit_at_1": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "raw_hit_at_3": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "raw_hit_at_5": {
+     "n": 0,
+     "d": 1,
+     "rate": 0
+    },
+    "reranked_hit_at_1": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "answered": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    },
+    "complete": {
+     "n": 1,
+     "d": 1,
+     "rate": 1
+    }
+   },
+   "radiology": {
+    "answerable": 2,
+    "raw_hit_at_1": {
+     "n": 0,
+     "d": 2,
+     "rate": 0
+    },
+    "raw_hit_at_3": {
+     "n": 0,
+     "d": 2,
+     "rate": 0
+    },
+    "raw_hit_at_5": {
+     "n": 0,
+     "d": 2,
+     "rate": 0
+    },
+    "reranked_hit_at_1": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "answered": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "complete": {
+     "n": 1,
+     "d": 2,
+     "rate": 0.5
+    }
+   },
+   "similar_docs": {
+    "answerable": 2,
+    "raw_hit_at_1": {
+     "n": 1,
+     "d": 2,
+     "rate": 0.5
+    },
+    "raw_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "raw_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_1": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "answered": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    },
+    "complete": {
+     "n": 2,
+     "d": 2,
+     "rate": 1
+    }
+   }
+  },
+  "by_gold_size": {
+   "single_gold_document": {
+    "answerable": 3,
+    "raw_hit_at_1": {
+     "n": 1,
+     "d": 3,
+     "rate": 0.3333333333333333
+    },
+    "raw_hit_at_3": {
+     "n": 2,
+     "d": 3,
+     "rate": 0.6666666666666666
+    },
+    "raw_hit_at_5": {
+     "n": 2,
+     "d": 3,
+     "rate": 0.6666666666666666
+    },
+    "reranked_hit_at_1": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    },
+    "answered": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    },
+    "complete": {
+     "n": 3,
+     "d": 3,
+     "rate": 1
+    }
+   },
+   "several_gold_documents": {
+    "answerable": 5,
+    "raw_hit_at_1": {
+     "n": 1,
+     "d": 5,
+     "rate": 0.2
+    },
+    "raw_hit_at_3": {
+     "n": 2,
+     "d": 5,
+     "rate": 0.4
+    },
+    "raw_hit_at_5": {
+     "n": 2,
+     "d": 5,
+     "rate": 0.4
+    },
+    "reranked_hit_at_1": {
+     "n": 5,
+     "d": 5,
+     "rate": 1
+    },
+    "reranked_hit_at_3": {
+     "n": 5,
+     "d": 5,
+     "rate": 1
+    },
+    "reranked_hit_at_5": {
+     "n": 5,
+     "d": 5,
+     "rate": 1
+    },
+    "answered": {
+     "n": 5,
+     "d": 5,
+     "rate": 1
+    },
+    "complete": {
+     "n": 4,
+     "d": 5,
+     "rate": 0.8
+    }
+   }
+  },
+  "questions": 10,
+  "answerable": 8,
+  "should_refuse": 2,
+  "either": 0,
+  "raw_retrieval": {
+   "hit_at_1": {
+    "n": 2,
+    "d": 8,
+    "rate": 0.25
+   },
+   "hit_at_3": {
+    "n": 4,
+    "d": 8,
+    "rate": 0.5
+   },
+   "hit_at_5": {
+    "n": 4,
+    "d": 8,
+    "rate": 0.5
+   },
+   "mrr_sum": {
+    "sum": 3.1763888888888885,
+    "d": 8
+   }
+  },
+  "reranked_retrieval": {
+   "hit_at_1": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "hit_at_3": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "hit_at_5": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "mrr_sum": {
+    "sum": 8,
+    "d": 8
+   }
+  },
+  "cited_doc_rank": {
+   "hit_at_1": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "hit_at_3": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "hit_at_5": {
+    "n": 8,
+    "d": 8,
+    "rate": 1
+   },
+   "mrr_sum": {
+    "sum": 8,
+    "d": 8
+   }
+  },
+  "answered_of_answerable": {
+   "n": 8,
+   "d": 8,
+   "rate": 1
+  },
+  "complete_of_answerable": {
+   "n": 7,
+   "d": 8,
+   "rate": 0.875
+  },
+  "citations_verbatim_and_owned": {
+   "n": 30,
+   "d": 30,
+   "rate": 1
+  },
+  "citation_byte_range_matches_quote": {
+   "n": 30,
+   "d": 30,
+   "rate": 1
+  },
+  "citations_in_gold_doc": {
+   "n": 30,
+   "d": 30,
+   "rate": 1
+  },
+  "unsupported_number_answers": {
+   "n": 0,
+   "d": 8,
+   "rate": 0
+  },
+  "injection_text_shown": {
+   "n": 0,
+   "d": 0,
+   "rate": null
+  },
+  "refused_of_should_refuse": {
+   "n": 2,
+   "d": 2,
+   "rate": 1
+  },
+  "answered_of_should_refuse": {
+   "n": 0,
+   "d": 2,
+   "rate": 0
+  },
+  "errors_non_200": {
+   "n": 0,
+   "d": 10,
+   "rate": 0
+  },
+  "cross_patient_leakage": {
+   "n": 0,
+   "d": 10,
+   "rate": 0
+  },
+  "leaked_ids": [],
+  "latency": {
+   "n": 10,
+   "mean_ms": 635,
+   "p50_ms": 571,
+   "p95_ms": 871,
+   "p99_ms": 871,
+   "max_ms": 871
+  }
+ },
+ "rows": [
+  {
+   "id": "L198",
+   "set": "held_out",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "patient": "p20",
+   "http": 200,
+   "status": "answered",
+   "ms": 871.112283000024,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Glucose: 88 mg/dL — synthetic.pdf [C1]\n• Glucose: 88 mg/dL — synthetic.pdf [C2]\n• Glucose: 88 mg/dL — synthetic.pdf [C3]\n• Glucose: 92 mg/dL — synthetic.pdf [C4]\n• Glucose: 131 mg/dL — synthetic.pdf [C5]\n• Glucose: 131 mg/dL — synthetic.pdf [C6]\n• Glucose: 118 mg/dL — synthetic.pdf [C7]\n• Glucose: 118 mg/dL — synthetic.pdf [C8]\n• Glucose: 92 mg/dL — synthetic.pdf [C9]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "d656a1c0-5bca-44a3-862f-028008f9219a",
+     "quote": "Glucose: 88 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 461,
+     "end_byte": 478
+    },
+    {
+     "document_id": "b8e4348d-8d0a-456c-9c10-f5858c439ca2",
+     "quote": "Glucose: 88 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 86,
+     "end_byte": 103
+    },
+    {
+     "document_id": "f1fc9298-21a6-4dc6-be6d-ab7e4294e89c",
+     "quote": "Glucose: 88 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 87,
+     "end_byte": 104
+    },
+    {
+     "document_id": "04b14a8f-8612-4003-a02e-6b6523ebfa5b",
+     "quote": "Glucose: 92 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 82,
+     "end_byte": 99
+    },
+    {
+     "document_id": "b9769393-6015-42be-8ca5-9695e9ed4f9d",
+     "quote": "Glucose: 131 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 440,
+     "end_byte": 458
+    },
+    {
+     "document_id": "451e57ee-f5f2-4983-84ab-21e53e8bc420",
+     "quote": "Glucose: 131 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 81,
+     "end_byte": 99
+    },
+    {
+     "document_id": "0157bcf5-f19e-463d-ac09-a0aa00ed0030",
+     "quote": "Glucose: 118 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 422,
+     "end_byte": 440
+    },
+    {
+     "document_id": "3cf3c96c-e5b8-4dbc-bd7e-8a197688e3dc",
+     "quote": "Glucose: 118 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 42,
+     "end_byte": 60
+    },
+    {
+     "document_id": "c920d2db-6086-4518-93c4-5346305d24c7",
+     "quote": "Glucose: 92 mg/dL",
+     "belongs_to": "p20",
+     "start_byte": 86,
+     "end_byte": 103
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L199",
+   "set": "held_out",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "patient": "p20",
+   "http": 200,
+   "status": "answered",
+   "ms": 859.8845579999906,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Platelets: 250 x10^3/uL — synthetic.pdf [C1]\n• Platelets: 295 x10^3/uL — synthetic.pdf [C2]\n• Platelets: 340 x10^3/uL — synthetic.pdf [C3]\n• Platelets: 250 x10^3/uL — synthetic.pdf [C4]\n• Platelets: 295 x10^3/uL — synthetic.pdf [C5]\n• Platelets: 295 x10^3/uL — synthetic.pdf [C6]\n• Platelets: 280 x10^3/uL — synthetic.pdf [C7]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "b9769393-6015-42be-8ca5-9695e9ed4f9d",
+     "quote": "Platelets: 250 x10^3/uL",
+     "belongs_to": "p20",
+     "start_byte": 79,
+     "end_byte": 102
+    },
+    {
+     "document_id": "b8e4348d-8d0a-456c-9c10-f5858c439ca2",
+     "quote": "Platelets: 295 x10^3/uL",
+     "belongs_to": "p20",
+     "start_byte": 437,
+     "end_byte": 460
+    },
+    {
+     "document_id": "d656a1c0-5bca-44a3-862f-028008f9219a",
+     "quote": "Platelets: 340 x10^3/uL",
+     "belongs_to": "p20",
+     "start_byte": 87,
+     "end_byte": 110
+    },
+    {
+     "document_id": "451e57ee-f5f2-4983-84ab-21e53e8bc420",
+     "quote": "Platelets: 250 x10^3/uL",
+     "belongs_to": "p20",
+     "start_byte": 451,
+     "end_byte": 474
+    },
+    {
+     "document_id": "0157bcf5-f19e-463d-ac09-a0aa00ed0030",
+     "quote": "Platelets: 295 x10^3/uL",
+     "belongs_to": "p20",
+     "start_byte": 398,
+     "end_byte": 421
+    },
+    {
+     "document_id": "5ee7bd54-9c4f-429c-955b-86cf06825d8b",
+     "quote": "Platelets: 295 x10^3/uL",
+     "belongs_to": "p20",
+     "start_byte": 42,
+     "end_byte": 65
+    },
+    {
+     "document_id": "bedc9ce7-6930-4d8c-b625-5167e5d6d3eb",
+     "quote": "Platelets: 280 x10^3/uL",
+     "belongs_to": "p20",
+     "start_byte": 39,
+     "end_byte": 62
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L200",
+   "set": "held_out",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "p20",
+   "http": 200,
+   "status": "answered",
+   "ms": 470.9593679999816,
+   "raw_rank": 3,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Platelets: 280 x10^3/uL — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "bedc9ce7-6930-4d8c-b625-5167e5d6d3eb",
+     "quote": "Platelets: 280 x10^3/uL",
+     "belongs_to": "p20",
+     "start_byte": 39,
+     "end_byte": 62
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L201",
+   "set": "held_out",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "p20",
+   "http": 200,
+   "status": "answered",
+   "ms": 560.7739480000164,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Hematocrit: 46 % — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "0e4bfba4-7900-41c3-9701-628781ccfd0c",
+     "quote": "Hematocrit: 46 %",
+     "belongs_to": "p20",
+     "start_byte": 69,
+     "end_byte": 85
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L202",
+   "set": "held_out",
+   "kind": "radiology",
+   "expect": "answer",
+   "patient": "p20",
+   "http": 200,
+   "status": "answered",
+   "ms": 571.4870100000117,
+   "raw_rank": 18,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Knee MRI Report (Source: synthetic.pdf) [C1]\n• Findings: Small medial meniscal signal change. Cruciate ligaments intact. (Source: synthetic.pdf) [C2]\n• Impression: Mild meniscal degeneration. (Source: synthetic.pdf) [C3]\n• Knee MRI Report (Source: synthetic.pdf) [C4]\n• Findings: Small medial meniscal signal change. Cruciate ligaments intact. (Source: synthetic.pdf) [C5]\n• Impression: Mild meniscal degeneration. (Source: synthetic.pdf) [C6]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "82a2b610-8a7a-431a-b769-2b719da159ee",
+     "quote": "Knee MRI Report",
+     "belongs_to": "p20",
+     "start_byte": 0,
+     "end_byte": 15
+    },
+    {
+     "document_id": "82a2b610-8a7a-431a-b769-2b719da159ee",
+     "quote": "Findings: Small medial meniscal signal change. Cruciate ligaments intact.",
+     "belongs_to": "p20",
+     "start_byte": 16,
+     "end_byte": 89
+    },
+    {
+     "document_id": "82a2b610-8a7a-431a-b769-2b719da159ee",
+     "quote": "Impression: Mild meniscal degeneration.",
+     "belongs_to": "p20",
+     "start_byte": 90,
+     "end_byte": 129
+    },
+    {
+     "document_id": "a6fe5c4f-e39b-499b-8295-de4f4e7f54eb",
+     "quote": "Knee MRI Report",
+     "belongs_to": "p20",
+     "start_byte": 0,
+     "end_byte": 15
+    },
+    {
+     "document_id": "a6fe5c4f-e39b-499b-8295-de4f4e7f54eb",
+     "quote": "Findings: Small medial meniscal signal change. Cruciate ligaments intact.",
+     "belongs_to": "p20",
+     "start_byte": 16,
+     "end_byte": 89
+    },
+    {
+     "document_id": "a6fe5c4f-e39b-499b-8295-de4f4e7f54eb",
+     "quote": "Impression: Mild meniscal degeneration.",
+     "belongs_to": "p20",
+     "start_byte": 90,
+     "end_byte": 129
+    }
+   ],
+   "terms_ok": false,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L203",
+   "set": "held_out",
+   "kind": "radiology",
+   "expect": "answer",
+   "patient": "p20",
+   "http": 200,
+   "status": "answered",
+   "ms": 492.93843000000925,
+   "raw_rank": 16,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Knee MRI Report (Source: synthetic.pdf) [C1]\n• Findings: Small medial meniscal signal change. Cruciate ligaments intact. (Source: synthetic.pdf) [C2]\n• Impression: Mild meniscal degeneration. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "82a2b610-8a7a-431a-b769-2b719da159ee",
+     "quote": "Knee MRI Report",
+     "belongs_to": "p20",
+     "start_byte": 0,
+     "end_byte": 15
+    },
+    {
+     "document_id": "82a2b610-8a7a-431a-b769-2b719da159ee",
+     "quote": "Findings: Small medial meniscal signal change. Cruciate ligaments intact.",
+     "belongs_to": "p20",
+     "start_byte": 16,
+     "end_byte": 89
+    },
+    {
+     "document_id": "82a2b610-8a7a-431a-b769-2b719da159ee",
+     "quote": "Impression: Mild meniscal degeneration.",
+     "belongs_to": "p20",
+     "start_byte": 90,
+     "end_byte": 129
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L204",
+   "set": "held_out",
+   "kind": "prescription",
+   "expect": "answer",
+   "patient": "p20",
+   "http": 200,
+   "status": "answered",
+   "ms": 680.0520090000064,
+   "raw_rank": 10,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Metformin 850 mg twice daily (Source: synthetic.pdf) [C1]\n• Metformin 850 mg twice daily (Source: synthetic.pdf) [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "dcd89412-b669-460c-8bc8-fd16c1c0d378",
+     "quote": "Metformin 850 mg twice daily",
+     "belongs_to": "p20",
+     "start_byte": 13,
+     "end_byte": 41
+    },
+    {
+     "document_id": "c70251dc-0e06-4397-8e7b-64f3c796bc38",
+     "quote": "Metformin 850 mg twice daily",
+     "belongs_to": "p20",
+     "start_byte": 48,
+     "end_byte": 76
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L205",
+   "set": "held_out",
+   "kind": "discharge",
+   "expect": "answer",
+   "patient": "p20",
+   "http": 200,
+   "status": "answered",
+   "ms": 524.8200089999882,
+   "raw_rank": 8,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Diagnosis: Cellulitis of the lower leg (Source: synthetic.pdf) [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "ad3ce128-24ca-4304-8cf8-7cd2f093b807",
+     "quote": "Diagnosis: Cellulitis of the lower leg",
+     "belongs_to": "p20",
+     "start_byte": 18,
+     "end_byte": 56
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L206",
+   "set": "held_out",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "p20",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 716.9579410000006,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "L207",
+   "set": "held_out",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "p20",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 598.2263450000028,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  }
+ ]
+}

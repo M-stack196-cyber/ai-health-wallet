@@ -1,0 +1,88 @@
+
+> backend@1.0.0 documents:test
+> tsx --test src/documents/*.test.ts
+
+/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/documents/closure.test.ts:23
+if(!socket||!/^\/tmp\/hw-phase1-pg-[a-zA-Z0-9]+$/.test(socket))throw Error('Test-owned socket required.');
+                                                                     ^
+
+Error: Test-owned socket required.
+    at <anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/documents/closure.test.ts:23:70)
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)
+    at async node:internal/modules/esm/loader:647:26
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)
+
+Node.js v24.22.0
+✖ src/documents/closure.test.ts (1926.894074ms)
+✖ Phase 2.1 authenticated document management (4653.477997ms)
+document-validation duration_ms=1346 outcome=valid
+✔ H1-01 a valid PDF passes validation (1420.000914ms)
+document-validation duration_ms=308 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+✔ H1-02 a malformed PDF is a content rejection: 422 INVALID_DOCUMENT_CONTENT (313.12891ms)
+document-validation duration_ms=3 outcome=timeout
+document-validation-failed cause=timeout
+document-validation duration_ms=2 outcome=aborted
+✔ H1-03 a validation timeout on a VALID file is a retryable 503, never a 422 (15.483166ms)
+document-validation-failed cause=aborted
+✔ H1-04 a client abort is 400 UPLOAD_INTERRUPTED, not a content verdict (37.291001ms)
+document-validation duration_ms=775 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=824 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=1273 outcome=valid
+document-validation duration_ms=1337 outcome=valid
+✔ H1-05 four validations at once all finish with the right verdicts (valid x2, malformed x2) (1358.337697ms)
+✔ H1-06 the log line carries duration and outcome but no path or file name (430.569228ms)
+▶ Phase 2.1 AWS SDK adapter with no AWS network calls
+  ✔ encrypted conditional PutObject is confined to expected owner/bucket/prefix (18.471573ms)
+  ✔ unsafe public access, ownership or encryption fail before any write (4.472571ms)
+  ✔ a bucket with no policy remains allowed when other private controls pass (22.230186ms)
+  ✔ presigned GET uses attachment, cache controls, exact version and bounded expiry (4.769048ms)
+  ✔ missing objects and unsafe storage conditions never yield a URL (1.935732ms)
+  ✔ reference traversal/foreign prefixes are denied before any SDK call (2.29875ms)
+  ✔ conditional write conflicts never authorize cleanup of existing keys (11.626799ms)
+  ✔ cleanup uses exact returned version and handles lost upload acknowledgements (2.075446ms)
+  ✔ approved SSE-KMS settings flow into private checks and upload encryption (7.029086ms)
+✔ Phase 2.1 AWS SDK adapter with no AWS network calls (136.193471ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 16
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7565.077881
+
+✖ failing tests:
+
+test at src/documents/closure.test.ts:1:1
+✖ src/documents/closure.test.ts (1926.894074ms)
+  'test failed'
+
+test at src/documents/documents.test.ts:73:1
+✖ Phase 2.1 authenticated document management (4653.477997ms)
+  error: permission denied for table medical_documents
+      at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg-pool/index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/documents/documents.test.ts:464:11)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    length: 105,
+    severity: 'ERROR',
+    code: '42501',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'aclchk.c',
+    line: '2812',
+    routine: 'aclcheck_error'
+  }

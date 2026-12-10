@@ -2,7 +2,7 @@ import {chmod,mkdtemp,rm} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import type {DocumentConfig} from "../config/documents.js";
-import {verifyIntegrity} from "../documents/integrity.js";
+import {verifyIntegrity,ValidationUnavailableError} from "../documents/integrity.js";
 import {InvalidStoredOriginal,type OriginalStorage} from "../documents/original-reader.js";
 import {validStorageReference} from "../documents/storage-safety.js";
 import type {FileType} from "../documents/validation.js";
@@ -70,7 +70,7 @@ export function createOriginalAccess(service:ReturnType<typeof createProcessingS
           destination:path,maxBytes:config.maxDownloadBytes,timeoutMs:config.downloadTimeoutMs,signal});
         // Reuse existing bounded content validation. No OCR or text extraction.
         try{await verifyIntegrity({path,type:reference.file_type},documents,signal);}
-        catch{signal.throwIfAborted();throw new ProcessorFailure("INVALID_INPUT",false);}
+        catch(error){signal.throwIfAborted();if(error instanceof ValidationUnavailableError)throw new ProcessorFailure("PROCESSOR_TIMEOUT");throw new ProcessorFailure("INVALID_INPUT",false);}
         await assertActive();
         clearTimeout(deadline); // Input acquisition is bounded; the existing worker bounds consumer execution.
         return await cancelled(Promise.resolve().then(()=>{
