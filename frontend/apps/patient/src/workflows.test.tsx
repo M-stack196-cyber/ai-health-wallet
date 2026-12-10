@@ -22,6 +22,7 @@ import {
   UploadPanel,
 } from "./Workspace";
 import { HomePanel } from "./Home";
+import { UpdatesPanel } from "./Updates";
 import { WorkspaceDataProvider } from "./WorkspaceData";
 import {
   PatientSession,
@@ -268,6 +269,49 @@ describe("account deletion request", () => {
     expect(screen.getByText(/Nothing has been permanently deleted yet/)).toBeTruthy();
     expect(screen.queryByText(/30/)).toBeNull();
     expect(screen.queryByText(/legal hold is active/)).toBeNull();
+  });
+  test("when the server says erasure is scheduled the screen states it as an unapproved demo policy, before and after the request", async () => {
+    const erasure = { scheduled: true, grace_days: 30, approved: false as const };
+    const requestAccountDeletion = jest.fn(async () => ({
+      success: true,
+      deletion_request: { id: "r", state: "policy_pending", requested_at: "2026-01-01T00:00:00Z" },
+      access_revoked: true,
+      physical_deletion: "not_performed",
+      erasure,
+    }));
+    const c = context({ requestAccountDeletion, deletionPolicy: jest.fn(async () => ({ erasure })) });
+    await open(c);
+    expect(await screen.findByText(/scheduled after 30 days/)).toBeTruthy();
+    expect(screen.getByText(/has not had legal or privacy approval/)).toBeTruthy();
+    expect(screen.getByText(/not removed from backups/)).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("Current password"), "Synthetic passphrase 42!");
+    fireEvent.changeText(screen.getByLabelText("Type DELETE_MY_ACCOUNT to confirm"), "DELETE_MY_ACCOUNT");
+    fireEvent.press(screen.getByRole("button", { name: "Submit deletion request" }));
+    await screen.findByText("DELETION REQUESTED");
+    expect(screen.getByText(/Nothing has been permanently deleted yet/)).toBeTruthy();
+    expect(screen.getByText(/scheduled after 30 days/)).toBeTruthy();
+  });
+  test("support access: closed by default, the patient allows it for one hour and can end it, and the card says support sees status only", async () => {
+    const closed = { active: null, events: [], duration_minutes: 60 };
+    const opened = { active: { created_at: "2026-01-01T00:00:00Z", expires_at: "2099-01-01T01:00:00Z" }, events: [{ event: "granted" as const, reason_code: null, occurred_at: "2026-01-01T00:00:00Z" }], duration_minutes: 60 };
+    const allowSupportAccess = jest.fn(async () => ({ support_access: opened }));
+    const endSupportAccess = jest.fn(async () => ({ support_access: closed }));
+    const c = context({ deletionPolicy: jest.fn(async () => ({ erasure: { scheduled: false, grace_days: null, approved: false as const } })), supportAccess: jest.fn(async () => ({ support_access: closed })), allowSupportAccess, endSupportAccess });
+    await open(c);
+    expect(await screen.findByText("Support access is closed.")).toBeTruthy();
+    expect(screen.getByText(/They never see your records/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Allow support access for 1 hour" }));
+    expect(await screen.findByText(/Support access is open until/)).toBeTruthy();
+    expect(allowSupportAccess).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByRole("button", { name: "End support access" }));
+    expect(await screen.findByText("Support access is closed.")).toBeTruthy();
+    expect(endSupportAccess).toHaveBeenCalledTimes(1);
+  });
+  test("a failed policy lookup keeps the careful default wording", async () => {
+    const c = context({ requestAccountDeletion: deletion(), deletionPolicy: jest.fn(async () => { throw new Error("offline"); }) });
+    await open(c);
+    expect(await screen.findByText(/Permanent erasure is not switched on yet/)).toBeTruthy();
+    expect(screen.queryByText(/after 30 days/)).toBeNull();
   });
   test("a legal hold is explained and sign out uses the session", async () => {
     const logout = jest.fn(async () => {});
@@ -953,5 +997,70 @@ describe("processing status synchronization", () => {
     expect(screen.getByText("selected.pdf")).toBeTruthy();
     expect(screen.queryByText("other.pdf")).toBeNull();
     expect(screen.getByText("processing")).toBeTruthy();
+  });
+});
+
+describe("health updates (C9)", () => {
+  afterEach(cleanup);
+  const settings = {
+    enabled: true,
+    interval: { value: 24, unit: "hours" as const, seconds: 86400 },
+    timezone: "UTC",
+    email_enabled: false,
+    share_with_guardian: false,
+    next_run_at: "2099-01-01T00:00:00Z",
+    last_digest_at: null,
+    guardian: { status: null, detail: "notice_only" as const, detail_approved: false },
+    policy: { min_seconds: 3600, max_seconds: 2592000, short_intervals_for_testing: false, units: ["seconds", "minutes", "hours", "days"] as ("seconds" | "minutes" | "hours" | "days")[], approved: false as const },
+  };
+  const evidence = { item_id: "i1", document_id: "d1", document_category: "lab_report" as const, filename: "blood.pdf", page: 1, quote: "Hemoglobin 9.5 g/dL 12-16", start_byte: 0, end_byte: 25, source_sha256: "a".repeat(64), processed_at: "2026-01-01T00:00:00Z", catalogue_version: "v1" };
+  const detail = {
+    id: "g1", window_start: "2026-01-01T00:00:00Z", window_end: "2026-01-02T00:00:00Z", created_at: "2026-01-02T00:00:00Z",
+    reports_processed: 1, reports_unavailable: 0, outside_reference_range: 1,
+    documents: [{ document_id: "d1", category: "lab_report" as const, filename: "blood.pdf", document_date: null, outcome: "included" as const, summary: [],
+      lab_findings: [{ label: "Hemoglobin", value: "9.5", unit: "g/dL", reference_range: "12-16", comparison: "below" as const, reason: null, explanation: "The reported value is below the reference range shown on this laboratory report. A healthcare professional can help interpret the result.", evidence }] }],
+    serious_findings: [], serious_findings_note: "No clinically approved rules are active, so nothing is classified as serious.", sources_available: true,
+    summary: "This update contains information from 1 newly processed report.", disclaimer: "This is an informational summary, not a medical diagnosis.", deliveries: [],
+  };
+  const list = { digests: [{ id: "g1", window_start: detail.window_start, window_end: detail.window_end, created_at: detail.created_at, documents_included: 1, documents_unavailable: 0, outside_reference_range: 1, unread: true }], unread: 1, next_cursor: null };
+  function panel(overrides: Record<string, unknown> = {}) {
+    const api = { digestSettings: jest.fn(async () => ({ settings })), updateDigestSettings: jest.fn(async () => ({ settings })), digests: jest.fn(async () => list), digest: jest.fn(async () => ({ digest: detail })), markDigestRead: jest.fn(async () => ({ read: true })), ...overrides };
+    const run = async (fn: () => Promise<void>) => { await fn(); };
+    render(<UpdatesPanel api={api as never} run={run} busy={false} />);
+    return api;
+  }
+  test("shows the settings with the 24 hour default, the notice-only e-mail wording and the unapproved limits", async () => {
+    panel();
+    expect(await screen.findByText(/one combined update/)).toBeTruthy();
+    expect(screen.getByText(/The e-mail only says that an update is waiting/)).toBeTruthy();
+    expect(screen.getByText(/have not been approved/)).toBeTruthy();
+    expect(screen.getByText(/You need an accepted guardian first/)).toBeTruthy();
+  });
+  test("saves only what changed and keeps guardian sharing out of the request until it is switched on", async () => {
+    const api = panel();
+    await screen.findByText(/one combined update/);
+    fireEvent.press(screen.getByRole("radio", { name: "Days" }));
+    fireEvent.press(screen.getByRole("button", { name: "Save update settings" }));
+    await waitFor(() => expect(api.updateDigestSettings).toHaveBeenCalledTimes(1));
+    expect(api.updateDigestSettings).toHaveBeenCalledWith({ enabled: true, email_enabled: false, interval_value: 24, interval_unit: "days" });
+  });
+  test("notification centre: a new update opens with evidence and a calm explanation, and is marked as read", async () => {
+    const api = panel();
+    expect(await screen.findByText(/Your updates \(1 new\)/)).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Open update" }));
+    expect(await screen.findByText("Below the printed range")).toBeTruthy();
+    expect(screen.getByText(/A healthcare professional can help interpret the result/)).toBeTruthy();
+    expect(screen.getByText(/Source: blood.pdf, page 1/)).toBeTruthy();
+    expect(screen.getByText(/nothing is classified as serious/)).toBeTruthy();
+    expect(screen.queryByText(/urgent|emergency|critical|dangerous/i)).toBeNull();
+    await waitFor(() => expect(api.markDigestRead).toHaveBeenCalledWith("g1"));
+  });
+  test("empty state says so plainly", async () => {
+    panel({ digests: jest.fn(async () => ({ digests: [], unread: 0, next_cursor: null })) });
+    expect(await screen.findByText("No updates yet")).toBeTruthy();
+  });
+  test("a failed load says so plainly", async () => {
+    panel({ digests: jest.fn(async () => { throw new Error("offline"); }) });
+    expect(await screen.findByText(/Your updates could not be loaded/)).toBeTruthy();
   });
 });

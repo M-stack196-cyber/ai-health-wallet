@@ -10,7 +10,9 @@ import { createProcessingWorker } from "./processing/worker.js";
 import { createOriginalAccess } from "./processing/retrieval.js";
 import { createPythonOcrProcessor } from "./processing/python-processor.js";
 import { createOfflineSummaryRuntime } from "./summaries/offline-runtime.js";
-import { configuredSecurityEmail } from "./auth/security-email.js";
+import { configuredSecurityEmail, securityEmailConfig, securityEmailProvider } from "./auth/security-email.js";
+import { createDigestService } from "./digests/service.js";
+import { createErasureService } from "./deletion/erasure.js";
 
 const documents = getDocumentConfig();
 if (!documents.storage) throw new Error("S3 document storage configuration is required for production worker.");
@@ -26,6 +28,10 @@ const originals = createOriginalAccess(
 );
 const worker = createProcessingWorker(service, lifecycle, createPythonOcrProcessor(), originals);
 const mail = configuredSecurityEmail(pool);
+const mailConfig = securityEmailConfig(process.env);
+const digests = createDigestService(pool as never, mailConfig ? { provider: securityEmailProvider(mailConfig), from: mailConfig.from } : undefined);
+// Does nothing until the database owner switches the owner-decided demo erasure policy on (migration 0024).
+const erasure = createErasureService(pool as never, storage);
 
 const stop = new AbortController();
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => stop.abort());
@@ -48,15 +54,25 @@ async function summaries(): Promise<void> {
   }
 }
 
+async function erase(): Promise<void> {
+  const report = await erasure.runOnce(10);
+  if (report.accounts || report.documents || report.failed) {
+    event("erasure", { accounts: report.accounts, documents: report.documents, failed: report.failed });
+  }
+}
+
 while (!stop.signal.aborted) {
   try {
     if (mail) await mail.drain(10);
+    await digests.runDue(10);
+    await digests.drain(10);
     for (let i = 0; i < 5; i++) {
       const result = await worker.runOnce(stop.signal);
       if (result === "idle" || result === "unavailable" || result === "disabled") break;
       event("document-" + result);
     }
     await summaries();
+    await erase();
   } catch (err) {
     event("loop-error", { message: err instanceof Error ? err.message : "unknown" });
   }

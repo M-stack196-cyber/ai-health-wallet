@@ -22,6 +22,8 @@ import {aiServicesFromEnv,type HealthOptions,type ServiceProbe} from '../admin/h
 import {safeScope} from '../admin/audit-viewer.js';
 import {createServer,type Server,type IncomingMessage} from 'node:http';
 import {createGuardianNotificationRoutes} from '../guardian-notifications/routes.js';
+import {createDigestRoutes} from '../digests/routes.js';
+import {createDigestService} from '../digests/service.js';
 import {createSharingRoutes} from '../sharing/routes.js';
 import {createRagRoutes} from '../rag/routes.js';
 import {createSummaryRoutes} from '../summaries/routes.js';
@@ -59,7 +61,7 @@ before(async()=>{
  assert.equal((await stat(socket)).mode&0o777,0o700);assert.equal(await readFile(socket+'/phase1-owned','utf8'),'identity-security-v1\n');
  const bootstrap=new pg.Client({host:socket,port:55481,user:userInfo().username,database:'postgres'});await bootstrap.connect();
  try {await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_admin_phase9');}finally{await bootstrap.end();}
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,23);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,27);
  for(const f of files){
   if(f.startsWith('0010'))await owner.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(f.startsWith('0005'))await owner.query('GRANT USAGE ON SCHEMA public TO health_wallet_app; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -97,7 +99,9 @@ async function forge(key:Uint8Array,audience:string,sub:string,sid:string|undefi
  return new SignJWT(sid?{sid}:{}).setProtectedHeader({alg:'HS256',typ:'JWT'}).setSubject(sub).setIssuer(adjust.iss??adminConfig.jwtIssuer).setAudience(audience)
   .setIssuedAt(adjust.iat??now).setExpirationTime(adjust.exp??now+600).sign(key);
 }
-const allPermissions=['admin.audit.read','admin.deliveries.read','admin.guardians.read','admin.health.read','admin.patients.reactivate','admin.patients.read','admin.patients.suspend','admin.processing.read','admin.processing.retry','admin.profile.read','admin.rules.create','admin.rules.read','admin.settings.approve','admin.settings.change','admin.settings.read','admin.shares.read'];
+const allPermissions=['admin.audit.read','admin.deliveries.read','admin.guardians.read','admin.health.read','admin.legal_holds.manage','admin.legal_holds.read','admin.patients.reactivate','admin.patients.read','admin.patients.suspend','admin.processing.read','admin.processing.retry','admin.profile.read','admin.rules.create','admin.rules.read','admin.settings.approve','admin.settings.change','admin.settings.read','admin.shares.read'];
+const supportPermission='admin.support_access.use';   // C7: only the support role holds it. Owner-decided demo, not CFG-17 approval.
+const permissionsFor=(role:string)=>role==='support_admin'?[...allPermissions,supportPermission]:allPermissions;
 const sqlState=(code:string)=>(e:unknown)=>!!e&&typeof e==='object'&&'code' in e&&e.code===code;
 
 test('P9-01 admin configuration is disabled by default and cannot share patient secrets or audience',()=>{
@@ -112,7 +116,7 @@ test('P9-01 admin configuration is disabled by default and cannot share patient 
 
 test('P9-02 roles, permissions and privileges: the API role cannot create or alter admin identity',async()=>{
  assert.deepEqual((await owner.query('SELECT name FROM public.admin_roles ORDER BY name')).rows.map(r=>r.name),['config_admin','operations_admin','support_admin']);
- assert.deepEqual((await owner.query("SELECT DISTINCT permission FROM public.admin_role_permissions ORDER BY permission")).rows.map(r=>r.permission),allPermissions);
+ assert.deepEqual((await owner.query("SELECT DISTINCT permission FROM public.admin_role_permissions ORDER BY permission")).rows.map(r=>r.permission),permissionsFor('support_admin'));
  const a=await newAdmin();
  for(const sql of ["INSERT INTO public.admin_accounts(email,password_hash,full_name,role_name) VALUES('x@example.invalid','$argon2id$x','X','support_admin')",
   "UPDATE public.admin_accounts SET role_name='config_admin'","DELETE FROM public.admin_accounts","INSERT INTO public.admin_roles(name) VALUES('root')",
@@ -311,8 +315,8 @@ async function medicalSnapshot(patientId:string){
 
 test('P9-13 the three roles hold the new patient-account permissions and nothing reaches medical content',async()=>{
  for(const role of ['support_admin','operations_admin','config_admin'])
-  assert.deepEqual((await owner.query('SELECT permission FROM public.admin_role_permissions WHERE role_name=$1 ORDER BY permission',[role])).rows.map(r=>r.permission),allPermissions,role);
- assert.ok(allPermissions.every(permission=>/^admin\.(profile|patients|processing|guardians|shares|deliveries|settings|rules|health|audit)\.[a-z]+$/.test(permission)));
+  assert.deepEqual((await owner.query('SELECT permission FROM public.admin_role_permissions WHERE role_name=$1 ORDER BY permission',[role])).rows.map(r=>r.permission),permissionsFor(role),role);
+ assert.ok(permissionsFor('support_admin').every(permission=>/^admin\.(profile|patients|processing|guardians|shares|deliveries|settings|rules|health|audit|legal_holds|support_access)\.[a-z]+$/.test(permission)));
 });
 
 test('P9-14 account list searches, filters and pages by keyset and shows only identity and status fields',async()=>{
@@ -1254,6 +1258,7 @@ async function productionRouters(){
  const patientRoutes=createPatientRoutes(db,patientConfig,{mailer:{async send(){}},policy:{...getSecurityPolicy(),challengeRateMax:10000}});
  const factories:Record<string,()=>unknown>={
   'routes.auth':()=>patientRoutes.auth,'routes.profile':()=>patientRoutes.profile,createAdminRoutes:()=>createAdminRoutes(db,patientConfig,adminConfig,{health:{services:[]}}),
+  createDigestRoutes:()=>createDigestRoutes(db,patientConfig,createDigestService(db)),
   createGuardianNotificationRoutes:()=>createGuardianNotificationRoutes(db,patientConfig,docConfig as never,null),
   createSharingRoutes:()=>createSharingRoutes(db as unknown as RagDatabase,patientConfig,docConfig as never,null,{config:sharingTestConfig,mailer:shareMailer}),
   createRagRoutes:()=>createRagRoutes(db as unknown as RagDatabase,patientConfig),createSummaryRoutes:()=>createSummaryRoutes(db,patientConfig),createProcessingRoutes:()=>createProcessingRoutes(db,patientConfig),
@@ -1284,10 +1289,10 @@ async function bare(base:string,route:RouteRef,token?:string,withoutBody=false){
  const text=await response.text();return {status:response.status,text:text.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,'<id>')};
 }
 const ADMIN_ROUTES=[
- 'GET /api/v1/admin/audit','GET /api/v1/admin/health','GET /api/v1/admin/me','GET /api/v1/admin/patients','GET /api/v1/admin/patients/:id','GET /api/v1/admin/processing/jobs','GET /api/v1/admin/processing/jobs/:documentId','GET /api/v1/admin/processing/summary',
+ 'GET /api/v1/admin/audit','GET /api/v1/admin/health','GET /api/v1/admin/me','GET /api/v1/admin/patients','GET /api/v1/admin/patients/:id','GET /api/v1/admin/patients/:id/legal-holds','GET /api/v1/admin/processing/jobs','GET /api/v1/admin/processing/jobs/:documentId','GET /api/v1/admin/processing/summary',
  'GET /api/v1/admin/rules','GET /api/v1/admin/rules/:id','GET /api/v1/admin/settings','GET /api/v1/admin/settings/:key','GET /api/v1/admin/status/deliveries','GET /api/v1/admin/status/deliveries/summary','GET /api/v1/admin/status/guardians','GET /api/v1/admin/status/guardians/:id',
  'GET /api/v1/admin/status/guardians/summary','GET /api/v1/admin/status/shares','GET /api/v1/admin/status/shares/:id','GET /api/v1/admin/status/shares/summary',
- 'POST /api/v1/admin/auth/login','POST /api/v1/admin/patients/:id/reactivate','POST /api/v1/admin/patients/:id/suspend','POST /api/v1/admin/processing/jobs/:documentId/retry','POST /api/v1/admin/rules','POST /api/v1/admin/settings/:key/versions','POST /api/v1/admin/settings/:key/versions/:version/decision'];
+ 'POST /api/v1/admin/auth/login','POST /api/v1/admin/legal-holds/:holdId/release','POST /api/v1/admin/patients/:id/legal-holds','POST /api/v1/admin/patients/:id/reactivate','POST /api/v1/admin/patients/:id/support-access/snapshot','POST /api/v1/admin/patients/:id/suspend','POST /api/v1/admin/processing/jobs/:documentId/retry','POST /api/v1/admin/rules','POST /api/v1/admin/settings/:key/versions','POST /api/v1/admin/settings/:key/versions/:version/decision'];
 
 test('P9-46 an admin token, even with every permission, gets nothing from any patient, record, summary, timeline, RAG, doctor-share or doctor-session route',async()=>{
  const a=await newAdmin('config_admin'),token=await adminToken(a.email),mounted=await productionRouters(),routes:RouteRef[]=[];
@@ -1319,7 +1324,7 @@ test('P9-47 the admin routes are a fixed reviewed list: no medical path, no reco
  const medical=/(^|\/)(documents?|records?|files?|downloads?|views?|summaries|timeline|rag|extraction|extractions|ocr|text|content|chunks?|doctor|doctors|history-summary|originals?|uploads?|reports?)(\/|$)/;
  for(const key of keys)assert.ok(!medical.test(key.split(' ')[1].replace('/api/v1/admin','')),key+' names medical content');
  assert.deepEqual(keys.filter(k=>!k.startsWith('GET ')),[...ADMIN_ROUTES].filter(k=>k.startsWith('POST')).sort(),'no PUT, PATCH or DELETE exists, and every POST is one of the reviewed operational actions');
- const nonMedicalWriters=['/auth/login','/patients/:id/suspend','/patients/:id/reactivate','/processing/jobs/:documentId/retry','/rules','/settings/:key/versions','/settings/:key/versions/:version/decision'].map(p=>'POST /api/v1/admin'+p).sort();assert.deepEqual(keys.filter(k=>k.startsWith('POST')),nonMedicalWriters);
+ const nonMedicalWriters=['/auth/login','/patients/:id/suspend','/patients/:id/reactivate','/patients/:id/legal-holds','/patients/:id/support-access/snapshot','/legal-holds/:holdId/release','/processing/jobs/:documentId/retry','/rules','/settings/:key/versions','/settings/:key/versions/:version/decision'].map(p=>'POST /api/v1/admin'+p).sort();assert.deepEqual(keys.filter(k=>k.startsWith('POST')),nonMedicalWriters);
  // every admin route refuses the other actors' credentials (login is a public entry point and answers them exactly as it answers anyone)
  const patient=await livePatient(),doctor='ds1.'+randomUUID()+'.'+randomBytes(32).toString('hex'),mount=mountApp(adminConfig,{services:[]}).listen(0,'127.0.0.1');await once(mount,'listening');
  const address=mount.address();assert.ok(address&&typeof address==='object');const root='http://127.0.0.1:'+address.port;let checked=0;
@@ -1343,11 +1348,11 @@ test('P9-47 the admin routes are a fixed reviewed list: no medical path, no reco
 
 test('P9-48 medical content is denied to admins by default: no permission, table or setting offers a way in, and no exceptional access exists yet',async()=>{
  const permissions=(await owner.query('SELECT DISTINCT permission FROM public.admin_role_permissions ORDER BY 1')).rows.map(r=>r.permission as string);
- assert.deepEqual(permissions,allPermissions);
- for(const permission of permissions){assert.match(permission,/^admin\.(profile|patients|processing|guardians|shares|deliveries|settings|rules|health|audit)\.(read|suspend|reactivate|retry|change|approve|create)$/);assert.ok(!permission.split('.').some(segment=>['documents','document','medical','records','record','summary','summaries','files','file','content','rag','timeline','download','support','exceptional','impersonate','override','bypass','sudo'].includes(segment)),permission);}
- assert.deepEqual((await owner.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND (table_name ~* 'support|exceptional|impersonat|breakglass|break_glass|elevat|emergency') ORDER BY 1")).rows,[],'no exceptional-access table exists: that stays blocked on CFG-17');
+ assert.deepEqual(permissions,permissionsFor('support_admin'));
+ for(const permission of permissions){assert.match(permission,/^admin\.(profile|patients|processing|guardians|shares|deliveries|settings|rules|health|audit|legal_holds|support_access)\.(read|suspend|reactivate|retry|change|approve|create|manage|use)$/);assert.ok(!permission.split('.').some(segment=>['documents','document','medical','records','record','summary','summaries','files','file','content','rag','timeline','download','support','exceptional','impersonate','override','bypass','sudo'].includes(segment)),permission);}
+ assert.deepEqual((await owner.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND (table_name ~* 'support|exceptional|impersonat|breakglass|break_glass|elevat|emergency') ORDER BY 1")).rows.map(r=>r.table_name),['support_access_events','support_access_grants'],'the only exceptional-access tables are the C7 patient-approved, status-only support grants and their append-only trail (owner-decided demo values, not CFG-17 approval)');
  assert.deepEqual((await owner.query("SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name LIKE 'admin\\_%' AND (column_name ~* 'support|exceptional|impersonat|on_behalf|act_as|medical|document|summary|ocr|s3_' OR column_name ~* '^bucket$|bucket_name|bucket_key') ORDER BY 1")).rows,[]);
- assert.deepEqual((await owner.query("SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND proname ~* 'support|impersonat|exceptional|breakglass'")).rows,[]);
+ assert.deepEqual((await owner.query("SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND proname ~* 'support|impersonat|exceptional|breakglass' ORDER BY 1")).rows.map(r=>r.proname),['guard_support_access_event','guard_support_access_grant'],'only the two append-only guards exist, and no function reads medical content for support');
  assert.ok(!settingRegistry.some(spec=>/support|exceptional|medical|document_content|impersonat/.test(spec.key)),'no setting could enable medical access');
  assert.deepEqual((await owner.query("SELECT rolname FROM pg_roles WHERE rolname ~* 'admin'")).rows,[],'admins have no database login: they act only through the API role');
  // an admin with every permission, asked for any patient's records through the admin API, gets nothing and writes nothing
@@ -1410,7 +1415,7 @@ test('P9-49 suspending a patient cuts off their doctor shares at once, and react
 test('P9-50 the admin code never reaches a medical-content table, medical function, storage object or content-serving module',async()=>{
  const files=(await readdir(new URL('../admin/',import.meta.url))).filter(f=>f.endsWith('.ts')),sources=await Promise.all(files.map(async f=>({f,text:(await readFile(new URL('../admin/'+f,import.meta.url),'utf8')).replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[^:])\/\/.*$/gm,'$1')})));
  assert.ok(files.length>=15,'the admin files were found');
- const allowedRelations=new Set(['patients','patient_auth_sessions','patient_security_events','guardian_relationships','guardian_lifecycle_events','doctor_sharing_grants','doctor_share_sessions','doctor_share_events','patient_security_email_deliveries','guardian_medical_jobs','document_processing_jobs',
+ const allowedRelations=new Set(['patients','patient_legal_holds','place_legal_hold','release_legal_hold','patient_auth_sessions','patient_security_events','guardian_relationships','guardian_lifecycle_events','doctor_sharing_grants','doctor_share_sessions','doctor_share_events','patient_security_email_deliveries','guardian_medical_jobs','document_processing_jobs',
   'schema_migrations','admin_roles','admin_role_permissions','admin_accounts','admin_sessions','admin_auth_rate_limits','admin_audit_events','admin_setting_versions','admin_setting_decisions','admin_setting_effective','admin_serious_rule_versions','verify_admin_audit_chain','admin_processing_queue_health','admin_migration_history']);
  const tables=(await owner.query("SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_name NOT LIKE 'admin\\_%'")).rows.map(r=>r.table_name as string);
  const functions=(await owner.query("SELECT proname FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND proname NOT LIKE 'admin\\_%'")).rows.map(r=>r.proname as string);
@@ -1425,7 +1430,7 @@ test('P9-50 the admin code never reaches a medical-content table, medical functi
   assert.ok(!/extracted_text|summary_text|structured_output|original_filename|hospital_name|source_metadata|date_of_birth|phone_number|sex_gender|pending_guardian_email/.test(text),f+' names a medical or personal profile field');
  }
  const imports=sources.flatMap(({f,text})=>[...text.matchAll(/(?:\bfrom\s+|\bimport\s*\(?\s*|\brequire\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)].map(m=>({f,path:m[1]}))).filter(i=>i.path.startsWith('../'));
- const permittedImports=new Set(['../config/env.js','../config/auth.js','../http/errors.js','../patients/repository.js','../patients/validation.js','../auth/middleware.js','../auth/passwords.js','../auth/security-repository.js','../processing/api-repository.js','../database/migrations.js','../database/migration-pool.js']);
+ const permittedImports=new Set(['../config/env.js','../config/auth.js','../http/errors.js','../patients/repository.js','../patients/validation.js','../auth/middleware.js','../auth/passwords.js','../auth/security-repository.js','../processing/api-repository.js','../support-access/repository.js','../database/migrations.js','../database/migration-pool.js']);
  for(const i of imports)assert.ok(permittedImports.has(i.path),i.f+' imports '+i.path+', a module outside the reviewed set (documents, summaries, timeline, RAG, sharing, guardians and storage are off limits)');
  assert.deepEqual(imports.filter(i=>i.path.startsWith('../processing/')).map(i=>i.f),['processing-jobs.ts'],'the single sanctioned route into the existing owner-fenced retry');
  for(const forbidden of ['../documents/','../summaries/','../timeline/','../rag/','../sharing/','../guardians/','../guardian-notifications/'])assert.ok(!imports.some(i=>i.path.startsWith(forbidden)),'no admin file imports '+forbidden);

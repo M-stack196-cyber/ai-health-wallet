@@ -1,0 +1,45 @@
+
+> backend@1.0.0 c5r:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5r
+
+✖ R-EVAL deterministic retrieval evaluation on the development set and a held-out set (1036482.614878ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1037796.665695
+
+✖ failing tests:
+
+test at src/rag/retrieval-eval.test.ts:1:18211
+✖ R-EVAL deterministic retrieval evaluation on the development set and a held-out set (1036482.614878ms)
+  error: canceling statement due to statement timeout
+      at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg/lib/client.js:694:17
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async tx (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/repository.ts:11:318)
+      at async Object.unindexedDocumentIds (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/repository.ts:17:11)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/retrieval-eval.test.ts:203:143)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    length: 210,
+    severity: 'ERROR',
+    code: '57014',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'SQL function "document_accessible" during startup\nSQL function "summary_source_current" statement 1',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'postgres.c',
+    line: '3418',
+    routine: 'ProcessInterrupts'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-y3pueR","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

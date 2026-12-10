@@ -43,6 +43,9 @@ function isFormData(body: unknown): body is FormData {
       typeof (body as { append?: unknown }).append === "function")
   );
 }
+function logRequestFailure(status: number) {
+  console.error("[API request failed]", { status });
+}
 export interface SecureStorage {
   read(): Promise<string | null>;
   write(value: string): Promise<void>;
@@ -130,7 +133,6 @@ export class ApiClient {
               return;
             }
             if (xhr.status < 200 || xhr.status >= 300) {
-              console.error("[XHR 4XX BODY]", xhr.status, xhr.responseText);
               let code = "REQUEST_FAILED";
               try {
                 const data = JSON.parse(xhr.responseText);
@@ -150,12 +152,10 @@ export class ApiClient {
           };
           xhr.onerror = () => {
             controller.signal.removeEventListener("abort", onAbort);
-            console.error("[RAW XHR UPLOAD ERROR]", xhr.status, xhr.responseText);
             reject(new ApiError(0, "NETWORK_ERROR"));
           };
           xhr.ontimeout = () => {
             controller.signal.removeEventListener("abort", onAbort);
-            console.error("[RAW XHR UPLOAD TIMEOUT]");
             reject(new ApiError(0, "NETWORK_ERROR"));
           };
           xhr.send(body as FormData);
@@ -197,7 +197,7 @@ export class ApiClient {
       if (epoch !== this.epoch) throw new ApiError(401, "SESSION_CHANGED");
       return result as T;
     } catch (error) {
-      console.error("[RAW API ERROR]", path, error);
+      logRequestFailure(error instanceof ApiError ? error.status : 0);
       if (error instanceof ApiError) throw error;
       throw new ApiError(0, "NETWORK_ERROR");
     } finally {

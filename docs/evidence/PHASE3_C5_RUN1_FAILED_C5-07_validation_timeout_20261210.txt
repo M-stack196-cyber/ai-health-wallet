@@ -1,0 +1,42 @@
+
+> backend@1.0.0 c5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5
+
+✔ C5-01 migration 0027 registers the local Ollama model as a candidate only, and the synthetic default is untouched (23281.07779ms)
+✔ C5-02 the client takes the embedding model by name, refuses unknown names and odd waits, and defaults to synthetic (1.663594ms)
+✔ C5-03 with the 768-dimension model, indexing stores 768-number vectors under its key and a question is answered with a citation (1023.194379ms)
+✔ C5-04 another patient never sees these vectors, and a document is only searched under the model it was indexed with (4265.351903ms)
+✔ C5-05 switching the model re-embeds a document under the new model and leaves one model per document (948.633597ms)
+✔ C5-06 a service reply with the wrong model name, wrong vector size or an out-of-range value is refused as unavailable, with no detail (1139.421134ms)
+document-validation-failed cause=timeout
+✖ C5-07 real Ollama: 768-number embeddings are stored in PostgreSQL and retrieved through the real RAG pipeline, per patient (18555.387404ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50312.52535
+
+✖ failing tests:
+
+test at src/rag/embedding-model.test.ts:1:18748
+✖ C5-07 real Ollama: 768-number embeddings are stored in PostgreSQL and retrieved through the real RAG pipeline, per patient (18555.387404ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  422 !== 201
+  
+      at processed (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/embedding-model.test.ts:114:92)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/embedding-model.test.ts:212:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 422,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-HAGVDN","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

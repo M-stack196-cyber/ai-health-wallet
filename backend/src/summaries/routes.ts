@@ -29,7 +29,7 @@ export function publicSummaryJob(j:SummaryJob){return {id:j.id,document_id:j.doc
 export function publicAcceptedSummary(row:Record<string,any>){return {id:row.id,document_id:row.document_id,schema_version:1 as const,text:row.summary_text,generated_at:row.generated_at,is_current:row.is_current===true,
  language:'en',mode:'synthetic-offline',reported_information:row.structured_output?.reported_findings,explanations:row.structured_output?.educational_explanations,uncertainty:row.structured_output?.uncertainty,
  source:{snapshot_id:row.source_snapshot_id,source_fingerprint:row.source_fingerprint,extraction_id:row.extraction_id,processing_attempt:row.processing_attempt,extractor_version:row.extractor_version},provider:row.provenance?.provider,model:row.model_name,model_revision:row.model_version,prompt_sha256:row.provenance?.prompt_sha256,policy_version:'summary-contract-v1',catalogue_version:catalogueVersion,
- safety_flags:{non_diagnostic:true,no_treatment_decision:true,limited_catalogue:true},limitations:['Only supported lab measurements are summarized. Unrecognized text is omitted. No clinical completeness is asserted.']};}
+ safety_flags:{non_diagnostic:true,no_treatment_decision:true,limited_catalogue:true},limitations:['Lab measurements, and lines under recognised headings (diagnosis, findings, impression, medications, advice, follow-up), are quoted exactly. Other text is omitted and long reports may be cut. No clinical completeness is asserted.']};}
 
 
 export function createSummaryRoutes(documentsDatabase:PatientDatabase,auth:AuthenticationConfig,options:SummaryApiOptions={}){

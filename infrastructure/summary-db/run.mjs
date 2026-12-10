@@ -48,7 +48,7 @@ try{
  manifest.existingContainerIds=before;await save();
  if(manifest.dependencyCacheVerified)docker(['tag',manifest.dependencyImageId,manifest.image]);
  else docker(['build','--network','none','--label','health-wallet.stage-b='+run,'-t',manifest.image,build],600000);
- const pgImage=JSON.parse(docker(['image','inspect','postgres:16']))[0];manifest.postgresImageId=pgImage.Id;await save();
+ const pgImage=JSON.parse(docker(['image','inspect','pgvector/pgvector:pg16']))[0];manifest.postgresImageId=pgImage.Id;await save();
  const volumeName='health-wallet-'+run+'-data';docker(['volume','create','--label','health-wallet.stage-b='+run,volumeName]);manifest.volumes.push(volumeName);await save();
  const pg=docker(['create','--pull=never','--name','health-wallet-'+run+'-postgres','--label','health-wallet.stage-b='+run,'--network','none','--cpus','1','--memory','512m','--pids-limit','128',
   '--cap-drop','ALL','--cap-add','CHOWN','--cap-add','SETUID','--cap-add','SETGID','--cap-add','DAC_OVERRIDE','--cap-add','FOWNER','--security-opt','no-new-privileges',

@@ -35,7 +35,7 @@ before(async()=>{
  assert.equal((await stat(socket)).mode&0o777,0o700);assert.equal(await readFile(socket+'/phase1-owned','utf8'),'identity-security-v1\n');
  const bootstrap=new pg.Client({host:socket,port:55481,user:userInfo().username,database:'postgres'});await bootstrap.connect();
  try {await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_r2_deletion');}finally{await bootstrap.end();}
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,23);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,27);
  for(const f of files){
   if(f.startsWith('0010'))await owner.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(f.startsWith('0005'))await owner.query('GRANT USAGE ON SCHEMA public TO health_wallet_app; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -88,9 +88,9 @@ const request=(token:string|undefined,body:unknown=({current_password:patientPas
 const row=async(id:string)=>(await owner.query('SELECT * FROM public.patients WHERE id=$1',[id])).rows[0];
 const requests=async(id:string)=>(await owner.query('SELECT * FROM public.patient_deletion_requests WHERE patient_id=$1',[id])).rows;
 const sqlState=(code:string)=>(e:unknown)=>!!e&&typeof e==='object'&&'code' in e&&e.code===code;
-async function adminToken(){
+async function adminToken(role:'config_admin'|'support_admin'='config_admin'){
  const email='r2-admin-'+randomUUID()+'@example.invalid';
- await createAdminAccount(owner,p=>passwords.hash(p),{email,fullName:'Synthetic Admin',role:'config_admin',password:adminPassword});
+ await createAdminAccount(owner,p=>passwords.hash(p),{email,fullName:'Synthetic Admin',role,password:adminPassword});
  const r=await call('/api/v1/admin/auth/login',{body:{email,password:adminPassword}});assert.equal(r.status,200);return r.data.access_token as string;
 }
 
@@ -293,4 +293,282 @@ test('R2-16 migration 0022 is additive, keeps the policy table read-only for the
  assert.deepEqual(priv,['SELECT']);
  const exec=(await owner.query(`SELECT has_function_privilege('health_wallet_app','public.assert_physical_deletion_allowed()','EXECUTE') a,has_function_privilege('public','public.assert_physical_deletion_allowed()','EXECUTE') b`)).rows[0];
  assert.deepEqual(exec,{a:true,b:false});
+});
+
+// ---- C6: real erasure under the OWNER-DECIDED DEMO policy (not legal/privacy approval; CFG-12/18 stay open) ----
+import {createErasureService} from './erasure.js';
+import {createSupportAccess} from '../support-access/repository.js';
+const removedKeys:string[]=[];let failStorage=0;
+const fakeStorage={async remove(key:string){if(failStorage>0){failStorage--;throw Error('synthetic storage failure');}removedKeys.push(key);}};
+const erasure=createErasureService(db,fakeStorage);
+const setPolicy=(mode:'off'|'owner_decided_demo',days=30)=>owner.query('UPDATE public.deletion_demo_policy SET mode=$1,grace_days=$2',[mode,days]);
+const adminPost=(path:string,token:string|undefined,body?:unknown)=>call('/api/v1/admin'+path,{method:'POST',body,token});
+/** Earlier tests in this file left deletion requests behind; erase them first so counts in the C6 tests are exact. */
+async function drain(){await setPolicy('owner_decided_demo',0);try{for(let i=0;i<20;i++){const r=await erasure.runOnce(100);if(r.accounts+r.documents+r.failed===0)break;}}finally{await setPolicy('off',30);}}
+/** Every public table that still holds the text anywhere in any row. */
+async function traces(text:string){
+ const tables=(await owner.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY 1")).rows.map(r=>r.tablename as string);
+ const found:Record<string,number>={};
+ for(const t of tables){const n=(await owner.query(`SELECT count(*)::int n FROM public.${t} x WHERE x::text LIKE $1`,[`%${text}%`])).rows[0].n;if(n>0)found[t]=n;}
+ return found;
+}
+const seed=async(fn:(c:pg.PoolClient)=>Promise<void>)=>{const c=await owner.connect();try{await c.query('SET session_replication_role = replica');await fn(c);}finally{await c.query('SET session_replication_role = DEFAULT');c.release();}};
+/** A patient with personal fields, one document with extracted text and a question, a share, and a guardian contact, all tagged with one marker. */
+async function richPatient(){
+ const p=await livePatient(),marker='ERASEMARK'+randomBytes(6).toString('hex'),doc=randomUUID(),key='medical-documents/'+randomUUID()+'.pdf';
+ await owner.query("UPDATE public.patients SET date_of_birth='1990-01-02',phone_number='+15550100',sex_gender='female' WHERE id=$1",[p.id]);
+ await owner.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,hospital_name,processing_status,content_type,size_bytes,sha256)
+  VALUES($1,$2,'synthetic-private-bucket',$3,$4,'pdf','lab_report',$5,'failed','application/pdf',24,'02be06dafdca1e35e82ce33d549485f29627c07274b644fafb0e54befbe732de')`,[doc,p.id,key,marker+'.pdf','Hospital '+marker]);
+ await seed(async c=>{
+  await c.query("INSERT INTO public.extracted_medical_text(document_id,patient_id,extracted_text,processing_status) VALUES($1,$2,$3,'completed')",[doc,p.id,'Impression: '+marker]);
+  await c.query("INSERT INTO public.medical_document_chunks(document_id,patient_id,chunk_order,chunk_text) VALUES($1,$2,0,$3)",[doc,p.id,'Impression: '+marker]);
+  await c.query("INSERT INTO public.rag_interactions(patient_id,question,answer) VALUES($1,$2,$3)",[p.id,'What about '+marker+'?','The records report '+marker]);
+  await c.query("INSERT INTO public.guardian_contacts(patient_id,email,full_name) VALUES($1,$2,$3)",[p.id,marker.toLowerCase()+'@example.invalid','Guardian '+marker]);
+ });
+ const sharing=await share(p.id,doc);
+ return {...p,marker,doc,key,sharing};
+}
+
+test('C6-01 erasure is off by default and cannot be switched on by the application role; the old CFG-12/18 gate still blocks',async()=>{
+ assert.deepEqual((await owner.query('SELECT mode,grace_days,approved,label FROM public.deletion_demo_policy')).rows,[{mode:'off',grace_days:30,approved:false,label:'owner_decided_not_approved'}]);
+ assert.deepEqual(await erasure.runOnce(),{enabled:false,accounts:0,documents:0,skipped:0,failed:0});
+ await assert.rejects(db.query('SELECT public.erase_claimed_account($1)',[randomUUID()]),sqlState('55000'));
+ await assert.rejects(db.query('SELECT * FROM public.claim_document_erasure($1,$2)',[randomUUID(),randomUUID()]),sqlState('55000'));
+ await assert.rejects(db.query('UPDATE public.deletion_demo_policy SET mode=\'owner_decided_demo\''),sqlState('42501'));
+ await assert.rejects(owner.query('UPDATE public.deletion_demo_policy SET approved=TRUE'),sqlState('23514'));
+ await assert.rejects(db.query('SELECT public.erase_document_rows($1,$2)',[randomUUID(),randomUUID()]),sqlState('42501'));
+ await assert.rejects(db.query('SELECT public.erase_patient_rows($1)',[randomUUID()]),sqlState('42501'));
+ await assert.rejects(assertPhysicalDeletionAllowed(db),PhysicalDeletionBlockedError);
+ assert.equal((await owner.query('SELECT approved FROM public.deletion_policy')).rows[0].approved,false);
+});
+
+test('C6-02 an account is erased after the wait: files removed, every personal row gone, profile kept only as an empty marker, other patients untouched',async()=>{
+ await drain();const p=await richPatient(),other=await richPatient();removedKeys.length=0;
+ assert.equal((await request(p.access)).status,202);
+ assert.ok(Object.keys(await traces(p.marker)).length>=4,'the marker must be spread over several tables first');
+ await setPolicy('owner_decided_demo',30);
+ try{
+  assert.deepEqual(await erasure.runOnce(),{enabled:true,accounts:0,documents:0,skipped:0,failed:0},'nothing is due inside the 30-day wait');
+  assert.ok(Object.keys(await traces(p.marker)).length>=4);assert.deepEqual(removedKeys,[]);
+  await setPolicy('owner_decided_demo',0);
+  const report=await erasure.runOnce();assert.deepEqual(report,{enabled:true,accounts:1,documents:0,skipped:0,failed:0});
+  assert.deepEqual(removedKeys,[p.key],'only this patient\'s file was removed');
+  assert.deepEqual(await traces(p.marker),{},'no row in any table still holds the marker');
+  assert.deepEqual(await traces(p.email),{},'the email address is gone everywhere');
+  const gone=await row(p.id);assert.equal(gone.account_status,'deleted');assert.equal(gone.full_name,'[erased]');assert.equal(gone.date_of_birth,null);assert.equal(gone.phone_number,null);assert.equal(gone.sex_gender,null);
+  assert.match(gone.email,/^erased-[0-9a-f-]{36}@erased\.invalid$/);assert.equal(gone.email_verified_at,null);
+  const r=(await requests(p.id))[0];assert.equal(r.state,'erased');assert.notEqual(r.erased_at,null);
+  assert.equal((await owner.query("SELECT count(*)::int n FROM public.patient_deletion_audit WHERE patient_id=$1 AND event='content_erased'",[p.id])).rows[0].n,1);
+  const log=(await owner.query("SELECT kind,row_counts FROM public.erasure_log WHERE patient_id=$1",[p.id])).rows;
+  assert.equal(log.filter(l=>l.kind==='account').length,1);assert.equal(log.filter(l=>l.kind==='document').length,1);assert.equal(JSON.stringify(log).includes(p.marker),false);
+  assert.equal((await call('/api/v1/auth/login',{body:{email:p.email,password:patientPassword}})).status,401);
+  assert.equal((await call('/api/v1/patients/me',{token:p.access})).status,401);
+  assert.deepEqual((await erasure.runOnce()),{enabled:true,accounts:0,documents:0,skipped:0,failed:0},'a second run finds nothing');
+  assert.ok(Object.keys(await traces(other.marker)).length>=4,'another patient is untouched');
+  assert.equal((await row(other.id)).account_status,'active');
+ }finally{await setPolicy('off',30);}
+});
+
+test('C6-03 a deleted document is erased after the wait; active and not-yet-due documents are never touched',async()=>{
+ await drain();
+ const p=await richPatient(),keep=await document(p.id);removedKeys.length=0;
+ await owner.query("UPDATE public.medical_documents SET access_state='deleted',deleted_at=clock_timestamp() WHERE id=$1",[p.doc]);
+ await setPolicy('owner_decided_demo',30);
+ try{
+  assert.equal((await erasure.runOnce()).documents,0,'inside the wait');assert.ok(Object.keys(await traces(p.marker)).length>=3);
+  await setPolicy('owner_decided_demo',0);
+  assert.deepEqual(await erasure.runOnce(),{enabled:true,accounts:0,documents:1,skipped:0,failed:0});
+  assert.deepEqual(removedKeys,[p.key]);
+  const left=await traces(p.marker);assert.deepEqual(Object.keys(left).sort(),['guardian_contacts','rag_interactions'],'only rows that belong to the account, not the document, may remain');
+  assert.equal((await owner.query('SELECT count(*)::int n FROM public.medical_documents WHERE id=$1',[keep])).rows[0].n,1,'an active document stays');
+  assert.equal((await owner.query("SELECT count(*)::int n FROM public.erasure_log WHERE document_id=$1 AND kind='document'",[p.doc])).rows[0].n,1);
+  assert.equal(await doctorSees(p.sharing.hash,p.doc),false);
+ }finally{await setPolicy('off',30);}
+});
+
+test('C6-04 a legal hold blocks erasure of the account and of a document until it is released, and is placed and released by an audited admin',async()=>{
+ await drain();
+ const p=await richPatient(),token=await adminToken();removedKeys.length=0;
+ const placed=await adminPost('/patients/'+p.id+'/legal-holds',token,{reason_code:'legal_proceeding',reference:'CASE-2026-0042 synthetic'});assert.equal(placed.status,201);
+ const holdId=placed.data.legal_hold_id as string;assert.match(holdId,/^[0-9a-f-]{36}$/);
+ assert.equal((await request(p.access)).status,202);assert.equal((await requests(p.id))[0].state,'blocked_legal_hold');
+ await setPolicy('owner_decided_demo',0);
+ try{
+  assert.deepEqual(await erasure.runOnce(),{enabled:true,accounts:0,documents:0,skipped:0,failed:0},'a held account is not even listed');
+  assert.deepEqual(removedKeys,[]);assert.ok(Object.keys(await traces(p.marker)).length>=4);
+  assert.equal((await db.query('SELECT * FROM public.claim_account_erasure($1)',[p.id])).rowCount,0);
+  assert.equal((await db.query('SELECT public.erase_claimed_account($1) AS ok',[p.id])).rows[0].ok,false);
+  const list=await call('/api/v1/admin/patients/'+p.id+'/legal-holds',{token});assert.equal(list.status,200);assert.equal(list.data.legal_holds.length,1);assert.equal(list.data.legal_holds[0].released_at,null);
+  assert.equal((await adminPost('/legal-holds/'+holdId+'/release',token)).status,200);
+  assert.equal((await adminPost('/legal-holds/'+holdId+'/release',token)).status,404,'a hold can be released only once');
+  assert.deepEqual(await erasure.runOnce(),{enabled:true,accounts:1,documents:0,skipped:0,failed:0},'erased after the release');
+  assert.deepEqual(await traces(p.marker),{});assert.deepEqual(removedKeys,[p.key]);
+  const audit=(await owner.query("SELECT action,outcome FROM public.admin_audit_events WHERE action LIKE 'admin.legal_holds.%' AND (target_id=$1 OR target_id=$2) ORDER BY id",[p.id,holdId])).rows;
+  assert.deepEqual(audit.map(a=>a.action+':'+a.outcome).sort(),['admin.legal_holds.place:success','admin.legal_holds.read:success','admin.legal_holds.release:failure','admin.legal_holds.release:success']);
+  assert.equal((await adminPost('/patients/'+p.id+'/legal-holds',token,{reason_code:'legal_proceeding',reference:'after erasure synthetic'})).status,404,'no hold on an erased account');
+ }finally{await setPolicy('off',30);}
+});
+
+test('C6-05 a hold placed after the request but before the erase still blocks it, and a document hold blocks a document erase',async()=>{
+ await drain();
+ const p=await richPatient(),token=await adminToken();removedKeys.length=0;
+ assert.equal((await request(p.access)).status,202);assert.equal((await requests(p.id))[0].state,'policy_pending');
+ await setPolicy('owner_decided_demo',0);
+ try{
+  assert.equal((await adminPost('/patients/'+p.id+'/legal-holds',token,{reason_code:'regulatory_request',reference:'REG-77 synthetic'})).status,201);
+  assert.equal((await erasure.runOnce()).accounts,0);assert.ok(Object.keys(await traces(p.marker)).length>=4);assert.deepEqual(removedKeys,[]);
+  const q=await richPatient();await owner.query("UPDATE public.medical_documents SET access_state='deleted',deleted_at=clock_timestamp() WHERE id=$1",[q.doc]);
+  const h=await adminPost('/patients/'+q.id+'/legal-holds',token,{reason_code:'dispute_review',reference:'DISP-9 synthetic'});assert.equal(h.status,201);
+  assert.equal((await erasure.runOnce()).documents,0);assert.ok(Object.keys(await traces(q.marker)).length>=3);
+  assert.equal((await adminPost('/legal-holds/'+h.data.legal_hold_id+'/release',token)).status,200);
+  assert.equal((await erasure.runOnce()).documents,1);assert.deepEqual(removedKeys,[q.key]);
+ }finally{await setPolicy('off',30);}
+});
+
+test('C6-06 a failed file removal rolls everything back; the next run finishes the job',async()=>{
+ await drain();
+ const p=await richPatient();removedKeys.length=0;
+ assert.equal((await request(p.access)).status,202);await setPolicy('owner_decided_demo',0);
+ try{
+  failStorage=1;const first=await erasure.runOnce();assert.equal(first.failed,1);assert.equal(first.accounts,0);
+  assert.ok(Object.keys(await traces(p.marker)).length>=4,'nothing was erased');assert.equal((await row(p.id)).account_status,'deletion_pending');
+  const second=await erasure.runOnce();assert.equal(second.accounts,1);assert.deepEqual(await traces(p.marker),{});assert.deepEqual(removedKeys,[p.key]);
+ }finally{failStorage=0;await setPolicy('off',30);}
+});
+
+test('C6-07 erase functions only act on the named owner, and the legal-hold routes reject wrong callers, bad input and unknown ids with an audit row',async()=>{
+ await drain();
+ const a=await richPatient(),b=await richPatient(),token=await adminToken();
+ await owner.query("UPDATE public.medical_documents SET access_state='deleted',deleted_at=clock_timestamp() WHERE id=$1",[a.doc]);
+ await setPolicy('owner_decided_demo',0);
+ try{
+  assert.equal((await db.query('SELECT * FROM public.claim_document_erasure($1,$2)',[a.doc,b.id])).rowCount,0,'another patient id does not match the document');
+  assert.equal((await db.query('SELECT public.erase_claimed_document($1,$2) AS ok',[a.doc,b.id])).rows[0].ok,false);
+  assert.ok(Object.keys(await traces(a.marker)).length>=3);
+ }finally{await setPolicy('off',30);}
+ const path='/patients/'+a.id+'/legal-holds',good={reason_code:'legal_proceeding',reference:'CASE-1 synthetic'};
+ assert.equal((await adminPost(path,undefined,good)).status,401);
+ assert.equal((await call('/api/v1/admin'+path,{method:'POST',body:good,token:a.access})).status,401,'a patient token is not an admin token');
+ assert.equal((await call('/api/v1/admin'+path,{token:a.access})).status,401);
+ const before=(await owner.query("SELECT count(*)::int n FROM public.admin_audit_events WHERE action='admin.legal_holds.place'")).rows[0].n;
+ for(const bad of [{},{reason_code:'legal_proceeding'},{...good,extra:1},{...good,reason_code:'whatever'},{...good,reference:'x'},{...good,reference:'<script>alert(1)</script>'},{...good,reference:'A'.repeat(201)}])
+  assert.equal((await adminPost(path,token,bad)).status,400,JSON.stringify(bad));
+ const after=(await owner.query("SELECT count(*)::int n,count(*) FILTER (WHERE outcome='failure')::int f FROM public.admin_audit_events WHERE action='admin.legal_holds.place'")).rows[0];
+ assert.equal(after.n-before,7,'every rejected body is audited');assert.equal(after.f>=7,true);
+ assert.equal((await owner.query('SELECT count(*)::int n FROM public.patient_legal_holds WHERE patient_id=$1',[a.id])).rows[0].n,0,'no hold was stored');
+ assert.equal((await adminPost('/patients/'+randomUUID()+'/legal-holds',token,good)).status,404);
+ assert.equal((await adminPost('/legal-holds/'+randomUUID()+'/release',token)).status,404);
+ assert.equal((await adminPost('/legal-holds/not-a-uuid/release',token)).status,400);
+ assert.equal((await call('/api/v1/admin/legal-holds/'+randomUUID()+'/release?x=1',{method:'POST',body:{},token})).status,400);
+ assert.equal((await adminPost('/legal-holds/'+randomUUID()+'/release',token,{extra:1})).status,400);
+ const placed=await adminPost(path,token,good);assert.equal(placed.status,201);
+ const text=JSON.stringify((await call('/api/v1'+'/admin'+path,{token})).data);
+ for(const forbidden of ['s3_object_key','extracted_text','password','email','hospital'])assert.equal(text.includes(forbidden),false,forbidden);
+});
+
+// ---- C7: patient-approved, 1-hour, status-only support access (owner-decided demo values, not approval) ----
+const supportPath=(id:string)=>'/patients/'+id+'/support-access/snapshot';
+const goodSupport={reason_code:'processing_failure',reference:'TICKET-7 synthetic'};
+const allow=(token:string)=>call('/api/v1/patients/me/support-access',{body:{confirmation:'ALLOW_SUPPORT_ACCESS'},token});
+const auditCount=async(action:string,outcome?:string)=>(await owner.query('SELECT count(*)::int n FROM public.admin_audit_events WHERE action=$1 AND ($2::text IS NULL OR outcome=$2)',[action,outcome??null])).rows[0].n as number;
+
+test('C7-01 support access is refused without the patient\'s approval, for the wrong role, and every refusal is audited',async()=>{
+ const p=await richPatient(),support=await adminToken('support_admin'),other=await adminToken('config_admin');
+ const denied0=await auditCount('admin.support_access.view','denied'),perm0=await auditCount('admin.support_access.use','denied');
+ const none=await adminPost(supportPath(p.id),support,goodSupport);assert.equal(none.status,403);assert.equal(none.data.error.code,'SUPPORT_ACCESS_NOT_ALLOWED');
+ assert.equal(await auditCount('admin.support_access.view','denied'),denied0+1,'the refusal for a missing grant is audited');
+ const wrongRole=await adminPost(supportPath(p.id),other,goodSupport);assert.equal(wrongRole.status,403);
+ assert.equal(await auditCount('admin.support_access.use','denied'),perm0+1,'the refusal for a missing permission is audited');
+ assert.equal((await adminPost(supportPath(p.id),undefined,goodSupport)).status,401);
+ assert.equal((await adminPost(supportPath(p.id),p.access,goodSupport)).status,401,'a patient token is not an admin token');
+ const same=await adminPost(supportPath(randomUUID()),support,goodSupport);assert.equal(same.status,403,'an unknown patient gets the same answer as a patient who has not allowed it');
+ assert.deepEqual(same.data.error,none.data.error);
+ assert.equal((await owner.query("SELECT count(*)::int n FROM public.admin_role_permissions WHERE permission='admin.support_access.use' AND role_name<>'support_admin'")).rows[0].n,0,'only the support role holds the permission');
+});
+
+test('C7-02 once the patient allows it, support sees status counts only, the patient sees every look, and the audit row names the reason',async()=>{
+ const p=await richPatient(),support=await adminToken('support_admin');
+ assert.equal((await call('/api/v1/patients/me/support-access',{body:{confirmation:'yes'},token:p.access})).status,400,'the exact confirmation is required');
+ assert.equal((await call('/api/v1/patients/me/support-access',{body:{},token:p.access})).status,400);
+ const allowed=await allow(p.access);assert.equal(allowed.status,201);assert.ok(allowed.data.support_access.active);
+ const expires=new Date(allowed.data.support_access.active.expires_at).getTime(),created=new Date(allowed.data.support_access.active.created_at).getTime();
+ assert.ok(expires-created<=3600_000,'at most one hour');
+ const again=await allow(p.access);assert.equal(again.status,200,'allowing twice does not make a second grant');
+ assert.equal((await owner.query('SELECT count(*)::int n FROM public.support_access_grants WHERE patient_id=$1',[p.id])).rows[0].n,1);
+ const ok0=await auditCount('admin.support_access.view','success');
+ const look=await adminPost(supportPath(p.id),support,goodSupport);assert.equal(look.status,200);
+ const snap=look.data.support_snapshot;assert.equal(snap.account.status,'active');assert.ok('documents' in snap&&'sharing' in snap&&'guardians' in snap);
+ assert.equal(Object.values(snap.sharing.by_status as Record<string,number>).reduce((a,b)=>a+b,0),1,'the one synthetic share is counted');
+ for(const forbidden of [p.marker,'.pdf','Hospital','lab_report','extracted','chunk_text','s3_object_key',p.email,'full_name','Synthetic R2'])assert.equal(look.text.includes(forbidden),false,'support snapshot must not contain '+forbidden);
+ assert.equal(await auditCount('admin.support_access.view','success'),ok0+1);
+ const row=(await owner.query("SELECT scope FROM public.admin_audit_events WHERE action='admin.support_access.view' AND outcome='success' AND target_id=$1 ORDER BY seq DESC LIMIT 1",[p.id])).rows[0];
+ assert.equal(row.scope.reason_code,'processing_failure');assert.equal(row.scope.reference,'TICKET-7 synthetic');assert.equal(row.scope.view,'status_snapshot');
+ const seen=(await call('/api/v1/patients/me/support-access',{token:p.access})).data.support_access;
+ assert.deepEqual(seen.events.map((e:any)=>e.event).sort(),['granted','viewed']);assert.equal(seen.events.find((e:any)=>e.event==='viewed').reason_code,'processing_failure');
+ assert.equal(JSON.stringify(seen).includes('admin'),false,'the patient view names no staff member');
+ const other=await livePatient();assert.equal((await adminPost(supportPath(other.id),support,goodSupport)).status,403,'one patient\'s approval does not open another patient');
+ assert.equal((await call('/api/v1/patients/me/support-access',{token:other.access})).data.support_access.events.length,0);
+});
+
+test('C7-03 the patient can end it at once; an expired grant stops working; the window cannot be longer than one hour',async()=>{
+ const p=await livePatient(),support=await adminToken('support_admin');
+ assert.equal((await allow(p.access)).status,201);assert.equal((await adminPost(supportPath(p.id),support,goodSupport)).status,200);
+ const ended=await call('/api/v1/patients/me/support-access/revoke',{method:'POST',body:undefined,token:p.access});assert.equal(ended.status,200);assert.equal(ended.data.revoked,true);assert.equal(ended.data.support_access.active,null);
+ assert.equal((await adminPost(supportPath(p.id),support,goodSupport)).status,403,'access ended at once');
+ assert.equal((await call('/api/v1/patients/me/support-access/revoke',{method:'POST',token:p.access})).data.revoked,false,'ending twice is harmless');
+ assert.deepEqual((await call('/api/v1/patients/me/support-access',{token:p.access})).data.support_access.events.map((e:any)=>e.event).sort(),['granted','revoked','viewed']);
+ const q=await livePatient();
+ await owner.query("INSERT INTO public.support_access_grants(patient_id,created_at,expires_at) VALUES($1,clock_timestamp()-INTERVAL '2 hours',clock_timestamp()-INTERVAL '90 minutes')",[q.id]);
+ assert.equal((await adminPost(supportPath(q.id),support,goodSupport)).status,403,'an expired grant gives nothing');
+ assert.equal((await call('/api/v1/patients/me/support-access',{token:q.access})).data.support_access.active,null);
+ await assert.rejects(owner.query("INSERT INTO public.support_access_grants(patient_id,expires_at) VALUES($1,clock_timestamp()+INTERVAL '2 hours')",[q.id]),sqlState('23514'),'a window over one hour is refused by the database');
+});
+
+test('C7-04 bad requests are refused and audited; neither the application role nor the owner can stretch a grant or edit the patient-visible trail',async()=>{
+ const p=await livePatient(),support=await adminToken('support_admin');assert.equal((await allow(p.access)).status,201);
+ const fail0=await auditCount('admin.support_access.view','failure');
+ for(const bad of [{},{reason_code:'processing_failure'},{...goodSupport,extra:1},{...goodSupport,reason_code:'browse_records'},{...goodSupport,reference:'x'},{...goodSupport,reference:'<script>alert(1)</script>'}])
+  assert.equal((await adminPost(supportPath(p.id),support,bad)).status,400,JSON.stringify(bad));
+ assert.equal(await auditCount('admin.support_access.view','failure'),fail0+6,'every rejected body is audited');
+ assert.equal((await call('/api/v1/admin'+supportPath(p.id)+'?x=1',{method:'POST',body:goodSupport,token:support})).status,400);
+ assert.equal((await owner.query("SELECT count(*)::int n FROM public.support_access_events WHERE patient_id=$1 AND event='viewed'",[p.id])).rows[0].n,0,'a refused request leaves no look in the patient trail');
+ assert.equal((await call('/api/v1/patients/me/support-access',{method:'POST',body:{confirmation:'ALLOW_SUPPORT_ACCESS'},token:support})).status,401,'an admin token cannot approve for a patient');
+ await assert.rejects(db.query("UPDATE public.support_access_grants SET expires_at=expires_at+INTERVAL '30 minutes' WHERE patient_id=$1",[p.id]),e=>!!e&&typeof e==='object'&&'code' in e&&(e.code==='42501'||e.code==='55000'),'the application role cannot stretch a grant');
+ await assert.rejects(owner.query("UPDATE public.support_access_grants SET expires_at=expires_at+INTERVAL '10 minutes' WHERE patient_id=$1",[p.id]),sqlState('55000'),'not even the owner can');
+ await assert.rejects(db.query('DELETE FROM public.support_access_events WHERE patient_id=$1',[p.id]),e=>!!e&&typeof e==='object'&&'code' in e&&(e.code==='42501'||e.code==='55000'));
+ await assert.rejects(owner.query('UPDATE public.support_access_events SET event=$2 WHERE patient_id=$1',[p.id,'viewed']),sqlState('55000'),'the trail is append-only');
+ assert.equal((await adminPost(supportPath(p.id),support,goodSupport)).status,200,'the grant still works after the refused tampering');
+});
+
+test('C7-05 a suspended or deletion-pending patient cannot be viewed even with an open grant, and no support route offers medical content',async()=>{
+ const p=await livePatient(),support=await adminToken('support_admin');assert.equal((await allow(p.access)).status,201);
+ await owner.query("UPDATE public.patients SET account_status='suspended' WHERE id=$1",[p.id]);
+ assert.equal((await adminPost(supportPath(p.id),support,goodSupport)).status,403,'a suspended account is not opened');
+ await owner.query("UPDATE public.patients SET account_status='active' WHERE id=$1",[p.id]);
+ assert.equal((await adminPost(supportPath(p.id),support,goodSupport)).status,200);
+ const files=[await readFile(new URL('../support-access/repository.ts',import.meta.url),'utf8')];
+ for(const text of files)for(const forbidden of ['extracted_medical_text','medical_document_chunks','ai_report_summaries','rag_interactions','original_filename','hospital_name','s3_object_key'])assert.equal(text.includes(forbidden),false,'support code must not touch '+forbidden);
+});
+
+test('C7-06 a grant is made from one database clock reading: exactly one hour, never refused at the boundary, never extended, never usable once ended, never shared with another patient',async()=>{
+ const p=await livePatient(),other=await livePatient(),support=await adminToken('support_admin'),repo=createSupportAccess(db);
+ // Many grants for one patient, each ended before the next. Before the fix a grant failed with SQLSTATE 23514 whenever the clock ticked between two readings.
+ for(let i=0;i<150;i++){
+  const g=await repo.allow(p.id);assert.ok(g&&g.created,'grant '+i+' was created');
+  const row=(await owner.query("SELECT (expires_at-created_at=INTERVAL '1 hour') AS exact FROM public.support_access_grants WHERE id=$1",[g.id])).rows[0];
+  assert.equal(row.exact,true,'grant '+i+' lasts exactly one hour: both times come from the same reading');
+  if(i===0){const again=await repo.allow(p.id);assert.ok(again);assert.equal(again.created,false,'asking again returns the open grant');assert.equal(again.id,g.id);assert.equal(again.expires_at.getTime(),g.expires_at.getTime(),'asking again does not extend it');}
+  assert.equal(await repo.revoke(p.id),true);
+ }
+ assert.equal((await owner.query("SELECT count(*)::int n FROM public.support_access_grants WHERE patient_id=$1 AND (expires_at-created_at)<>INTERVAL '1 hour'",[p.id])).rows[0].n,0);
+ assert.equal((await owner.query("SELECT count(*)::int n FROM public.support_access_grants WHERE patient_id=$1",[p.id])).rows[0].n,150);
+ // through the real route: created, usable, ended at once
+ assert.equal((await allow(p.access)).status,201);assert.equal((await adminPost(supportPath(p.id),support,goodSupport)).status,200);
+ assert.equal((await adminPost(supportPath(other.id),support,goodSupport)).status,403,'the grant belongs to one patient only');
+ const stranger=await call('/api/v1/patients/me/support-access/revoke',{method:'POST',token:other.access});assert.equal(stranger.data.revoked,false,'another patient cannot end it');
+ assert.equal((await adminPost(supportPath(p.id),support,goodSupport)).status,200,'and it still works');
+ assert.equal((await call('/api/v1/patients/me/support-access/revoke',{method:'POST',token:p.access})).data.revoked,true);
+ assert.equal((await adminPost(supportPath(p.id),support,goodSupport)).status,403,'an ended grant gives nothing');
+ assert.equal((await adminPost(supportPath(p.id),p.access,goodSupport)).status,401,'a patient token is not an admin token');
+ assert.equal((await owner.query("SELECT count(*)::int n FROM public.support_access_events WHERE patient_id=$1 AND event='granted'",[p.id])).rows[0].n,151,'every grant has its patient-visible record');
 });

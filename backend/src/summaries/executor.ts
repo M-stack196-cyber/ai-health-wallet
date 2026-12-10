@@ -1,7 +1,7 @@
 import {setTimeout as pause} from 'node:timers/promises';
 import {canonicalSummaryJson} from './validation.js';
 import {fakeSummaryRecipe,SummaryClientError,type createSummaryClient} from './client.js';
-import {SummaryJobError,type createSummaryJobRepository,type SummaryClaim,type SummaryJob} from './jobs.js';
+import {SummaryJobError,summaryAttemptId,type createSummaryJobRepository,type SummaryClaim,type SummaryJob} from './jobs.js';
 
 export interface SummaryExecutorConfig {enabled:boolean;patientId?:string;heartbeatMs:number;attemptMs:number;pollMs:number;drainMs:number;}
 export const defaultSummaryExecutorConfig:Readonly<SummaryExecutorConfig>=Object.freeze({enabled:false,heartbeatMs:1000,attemptMs:5000,pollMs:1000,drainMs:1000});
@@ -42,7 +42,7 @@ export function createSummaryExecutor(options:SummaryExecutorConfig,deps:Depende
    const {input,context,recipe}=await deps.repository.generationInput(c);
    if(canonicalSummaryJson(recipe)!==canonicalSummaryJson(fakeSummaryRecipe(context.input_sha256)))throw new SummaryClientError('INVALID_REQUEST');
    if(token.signal.aborted)throw new SummaryClientError('CANCELLED');
-   const output=await deps.client.generate(input,context,token.signal);
+   const output=await deps.client.generate(input,context,summaryAttemptId(c),token.signal);
    if(token.signal.aborted)throw new SummaryClientError('CANCELLED');
    if(!await deps.repository.publish(c,output,token.signal)){event('lease-lost');return 'lease-lost';}
    event('completed');return 'completed';

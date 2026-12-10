@@ -34,6 +34,8 @@ import {
   type Profile,
   type Guardian,
   type DeletionRequestResult,
+  type ErasurePolicy,
+  type SupportAccess,
   type MedicalDocument,
   type Category,
   type Processing,
@@ -82,6 +84,7 @@ import {
 import { AppShell, type NavGroup, type NavItem } from "./Shell";
 import { HomePanel } from "./Home";
 import { WorkspaceDataProvider, useWorkspaceData } from "./WorkspaceData";
+import { UpdatesPanel } from "./Updates";
 // Screen names are unchanged; the navigation only gained Home, grouping and icons.
 const navHome: NavItem = { key: "Home", label: "Home", icon: "home" };
 const navRecords: NavItem = {
@@ -105,6 +108,7 @@ const navAsk: NavItem = {
   label: "Ask records",
   icon: "ask",
 };
+const navUpdates: NavItem = { key: "Updates", label: "Updates", icon: "clock" };
 const navSharing: NavItem = { key: "Sharing", label: "Sharing", icon: "share" };
 const navProfile: NavItem = {
   key: "Profile",
@@ -114,7 +118,7 @@ const navProfile: NavItem = {
 const navGroups: NavGroup[] = [
   { items: [navHome] },
   { label: "Records", items: [navRecords, navUpload, navTimeline] },
-  { label: "Understand", items: [navSummaries, navAsk] },
+  { label: "Understand", items: [navSummaries, navUpdates, navAsk] },
   { label: "Control", items: [navSharing, navProfile] },
 ];
 // Phone tab bar: the five most used screens. The rest stay one tap away in the menu.
@@ -203,6 +207,13 @@ function WorkspaceBody({ session }: { session: PatientSession }) {
               <TimelinePanel {...context} />
             ) : tab === "Summaries" ? (
               <HistoryPanel {...context} onNavigate={go} />
+            ) : tab === "Updates" ? (
+              <UpdatesPanel
+                api={context.api}
+                run={context.run}
+                busy={context.busy}
+                onOpenReport={(filename) => go("Records", { search: filename })}
+              />
             ) : tab === "Ask records" ? (
               <RagPanel {...context} />
             ) : (
@@ -947,6 +958,8 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
               </View>
             </Card>
 
+            <SupportAccessCard api={api} run={run} busy={busy} />
+
             <DeletionRequestCard
               api={api}
               session={session}
@@ -959,6 +972,59 @@ export function ProfilePanel({ api, run, busy, session }: Context) {
     </>
   );
 }
+/** Wording comes from what the server says is switched on. A scheduled erasure is an owner-decided demo policy, never an approval. */
+function erasureSentence(erasure?: ErasurePolicy): string {
+  return erasure?.scheduled
+    ? "Permanent erasure of your data is scheduled " +
+        (erasure.grace_days === 0 ? "to start right away" : "after " + erasure.grace_days + " days") +
+        ". A legal hold can pause it, and erased data is not removed from backups. This is an owner-decided demo policy and has not had legal or privacy approval."
+    : "Permanent erasure is not switched on yet. The rules for how long data is kept are still waiting for a legal decision.";
+}
+/** C7: the patient allows or ends a status-only support look. It lasts at most one hour. Owner-decided demo value, not an approval. */
+function SupportAccessCard({ api, run, busy }: Pick<Context, "api" | "run" | "busy">) {
+  const [access, setAccess] = useState<SupportAccess>();
+  useEffect(() => {
+    let live = true;
+    // If the call fails the card simply says nothing is open.
+    void api.supportAccess?.().then((r) => { if (live) setAccess(r.support_access); }, () => undefined);
+    return () => { live = false; };
+  }, [api]);
+  const open = !!access?.active;
+  const looks = (access?.events ?? []).filter((e) => e.event === "viewed").length;
+  return (
+    <Card>
+      <CardTitle>Support access</CardTitle>
+      <BodyText muted>
+        If you ask for help, you can let a support person see the status of your account for up to one hour. They see
+        counts and states only, for example how many records failed to process. They never see your records, file
+        names, text, values or summaries. You can end it at any time, and every look is listed here.
+      </BodyText>
+      <BodyText>
+        {open
+          ? "Support access is open until " + new Date(access!.active!.expires_at).toLocaleTimeString() + "."
+          : "Support access is closed."}
+      </BodyText>
+      {looks > 0 ? <BodyText muted>{"Support looked at your account status " + looks + (looks === 1 ? " time." : " times.")}</BodyText> : null}
+      <View style={{ flexDirection: "row" }}>
+        {open ? (
+          <Button
+            title="End support access"
+            variant="ghost"
+            disabled={busy}
+            onPress={() => void run(async () => { setAccess((await api.endSupportAccess!()).support_access); })}
+          />
+        ) : (
+          <Button
+            title="Allow support access for 1 hour"
+            icon="shield"
+            disabled={busy}
+            onPress={() => void run(async () => { setAccess((await api.allowSupportAccess!()).support_access); })}
+          />
+        )}
+      </View>
+    </Card>
+  );
+}
 function DeletionRequestCard({
   api,
   session,
@@ -969,7 +1035,14 @@ function DeletionRequestCard({
   const [open, setOpen] = useState(false),
     [password, setPassword] = useState(""),
     [confirmation, setConfirmation] = useState(""),
-    [result, setResult] = useState<DeletionRequestResult>();
+    [result, setResult] = useState<DeletionRequestResult>(),
+    [policy, setPolicy] = useState<ErasurePolicy>();
+  useEffect(() => {
+    let live = true;
+    // The wording is optional extra truth: if the call fails the careful default text stays.
+    void api.deletionPolicy?.().then((r) => { if (live) setPolicy(r.erasure); }, () => undefined);
+    return () => { live = false; };
+  }, [api]);
   // A soft red edge marks this as the serious part of the page.
   const dangerEdge = t.danger + "59";
   if (result)
@@ -993,8 +1066,10 @@ function DeletionRequestCard({
           sign-in, doctor share and guardian link was stopped.
         </BodyText>
         <BodyText muted>
-          Nothing has been permanently deleted yet. The rules for how long data
-          is kept and when it is erased are still waiting for a legal decision.
+          Nothing has been permanently deleted yet.{" "}
+          {result.erasure?.scheduled
+            ? erasureSentence(result.erasure)
+            : "The rules for how long data is kept and when it is erased are still waiting for a legal decision."}
           {result.deletion_request.state === "blocked_legal_hold"
             ? " A legal hold is active, so deletion stays blocked until it is released."
             : ""}
@@ -1041,10 +1116,9 @@ function DeletionRequestCard({
         >
           <BodyText>2. What happens to your data</BodyText>
           <BodyText muted>
-            Medical records are not permanently erased when you submit this
-            request. Retention and permanent deletion depend on legal and
-            policy decisions. You can manage individual document access
-            from the Records library.
+            Medical records are not permanently erased the moment you submit
+            this request. {erasureSentence(policy)} You can manage individual
+            document access from the Records library.
           </BodyText>
         </View>
         <View
@@ -2015,6 +2089,7 @@ export function RecordDetail({
     [dateError, setDateError] = useState(""),
     [category, setCategory] = useState<Category>(d.category),
     [removed, setRemoved] = useState(false),
+    [erasure, setErasure] = useState<ErasurePolicy>(),
     [editOpen, setEditOpen] = useState(false),
     [ragIndexResult, setRagIndexResult] = useState<{
       indexed_chunks: number;
@@ -2046,8 +2121,10 @@ export function RecordDetail({
     return (
       <Card>
         <BodyText>
-          Record access removed. Retention policy remains pending; original
-          erasure is not claimed.
+          Record access removed.{" "}
+          {erasure?.scheduled
+            ? erasureSentence(erasure)
+            : "Retention policy remains pending; original erasure is not claimed."}
         </BodyText>
       </Card>
     );
@@ -2373,8 +2450,9 @@ export function RecordDetail({
                 "Access will be restricted and current sharing may be revoked. This does not confirm original-file erasure.",
                 () =>
                   void run(async () => {
-                    await api.remove(d.id);
+                    const removedResult = await api.remove(d.id);
                     setSummary(undefined);
+                    setErasure(removedResult?.erasure);
                     setRemoved(true);
                     onRemoved();
                   }, "Document access removed. Retention policy pending."),

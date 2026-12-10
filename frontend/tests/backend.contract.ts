@@ -224,7 +224,7 @@ before(async () => {
   )
     .filter((f) => f.endsWith(".sql"))
     .sort();
-  assert.equal(files.length, 23);
+  assert.equal(files.length,27);
   for (const file of files) {
     if (file.startsWith("0005"))
       await admin.query(
@@ -402,6 +402,10 @@ async function summary(u: Awaited<ReturnType<typeof user>>, id: string) {
       const input = JSON.parse(Buffer.from(r.body).toString());
       return {
         status: 200,
+        headers: new Headers({
+          "x-summary-protocol-version": "2",
+          "x-summary-attempt-id": r.headers["x-summary-attempt-id"],
+        }),
         body: (async function* () {
           yield Buffer.from(
             canonicalSummaryJson({
@@ -1017,6 +1021,8 @@ test("P9-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual ba
     assert.equal((await admin.query("SELECT value::int AS v FROM admin_setting_effective WHERE setting_key='documents.max_pdf_pages'")).rows[0].v, 60);
     // a gated setting stays pending: the value in effect does not change and the proposer has no decision form
     await page.getByRole("button", { name: "Open setting auth.reset_seconds" }).click();
+    // the panel loads the setting asynchronously; wait for it to switch, or the value is typed into the previous setting's form (limit 1 to 200)
+    await expect(detail.getByRole("heading", { level: 2 })).toContainText("auth.reset_seconds");
     await detail.getByLabel("New value").fill("600");
     await detail.getByRole("button", { name: "Review change" }).click();
     await detail.getByRole("button", { name: "Confirm change" }).click();

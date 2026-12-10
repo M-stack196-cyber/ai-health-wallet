@@ -64,7 +64,7 @@ before(async()=>{
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_phase3');}finally{await bootstrap.end();}
  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO health_wallet_migrator');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 498!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,23);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,27);
  for(const file of files){
   if(file.startsWith('0010'))await admin.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -211,4 +211,23 @@ test('P3-13 valid blank PDF produces structured OCR failure, truthful failed sta
  const u=await user(),r=await upload(u,syntheticDigitalPdf([[]]),'blank.pdf','application/pdf');assert.equal(r.status,201);const id=r.data.document.id;
  assert.equal(await processing(u.id).worker.runOnce(),'failed');const state=(await request('/documents/'+id+'/processing',u.token)).data.processing;assert.equal(state.status,'failed');assert.equal(state.failure_code,'invalid_document');
  assert.equal((await request('/documents/'+id,u.token)).data.document.processing_status,'failed');assert.equal((await request('/documents/'+id+'/download',u.token)).status,200);assert.equal((await db.query('SELECT count(*)::int n FROM document_processing_results WHERE document_id=$1',[id])).rows[0].n,0);
+});
+test('P3-14 OCR contract binds the patient owner across Node and Python before publishing extraction',async()=>{
+ const u=await user(),other=await user(),r=await upload(u),id=r.data.document.id,p=processing(u.id);
+ const originalFetch=globalThis.fetch;let sentPatientId:string|undefined,sentSchemaVersion:number|undefined;
+ globalThis.fetch=async(input,init)=>{
+  if(String(input)!==ocrUrl+'/v1/extractions')return originalFetch(input,init);
+  const body=JSON.parse(String(init?.body)) as {schema_version?:number;patient_id?:string};sentSchemaVersion=body.schema_version;sentPatientId=body.patient_id;
+  const response=await originalFetch(input,init),value=await response.json() as Record<string,unknown>;
+  const headers=new Headers(response.headers);headers.delete('content-length');
+  return new Response(JSON.stringify({...value,patient_id:other.id}),{status:response.status,headers});
+ };
+ let result:string;
+ try{result=await p.worker.runOnce();}finally{globalThis.fetch=originalFetch;}
+ assert.equal(sentSchemaVersion,2);assert.equal(sentPatientId,u.id);assert.equal(result,'failed');
+ assert.equal((await request('/documents/'+id+'/processing',u.token)).data.processing.failure_code,'invalid_document');
+ assert.equal((await request('/documents/'+id+'/processing',other.token)).status,404);
+ assert.equal((await request('/documents/'+id+'/download',u.token)).status,200);
+ assert.equal((await db.query('SELECT count(*)::int n FROM extracted_medical_text WHERE document_id=$1',[id])).rows[0].n,0);
+ assert.equal((await db.query('SELECT count(*)::int n FROM document_processing_results WHERE document_id=$1',[id])).rows[0].n,0);
 });

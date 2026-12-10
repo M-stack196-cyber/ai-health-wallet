@@ -85,3 +85,34 @@ test('R9-TRACE-05 V verdicts use the allowed words, VERIFIED_LOCAL always cites 
   for(const id of ['V-17','V-20','V-33'])assert.match(matrixRow(id)!,/\| BLOCKED \|/,id+' must stay BLOCKED');
   assert.doesNotMatch(matrix,/RELEASE_ACCEPTED|ACCEPTED_FOR_RELEASE/);
 });
+
+// C3-01: the cross-service contract catalogue must match the real Node clients and Python services.
+test('C3-01 contract catalogue paths and versions appear in both the Node client and the Python service',()=>{
+  const doc=readFileSync(join(root,'docs/CROSS_SERVICE_CONTRACTS.md'),'utf8');
+  const read=(p:string)=>readFileSync(join(root,p),'utf8');
+  const contracts=[
+    {name:'OCR',catalogue:['/v1/extractions','schema_version: 2'],node:['backend/src/processing/python-processor.ts'],py:['ai-service/ocr_service/app.py'],nodeHas:["'/v1/extractions'",'schema_version:2'],pyHas:['"/v1/extractions"','!= 2']},
+    {name:'Summary',catalogue:['/internal/v1/report-summaries:generate','x-summary-protocol-version: 2'],node:['backend/src/summaries/client.ts'],py:['ai-service/summary_service/protocol.py'],nodeHas:["'/internal/v1/report-summaries:generate'","summaryProtocolVersion='2'"],pyHas:["'/internal/v1/report-summaries:generate'","PROTOCOL_VERSION = '2'"]},
+    {name:'RAG',catalogue:['/internal/v1/rag/chunks','/embedding','/answers','schema_version: 1'],node:['backend/src/rag/client.ts'],py:['ai-service/rag_service/app.py'],nodeHas:["'/internal/v1/rag/'","'chunks'|'embedding'|'answers'",'schema_version:1'],pyHas:["'/internal/v1/rag/{operation}'","operation=='chunks'","operation=='embedding'","operation=='answers'",'schema_version'+"')!=1"]},
+  ];
+  for(const c of contracts){
+    for(const s of c.catalogue)assert.ok(doc.includes(s),c.name+' catalogue lacks '+s);
+    const node=c.node.map(read).join('\n'),py=c.py.map(read).join('\n');
+    for(const s of c.nodeHas)assert.ok(node.includes(s),c.name+' Node client lacks '+s);
+    for(const s of c.pyHas)assert.ok(py.includes(s),c.name+' Python service lacks '+s);
+  }
+  for(const row of ['M14-004','M14-005','M14-007','M14-008'])assert.ok(doc.includes('| '+row+' |'),row+' missing from the catalogue');
+});
+
+// Retrieval improvements: the filler words that decide whether "what are my records" names a subject must be identical in Node and Python.
+test('RETR-T1 Node and Python list-question filler words are identical',()=>{
+  const node=readFileSync(join(root,'backend/src/rag/service.ts'),'utf8').match(/LIST_FILLER=new Set\('([^']+)'/)![1].split(' ').sort();
+  const py=readFileSync(join(root,'ai-service/rag_service/workflow.py'),'utf8').match(/LIST_FILLER=frozenset\('([^']+)'/)![1].split(' ').sort();
+  assert.ok(node.length>50);assert.deepEqual(node,py);
+});
+// C4-06: Node and Python must select the same facts for general-text questions, so their stop-word lists must be identical.
+test('C4-06 Node and Python general-question word rules use the same stop words',()=>{
+  const node=readFileSync(join(root,'backend/src/rag/service.ts'),'utf8').match(/KEYWORD_STOP=new Set\('([^']+)'/)![1].split(' ').sort();
+  const py=readFileSync(join(root,'ai-service/rag_service/workflow.py'),'utf8').match(/KEYWORD_STOP=frozenset\('([^']+)'/)![1].split(' ').sort();
+  assert.ok(node.length>20);assert.deepEqual(node,py);
+});

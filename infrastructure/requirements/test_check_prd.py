@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from check_prd import ROOT, TRACKER, validate, CoverageError
+from check_prd import ROOT, TRACKER, CFG_REGISTER, validate, CoverageError
 
 
 class CoverageTests(unittest.TestCase):
@@ -18,16 +18,18 @@ class CoverageTests(unittest.TestCase):
         tracker = root / TRACKER
         tracker.parent.mkdir(parents=True, exist_ok=True)
         tracker.write_text((ROOT / TRACKER).read_text(encoding='utf-8'), encoding='utf-8')
+        register = root / CFG_REGISTER
+        register.write_text((ROOT / CFG_REGISTER).read_text(encoding='utf-8'), encoding='utf-8')
 
     def test_current_sources_and_tracker_pass(self):
         result = validate()
         self.assertTrue(result['passed'])
         self.assertEqual(result['counts']['features'], 232)
         self.assertEqual(result['status_counts'], {
-            'IMPLEMENTED': 115,
-            'PARTIAL': 78,
-            'MISSING': 14,
-            'BLOCKED': 19,
+            'IMPLEMENTED': 119,
+            'PARTIAL': 88,
+            'MISSING': 1,
+            'BLOCKED': 18,
             'NEEDS_REVERIFICATION': 6,
         })
 
@@ -52,6 +54,43 @@ class CoverageTests(unittest.TestCase):
                 1,
             ), encoding='utf-8')
             with self.assertRaisesRegex(CoverageError, '^TRACKER_SOURCE$'):
+                validate(root=root)
+
+    def edit_register(self, root, old, new):
+        register = root / CFG_REGISTER
+        text = register.read_text(encoding='utf-8')
+        self.assertIn(old, text)
+        register.write_text(text.replace(old, new, 1), encoding='utf-8')
+
+    def test_all_18_cfg_items_are_registered_and_none_approved(self):
+        result = validate()
+        self.assertEqual(sum(result['cfg_register'].values()), 18)
+        self.assertEqual(result['cfg_register']['APPROVED'], 0)
+
+    def test_missing_cfg_row_is_rejected(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.copy_sources(root)
+            register = root / CFG_REGISTER
+            lines = [l for l in register.read_text(encoding='utf-8').splitlines() if not l.startswith('| CFG-18 |')]
+            register.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            with self.assertRaisesRegex(CoverageError, '^CFG_REGISTER_COVERAGE$'):
+                validate(root=root)
+
+    def test_unknown_cfg_status_is_rejected(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.copy_sources(root)
+            self.edit_register(root, '| CFG-01 | Hosted LLM provider, model, data handling | OPEN |', '| CFG-01 | Hosted LLM provider, model, data handling | DONE |')
+            with self.assertRaisesRegex(CoverageError, '^CFG_STATUS$'):
+                validate(root=root)
+
+    def test_approved_without_evidence_is_rejected(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.copy_sources(root)
+            self.edit_register(root, '| CFG-01 | Hosted LLM provider, model, data handling | OPEN |', '| CFG-01 | Hosted LLM provider, model, data handling | APPROVED |')
+            with self.assertRaisesRegex(CoverageError, '^CFG_APPROVAL_EVIDENCE$'):
                 validate(root=root)
 
     def test_complete_status_is_rejected(self):

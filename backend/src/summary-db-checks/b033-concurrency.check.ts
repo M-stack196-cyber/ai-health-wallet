@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import pg from 'pg';
+import {syntheticOriginalMetadata} from '../database/test-fixtures.js';
 import {createApp} from '../app.js';
 import {closeDatabasePool} from '../database/pool.js';
 import {getDatabaseConfig} from '../config/env.js';
@@ -28,8 +29,11 @@ const {input_sha256:_,...pipeline}=fakeSummaryRecipe('0'.repeat(64));
 function catalogue(s:Readonly<SummarySnapshot>){const a=structuredClone(golden.input.facts);const walk=(v:any)=>{if(v&&typeof v==='object'){if('source_ref'in v)v.source_ref=s.id;Object.values(v).forEach(walk);}};walk(a);return a;}
 async function fixture(completed=true){
  const patient=randomUUID(),doc=randomUUID();patients.push(patient);
- await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic API patient')",[patient,patient+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
- await pool.query("INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category) VALUES($1::uuid,$2,'synthetic-summary-api',$1::uuid::text,'synthetic.pdf','pdf','lab_report')",[doc,patient]);
+ await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic API patient','active',clock_timestamp())",[patient,patient+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
+ const original=syntheticOriginalMetadata('pdf');
+ await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,content_type,size_bytes,sha256)
+  VALUES($1::uuid,$2,'synthetic-summary-api',$1::uuid::text,'synthetic.pdf','pdf','lab_report',$3,$4,$5)`,
+ [doc,patient,original.contentType,original.sizeBytes,original.sha256]);
  const r=createSummaryJobRepository(pool,patient,{...defaultSummaryJobConfig,retryBaseMs:5,retryMaxMs:10});
  if(completed){const service=createProcessingService(createProcessingRepository(pool,getProcessingConfig(),patient));const j=(await service.claim())!;await service.persistExtraction({documentId:doc,patientId:patient,token:j.lease_token!},{text:golden.input.source.text,method:'pdf_text',extractor:{name:'synthetic-api',version:'fixture-v1'},source:{sha256:'a'.repeat(64),pageCount:1,pages:[{page:1,method:'pdf_text'}]}});}
  return {patient,doc,r,token:await tokens.issue(patient)};
@@ -49,11 +53,11 @@ async function http(base:string,path:string,method='GET',body?:unknown,token?:st
 }
 const post=(base:string,f:Awaited<ReturnType<typeof fixture>>,body:unknown={})=>http(base,`/api/v1/documents/${f.doc}/summary-jobs`,'POST',body,f.token);
 function transport(outputChange?:(v:any)=>any):SummaryTransport{return async request=>{
- if(request.headers.authorization!=='Bearer '+'a'.repeat(64))return {status:401,body:(async function*(){yield Buffer.from('{}');})()};
+ if(request.headers.authorization!=='Bearer '+'a'.repeat(64))return {status:401,headers:new Headers(),body:(async function*(){yield Buffer.from('{}');})()};
  const input=parseSummaryJson(request.body,'input') as any;
  const output={...structuredClone(golden.output),scope:input.scope,reported_findings:input.facts,provenance:fakeSummaryRecipe(request.headers['x-summary-input-sha256'])};
  const candidate=outputChange?outputChange(output):output;
- return {status:200,body:(async function*(){yield Buffer.from(canonicalSummaryJson(candidate));})()};
+ return {status:200,headers:new Headers({'x-summary-protocol-version':'2','x-summary-attempt-id':request.headers['x-summary-attempt-id']}),body:(async function*(){yield Buffer.from(canonicalSummaryJson(candidate));})()};
 };}
 function executor(f:Awaited<ReturnType<typeof fixture>>,t:SummaryTransport=transport(),extra:any={},repository=f.r){
  const e=createSummaryExecutor({...defaultSummaryExecutorConfig,enabled:true,patientId:f.patient,heartbeatMs:20,attemptMs:3000,drainMs:1000,pollMs:20,...extra},{repository,client:createSummaryClient({enabled:true,token:'a'.repeat(64),timeoutMs:2000},t)});executors.push(e);return e;
@@ -92,7 +96,7 @@ test('B03.3 controlled residual failure characterization',{timeout:60000},async 
   t.diagnostic(JSON.stringify({kind:'b033-gated-characterization',committed,expired,renewals,result,cancelled,publication_count:0,drained:true}));
  });
  await t.test('a due retry is legitimately idle while its exact row is locked and succeeds after release',async t=>{
-  const f=await fixture(),j=await queue(f),failed=executor(f,async()=>({status:503,body:(async function*(){yield Buffer.from('{}');})()}));
+  const f=await fixture(),j=await queue(f),failed=executor(f,async()=>({status:503,headers:new Headers(),body:(async function*(){yield Buffer.from('{}');})()}));
   assert.equal(await failed.runOnce(),'failed');assert.equal((await failed.stop(true)).drained,true);
   await until(async()=>(await pool.query<{due:boolean}>('SELECT next_attempt_at<=clock_timestamp() AS due FROM public.medical_summary_jobs WHERE id=$1 AND patient_id=$2',[j.id,f.patient])).rows[0].due);
   const lock=await pool.connect(),e=executor(f);let result:string;

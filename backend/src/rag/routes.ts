@@ -10,9 +10,9 @@ import {createDocumentRepository} from '../documents/repository.js';
 import {notFound} from '../documents/service.js';
 import {SummaryJobError} from '../summaries/jobs.js';
 import type {RagDatabase} from './repository.js';
-import {createRagClient,ragUnavailable} from './client.js';
+import {type RagClient,ragUnavailable} from './client.js';
 import {createRagService} from './service.js';
-export interface RagOptions {client?:ReturnType<typeof createRagClient>;}
+export interface RagOptions {client?:RagClient;}
 export function createRagRoutes(db:RagDatabase,auth:AuthenticationConfig,options:RagOptions={}){
  const r=Router();r.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
  const patient=requirePatient(createTokenService(auth),db),security=createSecurityRepository(db,getSecurityPolicy());

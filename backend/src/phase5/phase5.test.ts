@@ -70,7 +70,7 @@ before(async()=>{
  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO health_wallet_migrator');
  await admin.query('CREATE EXTENSION vector');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 498!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,23);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,27);
  for(const file of files){
   if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
   if(file.startsWith('0007')){
@@ -110,8 +110,8 @@ async function upload(u:Awaited<ReturnType<typeof user>>,bytes:Buffer=pdf,name='
  const r=await fetch(base+'/documents',{method:'POST',headers:{Authorization:'Bearer '+u.token},body:form,signal:AbortSignal.timeout(60000)});return {status:r.status,data:await r.json()};
 }
 
-async function processed(u:Awaited<ReturnType<typeof user>>,text='Glucose: 90 mg/dL',date='2026-01-02',method:'pdf_text'|'ocr'='pdf_text'){
- const r=await upload(u,pdf,'synthetic.pdf','application/pdf',{document_date:date});assert.equal(r.status,201);const d=r.data.document;
+async function processed(u:Awaited<ReturnType<typeof user>>,text='Glucose: 90 mg/dL',date:string|null='2026-01-02',method:'pdf_text'|'ocr'='pdf_text'){
+ const r=await upload(u,pdf,'synthetic.pdf','application/pdf',date===null?{}:{document_date:date});assert.equal(r.status,201);const d=r.data.document;
  const service=createProcessingService(createProcessingRepository(db,processingConfig,u.id)),job=await service.claim();assert.ok(job);
  assert.equal(await service.persistExtraction({documentId:d.id,patientId:u.id,token:job.lease_token!},{text,method,extractor:{name:'phase4-synthetic',version:'v1'},source:{sha256:d.sha256,pageCount:1,pages:[{page:1,method,...(method==='ocr'?{confidence:50}:{})}]}}),true);
  return d;
@@ -161,7 +161,7 @@ test('P5-06 reprocessing invalidates old vector/answer provenance; reindex updat
  const u=await user(),d=await processed(u);await index(u,d.id);const old=await ask(u);
  const token=randomUUID();await admin.query("UPDATE document_processing_jobs SET state='running',attempt_count=attempt_count+1,started_at=clock_timestamp(),finished_at=NULL,lease_token=$2,lease_expires_at=clock_timestamp()+interval '1 minute',attempt_deadline_at=clock_timestamp()+interval '2 minutes' WHERE document_id=$1",[d.id,token]);
  await createProcessingService(createProcessingRepository(db,processingConfig,u.id)).persistExtraction({documentId:d.id,patientId:u.id,token},{text:'Glucose: 95 mg/dL',method:'pdf_text',extractor:{name:'phase5-synthetic',version:'v2'},source:{sha256:d.sha256,pageCount:1,pages:[{page:1,method:'pdf_text'}]}});
- assert.equal((await request('/rag/queries/'+old.data.result.id,u.token)).status,404);assert.equal((await ask(u)).data.result.status,'insufficient');assert.equal((await index(u,d.id)).status,200);const current=await ask(u);assert.ok(current.data.result.answer.includes('95 mg/dL'));assert.equal((await scoped(u,c=>c.query('SELECT * FROM rag_chunk_embeddings WHERE document_id=$1',[d.id]))).rows.length,1);
+ assert.equal((await request('/rag/queries/'+old.data.result.id,u.token)).status,404);const refreshed=await ask(u);assert.equal(refreshed.data.result.status,'answered');assert.ok(refreshed.data.result.answer.includes('95 mg/dL'));assert.equal(refreshed.data.result.answer.includes('90 mg/dL'),false);assert.equal((await index(u,d.id)).status,200);const current=await ask(u);assert.ok(current.data.result.answer.includes('95 mg/dL'));assert.equal((await scoped(u,c=>c.query('SELECT * FROM rag_chunk_embeddings WHERE document_id=$1',[d.id]))).rows.length,1);
 });
 test('P5-07 post-retrieval deletion, provider/citation tampering and account denial fail closed',async()=>{
  const u=await user(),d=await processed(u);await index(u,d.id);const good=ragClient();
@@ -201,4 +201,93 @@ test('P5-10 vector RLS, source restriction and private service failure preserve 
  const answer=await ask(a);await admin.query("UPDATE medical_documents SET access_state='restricted' WHERE id=$1",[doc.id]);
  assert.equal((await request('/rag/queries/'+answer.data.result.id,a.token)).status,404);assert.equal((await ask(a)).data.result.status,'insufficient');assert.equal((await index(a,doc.id)).status,404);
  for(const state of ['deletion_restricted','deleted']){const u=await user();await db.query('UPDATE patients SET account_status=$2 WHERE id=$1',[u.id,state]);assert.equal((await ask(u)).status,401);}
+});
+
+// ---- C4: questions about radiology, discharge and prescription text (synthetic provider) ----
+test('C4-05 questions about radiology, discharge and prescription records give exact cited lines, stay in the patient scope, and lab questions still return measurements',async()=>{
+ const a=await user(),b=await user();
+ const rad=await processed(a,'RADIOLOGY REPORT\nChest X-ray PA view\n\nFindings:\nNo focal consolidation is seen.\n\nImpression: No acute cardiopulmonary abnormality.','2026-02-03');
+ const dis=await processed(a,'DISCHARGE SUMMARY\nFinal diagnosis: Community acquired pneumonia\nFollow-up: Review in outpatient clinic after 1 week.\nGlucose: 95 mg/dL','2026-02-04');
+ const rx=await processed(a,'Rx\n1. Tab Metformin 500 mg twice daily\nAdvice: Drink plenty of water.','2026-02-05');
+ const foreign=await processed(b,'Impression: Secret foreign finding 4242.\nTab Foreignol 900 mg','2026-02-06');
+ for(const [u,d] of [[a,rad],[a,dis],[a,rx],[b,foreign]] as const)assert.equal((await index(u,d.id)).status,200);
+ const cases:[string,string,string][]=[
+  ['What does the impression of my chest x-ray say?','No acute cardiopulmonary abnormality.',rad.id],
+  ['What follow-up was written in my discharge summary?','Review in outpatient clinic after 1 week.',dis.id],
+  ['What is written about Metformin?','Tab Metformin 500 mg twice daily',rx.id]];
+ for(const [question,expected,documentId] of cases){
+  const r=await ask(a,question);assert.equal(r.status,200,question);const result=r.data.result;
+  assert.equal(result.status,'answered',question+' -> '+result.answer);assert.ok(result.answer.includes(expected),question);
+  assert.ok(result.citations.length>=1&&result.citations.every((c:any)=>c.document_id===documentId&&c.quote&&c.start_byte>=0),question);
+  for(const bad of ['4242','Foreignol','foreign'])assert.equal(JSON.stringify(r.data).includes(bad),false,question);
+ }
+ const lab=await ask(a,'What is my glucose?');assert.equal(lab.data.result.status,'answered');assert.ok(lab.data.result.answer.includes('95 mg/dL'));
+ const refused=await ask(a,'What is my diagnosis?');assert.equal(refused.data.result.status,'insufficient');
+ assert.equal((await ask(a,'What does the impression say about Foreignol?')).data.result.answer.includes('4242'),false);
+});
+
+test('PH2-01 a lab-topic question is answered from measurements only; a related note or a date in the question never makes the answer unavailable',async()=>{
+ const a=await user();
+ const d1=await processed(a,'Laboratory Report\nGlucose: 91 mg/dL','2026-01-02'),note=await processed(a,'Nutrition Counselling Note\nDietitian discussed checking glucose at home. No laboratory values were recorded.\nDate: 2026-02-03','2026-02-03'),d2=await processed(a,'Laboratory Report\nGlucose: 102 mg/dL','2026-03-04');
+ for(const d of [d1,note,d2])assert.equal((await index(a,d.id)).status,200);
+ for(const q of ['What are my glucose results?','What was my glucose on 2026-01-02?']){
+  const r=await ask(a,q);assert.equal(r.status,200,q);assert.equal(r.data.result.status,'answered',q);
+  assert.ok(r.data.result.answer.includes('91 mg/dL'),q);assert.equal(r.data.result.answer.includes('Dietitian'),false,q);
+  assert.ok(r.data.result.citations.every((c:any)=>[d1.id,d2.id].includes(c.document_id)),q+': only measurement documents are cited');
+ }
+ // A general keyword question still shows the matching free-text line, word for word.
+ const k=await ask(a,'What do my records say about dietitian?');assert.equal(k.status,200);assert.equal(k.data.result.status,'answered');assert.ok(k.data.result.answer.includes('Dietitian discussed'));
+ // A lab topic with no measurement is a plain "not enough information", not an error.
+ const m=await ask(a,'What is my sodium?');assert.equal(m.status,200);assert.notEqual(m.data.result.status,'answered');
+});
+
+test('PH3-02 a question that names two lab tests is answered from both, and from nothing else',async()=>{
+ const a=await user();
+ const d1=await processed(a,'Laboratory Report\nGlucose: 91 mg/dL\nPlatelets: 250 K/uL\nSodium: 140 mEq/L','2026-01-02'),note=await processed(a,'Nutrition Counselling Note\nDietitian discussed glucose and platelets at home.\nDate: 2026-02-03','2026-02-03');
+ for(const d of [d1,note])assert.equal((await index(a,d.id)).status,200);
+ const r=await ask(a,'What are my glucose and platelets results?');assert.equal(r.status,200);assert.equal(r.data.result.status,'answered');
+ const text=r.data.result.answer;assert.ok(text.includes('91 mg/dL'));assert.ok(text.includes('250 K/uL'));
+ assert.equal(text.includes('140'),false,'sodium was not asked for');assert.equal(text.includes('Dietitian'),false);
+ assert.ok(r.data.result.citations.every((c:any)=>c.document_id===d1.id));
+ const one=await ask(a,'What is my sodium and potassium?');assert.equal(one.status,200);assert.ok(one.data.result.answer.includes('140 mEq/L'),'only sodium exists; it is still shown');
+});
+
+test('PH3-04 a question and a report may use different names for the same test',async()=>{
+ const a=await user();
+ const d=await processed(a,'Laboratory Report\nBlood Sugar (Fasting): 95 mg/dL\nWhite Cell Count: 6.1 K/uL\nHbA1c: 5.4 %','2026-01-02');
+ assert.equal((await index(a,d.id)).status,200);
+ for(const [q,has,not] of [['What is my glucose?','95 mg/dL','5.4'],['What is my WBC?','6.1 K/uL','95 mg/dL'],['What is my white cell count?','6.1 K/uL','95 mg/dL'],['What is my blood sugar?','95 mg/dL','6.1']] as const){
+  const r=await ask(a,q);assert.equal(r.status,200,q);assert.equal(r.data.result.status,'answered',q);assert.ok(r.data.result.answer.includes(has),q);assert.equal(r.data.result.answer.includes(not),false,q);
+ }
+});
+
+test('PH3-05 a different scan is never used as an answer, and a date in the question picks the documents with that date',async()=>{
+ const a=await user();
+ const thy=await processed(a,'Thyroid Ultrasound Report\nFindings: Small 5 mm left lobe nodule with benign appearance.','2026-01-05'),abd=await processed(a,'Abdominal Ultrasound Report\nFindings: Liver of normal size and texture.','2026-02-06'),knee=await processed(a,'Referral Note\nFollow up of knee pain. A knee MRI and a thyroid ultrasound were discussed.','2026-02-07');
+ const g1=await processed(a,'Laboratory Report\nGlucose: 91 mg/dL','2026-01-02'),g2=await processed(a,'Laboratory Report\nGlucose: 102 mg/dL','2026-03-04');
+ for(const d of [thy,abd,knee,g1,g2])assert.equal((await index(a,d.id)).status,200);
+ const ab=await ask(a,'What did my abdominal ultrasound show?');assert.equal(ab.status,200);assert.equal(ab.data.result.status,'answered');
+ assert.ok(ab.data.result.answer.includes('Liver of normal size'));assert.equal(ab.data.result.answer.includes('nodule'),false,'the thyroid report must not answer an abdominal question');
+ const brain=await ask(a,'What did my brain MRI show?');assert.equal(brain.status,200);assert.notEqual(brain.data.result.status,'answered','only a note about a knee MRI exists');
+ const d1=await ask(a,'What was my glucose on 2026-01-02?');assert.equal(d1.status,200);assert.equal(d1.data.result.status,'answered');
+ assert.ok(d1.data.result.answer.includes('91 mg/dL'));assert.equal(d1.data.result.answer.includes('102 mg/dL'),false,'the other date must not be shown');
+ assert.ok(d1.data.result.citations.every((c:any)=>c.document_id===g1.id));
+ const m=await ask(a,'What was my glucose in March 2026?');assert.equal(m.data.result.status,'answered');assert.ok(m.data.result.answer.includes('102 mg/dL'));assert.equal(m.data.result.answer.includes('91 mg/dL'),false);
+ const none=await ask(a,'What was my glucose on 2026-05-05?');assert.equal(none.status,200);assert.notEqual(none.data.result.status,'answered');
+ const all=await ask(a,'What are my glucose results?');assert.ok(all.data.result.answer.includes('91 mg/dL')&&all.data.result.answer.includes('102 mg/dL'),'no date in the question: nothing is narrowed');
+});
+
+test('PH3-06 date lookup uses the confirmed report date only: not a date written in the text, not the upload date, not a missing date; ranges narrow nothing',async()=>{
+ const a=await user();
+ const conflict=await processed(a,'Laboratory Report\nGlucose: 91 mg/dL\nDate: 2026-03-04','2026-01-02'),march=await processed(a,'Laboratory Report\nGlucose: 102 mg/dL','2026-03-04'),undated=await processed(a,'Laboratory Report\nGlucose: 77 mg/dL',null);
+ for(const d of [conflict,march,undated])assert.equal((await index(a,d.id)).status,200);
+ const shows=(r:any,...v:string[])=>['91 mg/dL','102 mg/dL','77 mg/dL'].map(x=>r.data.result.answer.includes(x)).join()===['91 mg/dL','102 mg/dL','77 mg/dL'].map(x=>v.includes(x)).join();
+ const jan=await ask(a,'What was my glucose on 2026-01-02?');assert.equal(jan.data.result.status,'answered');assert.ok(shows(jan,'91 mg/dL'),'the confirmed date wins over the date written in the text; an undated document is not guessed');
+ assert.ok(jan.data.result.citations.every((c:any)=>c.document_id===conflict.id&&c.document_date==='2026-01-02'));
+ const mar=await ask(a,'What was my glucose on 2026-03-04?');assert.equal(mar.data.result.status,'answered');assert.ok(shows(mar,'102 mg/dL'),'a date written only in the text does not count');
+ const today=new Date().toISOString().slice(0,10),up=await ask(a,'What was my glucose on '+today+'?');assert.equal(up.status,200);assert.notEqual(up.data.result.status,'answered','the upload date is not a report date');
+ const range=await ask(a,'What was my glucose between January and March 2026?');assert.equal(range.data.result.status,'answered');assert.ok(shows(range,'91 mg/dL','102 mg/dL','77 mg/dL'),'a range narrows nothing');
+ const before=await ask(a,'What was my glucose before 2026-02-01?');assert.ok(shows(before,'91 mg/dL','102 mg/dL','77 mg/dL'),'before/since/until narrow nothing');
+ const month=await ask(a,'What was my glucose in January 2026?');assert.ok(shows(month,'91 mg/dL'));
+ const none=await ask(a,'What was my glucose?');assert.ok(shows(none,'91 mg/dL','102 mg/dL','77 mg/dL'),'no date: nothing is narrowed, undated documents included');
 });

@@ -1,6 +1,9 @@
 """Versioned fake-service recipe; no credentials, provider SDKs or persistence."""
 import hashlib
 PATH = '/internal/v1/report-summaries:generate'
+PROTOCOL_VERSION = '2'
+PROTOCOL_VERSION_HEADER = 'x-summary-protocol-version'
+ATTEMPT_ID_HEADER = 'x-summary-attempt-id'
 PROMPT_SHA256 = hashlib.sha256(b'health-wallet-summary-fake-extractive-v1').hexdigest()
 CONTEXT_HEADERS = {
     'request_id': 'x-summary-request-id',

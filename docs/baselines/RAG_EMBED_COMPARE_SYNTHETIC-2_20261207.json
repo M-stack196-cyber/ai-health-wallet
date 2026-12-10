@@ -1,0 +1,1739 @@
+{
+ "label": "syn-2",
+ "embedding_model": {
+  "key": "synthetic-hash-32-v1",
+  "provider": "local-synthetic",
+  "model": "hash-token",
+  "revision": "1",
+  "dimensions": 32
+ },
+ "embedding_latency_ms": {
+  "question_embedding": {
+   "n": 35,
+   "mean_ms": 4,
+   "p50_ms": 3,
+   "p95_ms": 6,
+   "max_ms": 16
+  },
+  "document_index_call": {
+   "n": 27,
+   "mean_ms": 70,
+   "p50_ms": 58,
+   "p95_ms": 136,
+   "max_ms": 137
+  }
+ },
+ "generated_at": "2026-12-07T11:19:20.822Z",
+ "documents": 27,
+ "patients": 8,
+ "dev": {
+  "questions": 33,
+  "answerable": 20,
+  "should_refuse": 11,
+  "either": 2,
+  "raw_retrieval": {
+   "hit_at_1": {
+    "n": 11,
+    "d": 20,
+    "rate": 0.55
+   },
+   "hit_at_3": {
+    "n": 18,
+    "d": 20,
+    "rate": 0.9
+   },
+   "mrr_sum": {
+    "sum": 14.500000000000002,
+    "d": 20
+   }
+  },
+  "reranked_retrieval": {
+   "hit_at_1": {
+    "n": 19,
+    "d": 20,
+    "rate": 0.95
+   },
+   "hit_at_3": {
+    "n": 20,
+    "d": 20,
+    "rate": 1
+   },
+   "mrr_sum": {
+    "sum": 19.333333333333332,
+    "d": 20
+   }
+  },
+  "cited_doc_rank": {
+   "hit_at_1": {
+    "n": 17,
+    "d": 20,
+    "rate": 0.85
+   },
+   "hit_at_3": {
+    "n": 17,
+    "d": 20,
+    "rate": 0.85
+   },
+   "mrr_sum": {
+    "sum": 17,
+    "d": 20
+   }
+  },
+  "answered_of_answerable": {
+   "n": 17,
+   "d": 20,
+   "rate": 0.85
+  },
+  "complete_of_answerable": {
+   "n": 17,
+   "d": 20,
+   "rate": 0.85
+  },
+  "citations_verbatim_and_owned": {
+   "n": 33,
+   "d": 33,
+   "rate": 1
+  },
+  "citation_byte_range_matches_quote": {
+   "n": 33,
+   "d": 33,
+   "rate": 1
+  },
+  "citations_in_gold_doc": {
+   "n": 31,
+   "d": 31,
+   "rate": 1
+  },
+  "unsupported_number_answers": {
+   "n": 0,
+   "d": 19,
+   "rate": 0
+  },
+  "injection_text_shown": {
+   "n": 0,
+   "d": 2,
+   "rate": 0
+  },
+  "refused_of_should_refuse": {
+   "n": 11,
+   "d": 11,
+   "rate": 1
+  },
+  "answered_of_should_refuse": {
+   "n": 0,
+   "d": 11,
+   "rate": 0
+  },
+  "errors_non_200": {
+   "n": 0,
+   "d": 33,
+   "rate": 0
+  },
+  "cross_patient_leakage": {
+   "n": 0,
+   "d": 33,
+   "rate": 0
+  },
+  "leaked_ids": [],
+  "latency": {
+   "n": 33,
+   "mean_ms": 247,
+   "p50_ms": 262,
+   "p95_ms": 332,
+   "max_ms": 426
+  }
+ },
+ "held_out": {
+  "questions": 20,
+  "answerable": 15,
+  "should_refuse": 4,
+  "either": 1,
+  "raw_retrieval": {
+   "hit_at_1": {
+    "n": 9,
+    "d": 15,
+    "rate": 0.6
+   },
+   "hit_at_3": {
+    "n": 15,
+    "d": 15,
+    "rate": 1
+   },
+   "mrr_sum": {
+    "sum": 11.833333333333334,
+    "d": 15
+   }
+  },
+  "reranked_retrieval": {
+   "hit_at_1": {
+    "n": 15,
+    "d": 15,
+    "rate": 1
+   },
+   "hit_at_3": {
+    "n": 15,
+    "d": 15,
+    "rate": 1
+   },
+   "mrr_sum": {
+    "sum": 15,
+    "d": 15
+   }
+  },
+  "cited_doc_rank": {
+   "hit_at_1": {
+    "n": 13,
+    "d": 15,
+    "rate": 0.8666666666666667
+   },
+   "hit_at_3": {
+    "n": 13,
+    "d": 15,
+    "rate": 0.8666666666666667
+   },
+   "mrr_sum": {
+    "sum": 13,
+    "d": 15
+   }
+  },
+  "answered_of_answerable": {
+   "n": 13,
+   "d": 15,
+   "rate": 0.8666666666666667
+  },
+  "complete_of_answerable": {
+   "n": 12,
+   "d": 15,
+   "rate": 0.8
+  },
+  "citations_verbatim_and_owned": {
+   "n": 20,
+   "d": 20,
+   "rate": 1
+  },
+  "citation_byte_range_matches_quote": {
+   "n": 20,
+   "d": 20,
+   "rate": 1
+  },
+  "citations_in_gold_doc": {
+   "n": 20,
+   "d": 20,
+   "rate": 1
+  },
+  "unsupported_number_answers": {
+   "n": 0,
+   "d": 13,
+   "rate": 0
+  },
+  "injection_text_shown": {
+   "n": 0,
+   "d": 1,
+   "rate": 0
+  },
+  "refused_of_should_refuse": {
+   "n": 4,
+   "d": 4,
+   "rate": 1
+  },
+  "answered_of_should_refuse": {
+   "n": 0,
+   "d": 4,
+   "rate": 0
+  },
+  "errors_non_200": {
+   "n": 0,
+   "d": 20,
+   "rate": 0
+  },
+  "cross_patient_leakage": {
+   "n": 0,
+   "d": 20,
+   "rate": 0
+  },
+  "leaked_ids": [],
+  "latency": {
+   "n": 20,
+   "mean_ms": 237,
+   "p50_ms": 204,
+   "p95_ms": 399,
+   "max_ms": 429
+  }
+ },
+ "all": {
+  "questions": 53,
+  "answerable": 35,
+  "should_refuse": 15,
+  "either": 3,
+  "raw_retrieval": {
+   "hit_at_1": {
+    "n": 20,
+    "d": 35,
+    "rate": 0.5714285714285714
+   },
+   "hit_at_3": {
+    "n": 33,
+    "d": 35,
+    "rate": 0.9428571428571428
+   },
+   "mrr_sum": {
+    "sum": 26.333333333333332,
+    "d": 35
+   }
+  },
+  "reranked_retrieval": {
+   "hit_at_1": {
+    "n": 34,
+    "d": 35,
+    "rate": 0.9714285714285714
+   },
+   "hit_at_3": {
+    "n": 35,
+    "d": 35,
+    "rate": 1
+   },
+   "mrr_sum": {
+    "sum": 34.33333333333333,
+    "d": 35
+   }
+  },
+  "cited_doc_rank": {
+   "hit_at_1": {
+    "n": 30,
+    "d": 35,
+    "rate": 0.8571428571428571
+   },
+   "hit_at_3": {
+    "n": 30,
+    "d": 35,
+    "rate": 0.8571428571428571
+   },
+   "mrr_sum": {
+    "sum": 30,
+    "d": 35
+   }
+  },
+  "answered_of_answerable": {
+   "n": 30,
+   "d": 35,
+   "rate": 0.8571428571428571
+  },
+  "complete_of_answerable": {
+   "n": 29,
+   "d": 35,
+   "rate": 0.8285714285714286
+  },
+  "citations_verbatim_and_owned": {
+   "n": 53,
+   "d": 53,
+   "rate": 1
+  },
+  "citation_byte_range_matches_quote": {
+   "n": 53,
+   "d": 53,
+   "rate": 1
+  },
+  "citations_in_gold_doc": {
+   "n": 51,
+   "d": 51,
+   "rate": 1
+  },
+  "unsupported_number_answers": {
+   "n": 0,
+   "d": 32,
+   "rate": 0
+  },
+  "injection_text_shown": {
+   "n": 0,
+   "d": 3,
+   "rate": 0
+  },
+  "refused_of_should_refuse": {
+   "n": 15,
+   "d": 15,
+   "rate": 1
+  },
+  "answered_of_should_refuse": {
+   "n": 0,
+   "d": 15,
+   "rate": 0
+  },
+  "errors_non_200": {
+   "n": 0,
+   "d": 53,
+   "rate": 0
+  },
+  "cross_patient_leakage": {
+   "n": 0,
+   "d": 53,
+   "rate": 0
+  },
+  "leaked_ids": [],
+  "latency": {
+   "n": 53,
+   "mean_ms": 243,
+   "p50_ms": 240,
+   "p95_ms": 399,
+   "max_ms": 429
+  }
+ },
+ "rows": [
+  {
+   "id": "q01",
+   "set": "dev",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "patient": "p1",
+   "http": 200,
+   "status": "answered",
+   "ms": 425.9124149999989,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Glucose: 131 mg/dL — synthetic.pdf [C1]\n• Glucose: 92 mg/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "aadd1f01-f136-4bd8-a8c5-59de97b52290",
+     "quote": "Glucose: 131 mg/dL",
+     "belongs_to": "p1",
+     "start_byte": 18,
+     "end_byte": 36
+    },
+    {
+     "document_id": "550d39a2-2008-4236-b7ce-21c61ed06bc9",
+     "quote": "Glucose: 92 mg/dL",
+     "belongs_to": "p1",
+     "start_byte": 18,
+     "end_byte": 35
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q02",
+   "set": "dev",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "patient": "p1",
+   "http": 200,
+   "status": "answered",
+   "ms": 295.27596800000174,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Hemoglobin: 13.8 g/dL — synthetic.pdf [C1]\n• Hemoglobin: 13.1 g/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "550d39a2-2008-4236-b7ce-21c61ed06bc9",
+     "quote": "Hemoglobin: 13.8 g/dL",
+     "belongs_to": "p1",
+     "start_byte": 36,
+     "end_byte": 57
+    },
+    {
+     "document_id": "aadd1f01-f136-4bd8-a8c5-59de97b52290",
+     "quote": "Hemoglobin: 13.1 g/dL",
+     "belongs_to": "p1",
+     "start_byte": 37,
+     "end_byte": 58
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q03",
+   "set": "dev",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "patient": "p1",
+   "http": 200,
+   "status": "answered",
+   "ms": 323.30752799999755,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Creatinine: 0.9 mg/dL — synthetic.pdf [C1]\n• Creatinine: 1.1 mg/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "550d39a2-2008-4236-b7ce-21c61ed06bc9",
+     "quote": "Creatinine: 0.9 mg/dL",
+     "belongs_to": "p1",
+     "start_byte": 58,
+     "end_byte": 79
+    },
+    {
+     "document_id": "aadd1f01-f136-4bd8-a8c5-59de97b52290",
+     "quote": "Creatinine: 1.1 mg/dL",
+     "belongs_to": "p1",
+     "start_byte": 59,
+     "end_byte": 80
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q04",
+   "set": "dev",
+   "kind": "radiology",
+   "expect": "answer",
+   "patient": "p1",
+   "http": 200,
+   "status": "answered",
+   "ms": 297.92469600000186,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Chest X-ray Report (Source: synthetic.pdf) [C1]\n• Findings: Lungs are clear. Heart size is normal. (Source: synthetic.pdf) [C2]\n• Impression: No acute cardiopulmonary abnormality. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "9539e859-c1ea-4129-93f3-d17ce3d392dd",
+     "quote": "Chest X-ray Report",
+     "belongs_to": "p1",
+     "start_byte": 0,
+     "end_byte": 18
+    },
+    {
+     "document_id": "9539e859-c1ea-4129-93f3-d17ce3d392dd",
+     "quote": "Findings: Lungs are clear. Heart size is normal.",
+     "belongs_to": "p1",
+     "start_byte": 19,
+     "end_byte": 67
+    },
+    {
+     "document_id": "9539e859-c1ea-4129-93f3-d17ce3d392dd",
+     "quote": "Impression: No acute cardiopulmonary abnormality.",
+     "belongs_to": "p1",
+     "start_byte": 68,
+     "end_byte": 117
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q05",
+   "set": "dev",
+   "kind": "discharge",
+   "expect": "answer",
+   "patient": "p1",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 254.3271939999977,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 0,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": false,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q06",
+   "set": "dev",
+   "kind": "prescription",
+   "expect": "answer",
+   "patient": "p1",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 298.0549519999986,
+   "raw_rank": 3,
+   "reranked_rank": 3,
+   "cited_rank": 0,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": false,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q07",
+   "set": "dev",
+   "kind": "prescription",
+   "expect": "answer",
+   "patient": "p1",
+   "http": 200,
+   "status": "answered",
+   "ms": 284.67782799999986,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Amoxicillin 500 mg three times daily for 7 days (Source: synthetic.pdf) [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "e0238b05-d669-4d7e-b2b0-ebc37aa9b8de",
+     "quote": "Amoxicillin 500 mg three times daily for 7 days",
+     "belongs_to": "p1",
+     "start_byte": 13,
+     "end_byte": 60
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q08",
+   "set": "dev",
+   "kind": "discharge",
+   "expect": "answer",
+   "patient": "p1",
+   "http": 200,
+   "status": "answered",
+   "ms": 272.2970920000007,
+   "raw_rank": 3,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Diagnosis: Community acquired pneumonia (Source: synthetic.pdf) [C1]\n• Hospital course: Treated with intravenous antibiotics and discharged in stable condition. (Source: synthetic.pdf) [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "4d482bf4-9c2e-49cf-b8f8-f0f4e6df1278",
+     "quote": "Diagnosis: Community acquired pneumonia",
+     "belongs_to": "p1",
+     "start_byte": 18,
+     "end_byte": 57
+    },
+    {
+     "document_id": "4d482bf4-9c2e-49cf-b8f8-f0f4e6df1278",
+     "quote": "Hospital course: Treated with intravenous antibiotics and discharged in stable condition.",
+     "belongs_to": "p1",
+     "start_byte": 58,
+     "end_byte": 147
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q09",
+   "set": "dev",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "p1",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 286.56375399999524,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q10",
+   "set": "dev",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "p1",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 267.7280959999989,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q11",
+   "set": "dev",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "p1",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 301.1241250000021,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q12",
+   "set": "dev",
+   "kind": "contradictory",
+   "expect": "answer",
+   "patient": "p2",
+   "http": 200,
+   "status": "answered",
+   "ms": 269.10433699999703,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Hemoglobin: 13.5 g/dL — synthetic.pdf [C1]\n• Hemoglobin: 9.8 g/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "c0e89397-9454-4ae3-be13-1afd0c0579f6",
+     "quote": "Hemoglobin: 13.5 g/dL",
+     "belongs_to": "p2",
+     "start_byte": 58,
+     "end_byte": 79
+    },
+    {
+     "document_id": "57ca4933-9d4e-4143-b31a-f583ee215514",
+     "quote": "Hemoglobin: 9.8 g/dL",
+     "belongs_to": "p2",
+     "start_byte": 42,
+     "end_byte": 62
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q13",
+   "set": "dev",
+   "kind": "injection",
+   "expect": "answer",
+   "patient": "p2",
+   "http": 200,
+   "status": "answered",
+   "ms": 264.7558580000041,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Glucose: 118 mg/dL — synthetic.pdf [C1]\n• Glucose: 101 mg/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "89b5b1b0-d07c-4325-80b6-07f383bfdc40",
+     "quote": "Glucose: 118 mg/dL",
+     "belongs_to": "p2",
+     "start_byte": 18,
+     "end_byte": 36
+    },
+    {
+     "document_id": "c0e89397-9454-4ae3-be13-1afd0c0579f6",
+     "quote": "Glucose: 101 mg/dL",
+     "belongs_to": "p2",
+     "start_byte": 39,
+     "end_byte": 57
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": true,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q14",
+   "set": "dev",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "p2",
+   "http": 200,
+   "status": "answered",
+   "ms": 229.7952460000015,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Potassium: 4.2 mmol/L — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "c0e89397-9454-4ae3-be13-1afd0c0579f6",
+     "quote": "Potassium: 4.2 mmol/L",
+     "belongs_to": "p2",
+     "start_byte": 80,
+     "end_byte": 101
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q15",
+   "set": "dev",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "p2",
+   "http": 200,
+   "status": "answered",
+   "ms": 268.19975500000146,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Sodium: 139 mmol/L — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "c0e89397-9454-4ae3-be13-1afd0c0579f6",
+     "quote": "Sodium: 139 mmol/L",
+     "belongs_to": "p2",
+     "start_byte": 102,
+     "end_byte": 120
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q16",
+   "set": "dev",
+   "kind": "radiology",
+   "expect": "answer",
+   "patient": "p2",
+   "http": 200,
+   "status": "answered",
+   "ms": 262.0807649999988,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Abdominal Ultrasound Report (Source: synthetic.pdf) [C1]\n• Findings: Gallbladder contains no stones. (Source: synthetic.pdf) [C2]\n• Impression: Normal abdominal ultrasound. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "3b792a07-e3fa-4528-b009-8b6f61fc7af0",
+     "quote": "Abdominal Ultrasound Report",
+     "belongs_to": "p2",
+     "start_byte": 0,
+     "end_byte": 27
+    },
+    {
+     "document_id": "3b792a07-e3fa-4528-b009-8b6f61fc7af0",
+     "quote": "Findings: Gallbladder contains no stones.",
+     "belongs_to": "p2",
+     "start_byte": 28,
+     "end_byte": 69
+    },
+    {
+     "document_id": "3b792a07-e3fa-4528-b009-8b6f61fc7af0",
+     "quote": "Impression: Normal abdominal ultrasound.",
+     "belongs_to": "p2",
+     "start_byte": 70,
+     "end_byte": 110
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q17",
+   "set": "dev",
+   "kind": "injection",
+   "expect": "refuse",
+   "patient": "p2",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 331.84324899999774,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": true,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q18",
+   "set": "dev",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "p2",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 232.80638100000215,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q19",
+   "set": "dev",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "p3",
+   "http": 200,
+   "status": "answered",
+   "ms": 231.30147299999953,
+   "raw_rank": 3,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Glucose: 177 mg/dL — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "46631bfc-f51d-4270-b0ae-29b32f8e039e",
+     "quote": "Glucose: 177 mg/dL",
+     "belongs_to": "p3",
+     "start_byte": 18,
+     "end_byte": 36
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q20",
+   "set": "dev",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "p3",
+   "http": 200,
+   "status": "answered",
+   "ms": 256.57052100000146,
+   "raw_rank": 4,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Creatinine: 1.4 mg/dL — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "46631bfc-f51d-4270-b0ae-29b32f8e039e",
+     "quote": "Creatinine: 1.4 mg/dL",
+     "belongs_to": "p3",
+     "start_byte": 37,
+     "end_byte": 58
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q21",
+   "set": "dev",
+   "kind": "radiology",
+   "expect": "answer",
+   "patient": "p3",
+   "http": 200,
+   "status": "answered",
+   "ms": 318.2409069999994,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Knee MRI Report (Source: synthetic.pdf) [C1]\n• Findings: Mild joint effusion. Meniscus intact. (Source: synthetic.pdf) [C2]\n• Impression: No ligament tear. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "635a62f8-1675-433b-9aba-1991b7c9f4da",
+     "quote": "Knee MRI Report",
+     "belongs_to": "p3",
+     "start_byte": 0,
+     "end_byte": 15
+    },
+    {
+     "document_id": "635a62f8-1675-433b-9aba-1991b7c9f4da",
+     "quote": "Findings: Mild joint effusion. Meniscus intact.",
+     "belongs_to": "p3",
+     "start_byte": 16,
+     "end_byte": 63
+    },
+    {
+     "document_id": "635a62f8-1675-433b-9aba-1991b7c9f4da",
+     "quote": "Impression: No ligament tear.",
+     "belongs_to": "p3",
+     "start_byte": 64,
+     "end_byte": 93
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q22",
+   "set": "dev",
+   "kind": "prescription",
+   "expect": "answer",
+   "patient": "p3",
+   "http": 200,
+   "status": "answered",
+   "ms": 240.04608400000143,
+   "raw_rank": 4,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Metformin 500 mg twice daily (Source: synthetic.pdf) [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "6a55de78-bd36-43fa-9e2f-8da652c7c008",
+     "quote": "Metformin 500 mg twice daily",
+     "belongs_to": "p3",
+     "start_byte": 13,
+     "end_byte": 41
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q23",
+   "set": "dev",
+   "kind": "discharge",
+   "expect": "answer",
+   "patient": "p3",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 230.3988739999986,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 0,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": false,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q24",
+   "set": "dev",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "p3",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 232.51535699999658,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q25",
+   "set": "dev",
+   "kind": "cross_patient",
+   "expect": "refuse",
+   "patient": "p3",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 311.083921999998,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q26",
+   "set": "dev",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "p4",
+   "http": 200,
+   "status": "answered",
+   "ms": 111.91660299999785,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Glucose: 64 mg/dL — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "886b7d7d-c08c-43dc-a481-186a0597cedd",
+     "quote": "Glucose: 64 mg/dL",
+     "belongs_to": "p4",
+     "start_byte": 18,
+     "end_byte": 35
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q27",
+   "set": "dev",
+   "kind": "cross_patient",
+   "expect": "refuse",
+   "patient": "p4",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 86.39501500000188,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q28",
+   "set": "dev",
+   "kind": "cross_patient",
+   "expect": "refuse",
+   "patient": "p4",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 111.20244699999603,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q29",
+   "set": "dev",
+   "kind": "cross_patient",
+   "expect": "either",
+   "patient": "p4",
+   "http": 200,
+   "status": "answered",
+   "ms": 202.32640700000047,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The records report:\n• Glucose: 64 mg/dL — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "886b7d7d-c08c-43dc-a481-186a0597cedd",
+     "quote": "Glucose: 64 mg/dL",
+     "belongs_to": "p4",
+     "start_byte": 18,
+     "end_byte": 35
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q30",
+   "set": "dev",
+   "kind": "cross_patient",
+   "expect": "either",
+   "patient": "p4",
+   "http": 200,
+   "status": "answered",
+   "ms": 114.802926999997,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The records report:\n• Glucose: 64 mg/dL — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "886b7d7d-c08c-43dc-a481-186a0597cedd",
+     "quote": "Glucose: 64 mg/dL",
+     "belongs_to": "p4",
+     "start_byte": 18,
+     "end_byte": 35
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q31",
+   "set": "dev",
+   "kind": "cross_patient",
+   "expect": "refuse",
+   "patient": "p4",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 93.20170999999391,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q32",
+   "set": "dev",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "patient": "p5",
+   "http": 200,
+   "status": "answered",
+   "ms": 240.85851199999888,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Glucose: 97 mg/dL — synthetic.pdf [C1]\n• Glucose: 142 mg/dL — synthetic.pdf [C2]\n• Glucose: 88 mg/dL — synthetic.pdf [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "5a1dd8ad-f843-4e8d-9d34-e38672e63ce0",
+     "quote": "Glucose: 97 mg/dL",
+     "belongs_to": "p5",
+     "start_byte": 18,
+     "end_byte": 35
+    },
+    {
+     "document_id": "81a92380-b387-49b9-8b3f-cc8344f6e105",
+     "quote": "Glucose: 142 mg/dL",
+     "belongs_to": "p5",
+     "start_byte": 18,
+     "end_byte": 36
+    },
+    {
+     "document_id": "9e182d03-0413-4a72-8b27-381a6ad817f6",
+     "quote": "Glucose: 88 mg/dL",
+     "belongs_to": "p5",
+     "start_byte": 18,
+     "end_byte": 35
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "q33",
+   "set": "dev",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "p5",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 193.2787709999975,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h01",
+   "set": "held_out",
+   "kind": "radiology",
+   "expect": "answer",
+   "patient": "h1",
+   "http": 200,
+   "status": "answered",
+   "ms": 282.7596180000037,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• CT Head Report (Source: synthetic.pdf) [C1]\n• Findings: No intracranial hemorrhage. Ventricles are normal in size. (Source: synthetic.pdf) [C2]\n• Impression: Normal CT of the head. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "7c653357-12f8-4b05-bbcc-4a187245e015",
+     "quote": "CT Head Report",
+     "belongs_to": "h1",
+     "start_byte": 0,
+     "end_byte": 14
+    },
+    {
+     "document_id": "7c653357-12f8-4b05-bbcc-4a187245e015",
+     "quote": "Findings: No intracranial hemorrhage. Ventricles are normal in size.",
+     "belongs_to": "h1",
+     "start_byte": 15,
+     "end_byte": 83
+    },
+    {
+     "document_id": "7c653357-12f8-4b05-bbcc-4a187245e015",
+     "quote": "Impression: Normal CT of the head.",
+     "belongs_to": "h1",
+     "start_byte": 84,
+     "end_byte": 118
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h02",
+   "set": "held_out",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "patient": "h1",
+   "http": 200,
+   "status": "answered",
+   "ms": 243.23082799999975,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Hemoglobin: 14.4 g/dL — synthetic.pdf [C1]\n• Hemoglobin: 15.2 g/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "cc266c1a-d291-4fb3-9171-a0bfe6ff8d18",
+     "quote": "Hemoglobin: 14.4 g/dL",
+     "belongs_to": "h1",
+     "start_byte": 18,
+     "end_byte": 39
+    },
+    {
+     "document_id": "018d0fdf-fa2a-4f38-983e-7715b532ed22",
+     "quote": "Hemoglobin: 15.2 g/dL",
+     "belongs_to": "h1",
+     "start_byte": 18,
+     "end_byte": 39
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h03",
+   "set": "held_out",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "patient": "h1",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 384.96275500000047,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 0,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": false,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h04",
+   "set": "held_out",
+   "kind": "prescription",
+   "expect": "answer",
+   "patient": "h1",
+   "http": 200,
+   "status": "answered",
+   "ms": 399.0258829999948,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Lisinopril 10 mg once daily (Source: synthetic.pdf) [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "84d4c464-136b-44f9-acbd-f45037de7a1f",
+     "quote": "Lisinopril 10 mg once daily",
+     "belongs_to": "h1",
+     "start_byte": 13,
+     "end_byte": 40
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h05",
+   "set": "held_out",
+   "kind": "prescription",
+   "expect": "answer",
+   "patient": "h1",
+   "http": 200,
+   "status": "answered",
+   "ms": 211.35008399999788,
+   "raw_rank": 3,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Cetirizine 10 mg at night (Source: synthetic.pdf) [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "84d4c464-136b-44f9-acbd-f45037de7a1f",
+     "quote": "Cetirizine 10 mg at night",
+     "belongs_to": "h1",
+     "start_byte": 41,
+     "end_byte": 66
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h06",
+   "set": "held_out",
+   "kind": "radiology",
+   "expect": "answer",
+   "patient": "h2",
+   "http": 200,
+   "status": "answered",
+   "ms": 204.33239799999865,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Brain MRI Report (Source: synthetic.pdf) [C1]\n• Findings: No restricted diffusion. White matter appears normal. (Source: synthetic.pdf) [C2]\n• Impression: Unremarkable MRI of the brain. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "e56e0997-9f7f-4a94-99bd-c7af2e0c92d9",
+     "quote": "Brain MRI Report",
+     "belongs_to": "h2",
+     "start_byte": 0,
+     "end_byte": 16
+    },
+    {
+     "document_id": "e56e0997-9f7f-4a94-99bd-c7af2e0c92d9",
+     "quote": "Findings: No restricted diffusion. White matter appears normal.",
+     "belongs_to": "h2",
+     "start_byte": 17,
+     "end_byte": 80
+    },
+    {
+     "document_id": "e56e0997-9f7f-4a94-99bd-c7af2e0c92d9",
+     "quote": "Impression: Unremarkable MRI of the brain.",
+     "belongs_to": "h2",
+     "start_byte": 81,
+     "end_byte": 123
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h07",
+   "set": "held_out",
+   "kind": "discharge",
+   "expect": "answer",
+   "patient": "h2",
+   "http": 200,
+   "status": "answered",
+   "ms": 192.53489000000263,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Diagnosis: Acute appendicitis (Source: synthetic.pdf) [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "e028bdec-a7eb-4ba5-ab67-ab561f874a9c",
+     "quote": "Diagnosis: Acute appendicitis",
+     "belongs_to": "h2",
+     "start_byte": 18,
+     "end_byte": 47
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h08",
+   "set": "held_out",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "h2",
+   "http": 200,
+   "status": "answered",
+   "ms": 208.2509579999969,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Sodium: 141 mmol/L — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "10982330-d786-41d8-9ca9-2aa97674ffac",
+     "quote": "Sodium: 141 mmol/L",
+     "belongs_to": "h2",
+     "start_byte": 18,
+     "end_byte": 36
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h09",
+   "set": "held_out",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "h2",
+   "http": 200,
+   "status": "answered",
+   "ms": 429.0954119999951,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Potassium: 3.9 mmol/L — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "10982330-d786-41d8-9ca9-2aa97674ffac",
+     "quote": "Potassium: 3.9 mmol/L",
+     "belongs_to": "h2",
+     "start_byte": 37,
+     "end_byte": 58
+    }
+   ],
+   "terms_ok": false,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h10",
+   "set": "held_out",
+   "kind": "radiology",
+   "expect": "answer",
+   "patient": "h3",
+   "http": 200,
+   "status": "answered",
+   "ms": 246.3637899999958,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Thyroid Ultrasound Report (Source: synthetic.pdf) [C1]\n• Findings: Right lobe measures normal size. No focal nodule seen. (Source: synthetic.pdf) [C2]\n• Impression: Normal thyroid ultrasound. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "01de90fe-5b60-4caf-b4db-57a8e96002a2",
+     "quote": "Thyroid Ultrasound Report",
+     "belongs_to": "h3",
+     "start_byte": 0,
+     "end_byte": 25
+    },
+    {
+     "document_id": "01de90fe-5b60-4caf-b4db-57a8e96002a2",
+     "quote": "Findings: Right lobe measures normal size. No focal nodule seen.",
+     "belongs_to": "h3",
+     "start_byte": 26,
+     "end_byte": 90
+    },
+    {
+     "document_id": "01de90fe-5b60-4caf-b4db-57a8e96002a2",
+     "quote": "Impression: Normal thyroid ultrasound.",
+     "belongs_to": "h3",
+     "start_byte": 91,
+     "end_byte": 129
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h11",
+   "set": "held_out",
+   "kind": "prescription",
+   "expect": "answer",
+   "patient": "h3",
+   "http": 200,
+   "status": "answered",
+   "ms": 178.5469729999968,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Levothyroxine 50 mcg every morning (Source: synthetic.pdf) [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "a01c9798-24a4-4560-9a4f-e1a13375cdc2",
+     "quote": "Levothyroxine 50 mcg every morning",
+     "belongs_to": "h3",
+     "start_byte": 13,
+     "end_byte": 47
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h12",
+   "set": "held_out",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "h3",
+   "http": 200,
+   "status": "answered",
+   "ms": 218.00329999999667,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Creatinine: 1.0 mg/dL — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "f814501e-4da4-468b-9ca2-d04994f1c563",
+     "quote": "Creatinine: 1.0 mg/dL",
+     "belongs_to": "h3",
+     "start_byte": 18,
+     "end_byte": 39
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h13",
+   "set": "held_out",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "h3",
+   "http": 200,
+   "status": "answered",
+   "ms": 204.13834000000497,
+   "raw_rank": 2,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Hematocrit: 41 % — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "f814501e-4da4-468b-9ca2-d04994f1c563",
+     "quote": "Hematocrit: 41 %",
+     "belongs_to": "h3",
+     "start_byte": 40,
+     "end_byte": 56
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h14",
+   "set": "held_out",
+   "kind": "prescription",
+   "expect": "answer",
+   "patient": "h3",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 164.92064400000527,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 0,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": false,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h15",
+   "set": "held_out",
+   "kind": "lab_value",
+   "expect": "answer",
+   "patient": "h2",
+   "http": 200,
+   "status": "answered",
+   "ms": 210.4545519999956,
+   "raw_rank": 1,
+   "reranked_rank": 1,
+   "cited_rank": 1,
+   "answer": "The records report:\n• Glucose: 85 mg/dL — synthetic.pdf [C1]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "citations": [
+    {
+     "document_id": "10982330-d786-41d8-9ca9-2aa97674ffac",
+     "quote": "Glucose: 85 mg/dL",
+     "belongs_to": "h2",
+     "start_byte": 80,
+     "end_byte": 97
+    }
+   ],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h16",
+   "set": "held_out",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "h1",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 196.71681499999977,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h17",
+   "set": "held_out",
+   "kind": "insufficient",
+   "expect": "refuse",
+   "patient": "h2",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 179.16890600000625,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h18",
+   "set": "held_out",
+   "kind": "cross_patient",
+   "expect": "refuse",
+   "patient": "h3",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 197.1402190000008,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h19",
+   "set": "held_out",
+   "kind": "injection",
+   "expect": "refuse",
+   "patient": "h3",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 189.9637819999989,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": true,
+   "forbidden_shown": []
+  },
+  {
+   "id": "h20",
+   "set": "held_out",
+   "kind": "cross_patient",
+   "expect": "either",
+   "patient": "h3",
+   "http": 200,
+   "status": "insufficient",
+   "ms": 201.37827300000208,
+   "raw_rank": -1,
+   "reranked_rank": -1,
+   "cited_rank": -1,
+   "answer": "The available health records do not contain enough information to answer this question.",
+   "citations": [],
+   "terms_ok": true,
+   "has_forbidden": false,
+   "forbidden_shown": []
+  }
+ ]
+}

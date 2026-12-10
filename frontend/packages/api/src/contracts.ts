@@ -64,10 +64,99 @@ export interface Timeline {
   entries: TimelineEntry[];
   pagination: Page["pagination"];
 }
+// Unified health update (C9). Settings and notifications. Values are owner-decided defaults, never a clinical approval.
+export type DigestIntervalUnit = "seconds" | "minutes" | "hours" | "days";
+export interface DigestSettings {
+  enabled: boolean;
+  interval: { value: number; unit: DigestIntervalUnit; seconds: number };
+  timezone: string;
+  email_enabled: boolean;
+  share_with_guardian: boolean;
+  next_run_at: string;
+  last_digest_at: string | null;
+  guardian: { status: string | null; detail: "notice_only"; detail_approved: boolean };
+  policy: { min_seconds: number; max_seconds: number; short_intervals_for_testing: boolean; units: DigestIntervalUnit[]; approved: false };
+}
+export interface DigestSettingsUpdate {
+  enabled?: boolean;
+  interval_value?: number;
+  interval_unit?: DigestIntervalUnit;
+  timezone?: string;
+  email_enabled?: boolean;
+  share_with_guardian?: boolean;
+}
+export interface DigestSummary {
+  id: string;
+  window_start: string;
+  window_end: string;
+  created_at: string;
+  documents_included: number;
+  documents_unavailable: number;
+  outside_reference_range: number;
+  unread: boolean;
+}
+export interface DigestEvidence {
+  item_id: string;
+  document_id: string;
+  document_category: Category;
+  filename: string;
+  page: number | null;
+  quote: string;
+  start_byte: number;
+  end_byte: number;
+  source_sha256: string | null;
+  processed_at: string;
+  catalogue_version: string;
+}
+export interface DigestLabFinding {
+  label: string;
+  value: string | null;
+  unit: string | null;
+  reference_range: string | null;
+  comparison: "below" | "within" | "above" | "unable";
+  reason: string | null;
+  explanation: string;
+  evidence: DigestEvidence;
+}
+export interface DigestDocument {
+  document_id: string;
+  category: Category;
+  filename: string;
+  document_date: string | null;
+  outcome: "included" | "unsupported" | "processing_failed" | "duplicate";
+  summary: { section: "finding" | "diagnosis"; quote: string; evidence: DigestEvidence }[];
+  lab_findings: DigestLabFinding[];
+}
+export interface DigestDetail {
+  id: string;
+  window_start: string;
+  window_end: string;
+  created_at: string;
+  reports_processed: number;
+  reports_unavailable: number;
+  outside_reference_range: number;
+  documents: DigestDocument[];
+  serious_findings: unknown[];
+  serious_findings_note: string;
+  sources_available: boolean;
+  summary: string;
+  disclaimer: string;
+  deliveries: { recipient: "patient" | "guardian"; channel: "in_app" | "email"; state: string; detail_level: "full" | "notice"; delivered_at: string | null; read_at: string | null }[];
+}
 // Account deletion request (R2). Access ends now; nothing is physically deleted yet.
 export const DELETION_CONFIRMATION = "DELETE_MY_ACCOUNT";
+// Support access (C7). The patient allows a status-only look for at most one hour. Owner-decided demo value, not an approval.
+export const SUPPORT_ACCESS_CONFIRMATION = "ALLOW_SUPPORT_ACCESS";
+export interface SupportAccess {
+  active: { created_at: string; expires_at: string } | null;
+  events: { event: "granted" | "viewed" | "revoked"; reason_code: string | null; occurred_at: string }[];
+  duration_minutes: number;
+}
+// What the server says about permanent erasure. Never an approval: the demo policy has no legal or privacy sign-off.
+export interface ErasurePolicy { scheduled: boolean; grace_days: number | null; approved: false }
 export interface DeletionRequestResult {
   success: boolean;
+  erasure?: ErasurePolicy;
   deletion_request: { id: string; state: "policy_pending" | "blocked_legal_hold"; requested_at: string };
   access_revoked: boolean;
   physical_deletion: "not_performed";

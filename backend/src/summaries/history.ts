@@ -44,7 +44,7 @@ export function createHistoryService(db:PatientDatabase&SummaryDatabase,resolve:
   // a previously accessible source after a concurrent deletion/restriction.
   if(!(await db.query('SELECT id FROM summary_history_requests WHERE id=$1 AND patient_id=$2',[id,scope.patientId])).rows.length)return undefined;
   return {id,status,requested_at:row.created_at,assembled_at:new Date().toISOString(),policy_version:'history-source-sections-v1',source_count:row.manifest.length,language:'en',mode:'synthetic-offline',
-   limitations:['Limited lab catalogue; unsupported text omitted.','Each report remains separate. Differences or contradictions are not reconciled.','Missing evidence remains missing; this is not a diagnosis or treatment recommendation.'],
+   limitations:['Limited catalogue (lab measurements and lines under recognised headings); other text omitted.','Each report remains separate. Differences or contradictions are not reconciled.','Missing evidence remains missing; this is not a diagnosis or treatment recommendation.'],
    entries:status==='completed'?entries:[],history_text:status==='completed'?entries.map(e=>e.date+' ['+e.date_source+'] '+e.source_document_id+'\n'+e.text).join('\n\n'):null};
  }
  };

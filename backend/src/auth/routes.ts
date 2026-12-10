@@ -10,7 +10,8 @@ import {createPasswordService} from './passwords.js';
 import {createTokenService} from './tokens.js';
 import {createSecurityRepository,rateHash,type ChallengePurpose,type SessionIdentity} from './security-repository.js';
 import {getSecurityPolicy,type SecurityPolicy} from './security-policy.js';
-import {createDeletionRepository} from '../deletion/repository.js';
+import {createSupportAccess} from '../support-access/repository.js';
+import {createDeletionRepository,erasurePolicyView} from '../deletion/repository.js';
 
 /** Transport receives secrets only in memory. It must not log payloads or persist plaintext.
  * No real email provider or live sends are enabled by default. */
@@ -126,7 +127,25 @@ export function createPatientRoutes(database:PatientDatabase,config:Authenticati
   if(!credentials||!await passwords.verify(current,credentials.password_hash))throw denied();
   const result=await deletion.request(identity(req),credentials.password_hash);if(!result)throw denied();
   // Honest outcome: access is ended now; nothing has been physically deleted yet.
-  res.status(202).json({success:true,deletion_request:result,access_revoked:true,physical_deletion:'not_performed'});
+  res.status(202).json({success:true,deletion_request:result,access_revoked:true,physical_deletion:'not_performed',erasure:await erasurePolicyView(database)});
+ });
+ profile.get('/me/deletion-policy',rejectQueryParameters,rejectRequestBody,async(req,res)=>{
+  patientIdentity(req);res.json({success:true,erasure:await erasurePolicyView(database)});
+ });
+ // C7: the patient allows or ends status-only support access. It lasts 1 hour. Owner-decided demo value, not approval.
+ const support=createSupportAccess(database);
+ profile.get('/me/support-access',rejectQueryParameters,rejectRequestBody,async(req,res)=>{
+  res.json({success:true,support_access:await support.view(patientIdentity(req))});
+ });
+ profile.post('/me/support-access',requireJson,async(req,res)=>{
+  const id=patientIdentity(req),input=fields(req.body,['confirmation']);await rate(req,'support-access',id);
+  if(input.confirmation!=='ALLOW_SUPPORT_ACCESS')throw new ApiError(400,'CONFIRMATION_REQUIRED','Confirmation text is missing or incorrect.');
+  const grant=await support.allow(id);if(!grant)throw denied();
+  res.status(grant.created?201:200).json({success:true,support_access:await support.view(id)});
+ });
+ profile.post('/me/support-access/revoke',rejectQueryParameters,rejectRequestBody,async(req,res)=>{
+  const id=patientIdentity(req);await rate(req,'support-access',id);
+  res.json({success:true,revoked:await support.revoke(id),support_access:await support.view(id)});
  });
  return {auth,profile};
 }

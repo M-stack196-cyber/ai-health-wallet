@@ -18,10 +18,10 @@ import {createSummaryJobRepository} from '../summaries/jobs.js';
 import {publicAcceptedSummary} from '../summaries/routes.js';
 import {createRagService} from '../rag/service.js';
 import type {RagDatabase} from '../rag/repository.js';
-import type {createRagClient} from '../rag/client.js';
+import type {RagClient} from '../rag/client.js';
 import {createSharingRepository,shareDenied,shareEvent,type DoctorScope} from './repository.js';
 import type {SharingConfig} from './config.js';
-export interface SharingOptions {config?:SharingConfig;mailer?:SecurityMailer;ragClient?:ReturnType<typeof createRagClient>;}
+export interface SharingOptions {config?:SharingConfig;mailer?:SecurityMailer;ragClient?:RagClient;}
 export function createSharingRoutes(db:RagDatabase,auth:AuthenticationConfig,documents:DocumentConfig,storage:DocumentStorage|null,options:SharingOptions={}){
  const r=Router(),security=createSecurityRepository(db,getSecurityPolicy()),repo=options.config?createSharingRepository(db,options.config):undefined;
  r.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});

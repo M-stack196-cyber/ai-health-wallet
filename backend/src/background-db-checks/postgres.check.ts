@@ -10,6 +10,7 @@ import {parse} from 'dotenv';
 import {S3Client} from '@aws-sdk/client-s3';
 import {getDatabaseConfig} from '../config/env.js';
 import {getDocumentConfig} from '../config/documents.js';
+import {syntheticOriginalMetadata} from '../database/test-fixtures.js';
 import {getProcessingConfig,getRetrievalConfig,getDigitalPdfConfig,getOcrConfig} from '../processing/config.js';
 import {createCanaryRepository} from '../processing/background-repository.js';
 import {createProcessingRepository,type Claim,type ProcessingJob} from '../processing/repository.js';
@@ -37,10 +38,11 @@ async function until(check:()=>boolean|Promise<boolean>,ms=10000){const deadline
 
 test('Stage B isolated PostgreSQL background verification',{timeout:180000},async t=>{
  const patients:string[]=[],documents:string[]=[],directories:string[]=[];const active=new Set<{stop(immediate?:boolean):Promise<void>}>();
- async function patient(){const id=randomUUID();patients.push(id);await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic Stage B')",[id,id+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);return id;}
- async function document(owner:string,uploaded=cutoff,type='pdf'){
-  const id=randomUUID();documents.push(id);await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,uploaded_at)
-   VALUES($1,$2,'synthetic-stage-b',$3,'synthetic.'||$4,$4,'lab_report',$5)`,[id,owner,'medical-documents/'+id+'.'+type,type,uploaded]);return id;
+ async function patient(){const id=randomUUID();patients.push(id);await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic Stage B','active',clock_timestamp())",[id,id+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);return id;}
+ async function document(owner:string,uploaded=cutoff,type:'pdf'|'png'='pdf'){
+  const id=randomUUID(),original=syntheticOriginalMetadata(type);documents.push(id);await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,uploaded_at,content_type,size_bytes,sha256)
+   VALUES($1,$2,'synthetic-stage-b',$3,'synthetic.'||$4,$4,'lab_report',$5,$6,$7,$8)`,
+  [id,owner,'medical-documents/'+id+'.'+type,type,uploaded,original.contentType,original.sizeBytes,original.sha256]);return id;
  }
  const scoped=(id:string,c=config)=>createCanaryRepository(pool,c,{patientId:id,uploadCutoff:cutoff});
  const job=async(id:string)=>(await pool.query<ProcessingJob>('SELECT * FROM public.document_processing_jobs WHERE document_id=$1',[id])).rows[0];

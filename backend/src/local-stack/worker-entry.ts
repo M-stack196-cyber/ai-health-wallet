@@ -15,7 +15,8 @@ import { createProcessingWorker } from "../processing/worker.js";
 import { createOriginalAccess } from "../processing/retrieval.js";
 import { createPythonOcrProcessor } from "../processing/python-processor.js";
 import { createOfflineSummaryRuntime } from "../summaries/offline-runtime.js";
-import { configuredSecurityEmail } from "../auth/security-email.js";
+import { configuredSecurityEmail, securityEmailConfig, securityEmailProvider } from "../auth/security-email.js";
+import { createDigestService } from "../digests/service.js";
 
 assertLocalStack(process.env);
 const documents = getDocumentConfig();
@@ -28,6 +29,8 @@ const originals = createOriginalAccess(service, { bucket: storage.bucket, prefix
   documents, getRetrievalConfig());
 const worker = createProcessingWorker(service, lifecycle, createPythonOcrProcessor(), originals);
 const mail = configuredSecurityEmail(pool);
+const mailConfig = securityEmailConfig(process.env);
+const digests = createDigestService(pool as never, mailConfig ? { provider: securityEmailProvider(mailConfig), from: mailConfig.from } : undefined);
 
 const stop = new AbortController();
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => stop.abort());
@@ -45,6 +48,8 @@ async function summaries(): Promise<void> {
 while (!stop.signal.aborted) {
   try {
     if (mail) await mail.drain(10);
+    await digests.runDue(10);
+    await digests.drain(10);
     for (let i = 0; i < 5; i++) { const result = await worker.runOnce(stop.signal); if (result === "idle" || result === "unavailable" || result === "disabled") break; event("document-" + result); }
     await summaries();
   } catch { event("loop-error"); }

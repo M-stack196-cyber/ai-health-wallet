@@ -385,6 +385,74 @@ test("unknown native/server exception details are never presented to users", () 
     ).includes("secret-token"),
   );
 });
+test("API failure logs exclude server, transport, and uploaded-file details", async () => {
+  const originalError = console.error;
+  const originalXhr = Object.getOwnPropertyDescriptor(
+    globalThis,
+    "XMLHttpRequest",
+  );
+  const logs: unknown[][] = [];
+  console.error = (...args: unknown[]) => logs.push(args);
+
+  class FakeXMLHttpRequest {
+    status = 422;
+    responseText = JSON.stringify({
+      error: {
+        code: "synthetic-secret-code",
+        message: "synthetic medical detail",
+      },
+    });
+    timeout = 0;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    ontimeout: (() => void) | null = null;
+    open(_method: string, _url: string, _async: boolean) {}
+    setRequestHeader(_name: string, _value: string) {}
+    send() {
+      this.onload?.();
+    }
+    abort() {}
+  }
+
+  Object.defineProperty(globalThis, "XMLHttpRequest", {
+    configurable: true,
+    value: FakeXMLHttpRequest,
+  });
+  try {
+    const form = new FormData();
+    form.append("file", new Blob(["synthetic"]), "synthetic-report.pdf");
+    const xhrClient = new ApiClient({ baseUrl: "" });
+    await assert.rejects(
+      xhrClient.request("/api/v1/documents", "POST", form, false),
+      ApiError,
+    );
+
+    const transportClient = new ApiClient({
+      baseUrl: "",
+      fetch: async () => {
+        throw new Error("transport medical detail");
+      },
+    });
+    await assert.rejects(
+      transportClient.request("/api/v1/request", "GET", undefined, false),
+      ApiError,
+    );
+
+    const output = JSON.stringify(logs);
+    assert.ok(!output.includes("synthetic medical detail"));
+    assert.ok(!output.includes("synthetic-secret-code"));
+    assert.ok(!output.includes("transport medical detail"));
+    assert.ok(!output.includes("synthetic-report.pdf"));
+    assert.ok(logs.some((entry) => entry.includes("[API request failed]")));
+  } finally {
+    console.error = originalError;
+    if (originalXhr) {
+      Object.defineProperty(globalThis, "XMLHttpRequest", originalXhr);
+    } else {
+      Reflect.deleteProperty(globalThis, "XMLHttpRequest");
+    }
+  }
+});
 test("secure storage failure prevents a retained patient session", async () => {
   let removed = 0;
   const client = new PatientSession(

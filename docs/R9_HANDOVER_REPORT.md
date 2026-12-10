@@ -1,6 +1,6 @@
 # AI Health Wallet: final handover report (Phase R9)
 
-Date: 2026-11-06 (Asia/Karachi). Sources: SRS v4.0 and PRD v2.0 only. Written for the project owner and the people who will review or examine the project.
+Original handover: 2026-11-06 (Asia/Karachi). Requalification update: 2026-12-03. Sources: SRS v4.0 and PRD v2.0 only. Written for the project owner and the people who will review or examine the project.
 
 ## 1. The short answer
 
@@ -16,7 +16,7 @@ The project is **a working, well-tested local prototype. It is not ready for rea
 | Part | What it is | Where |
 | --- | --- | --- |
 | Backend API | Node.js, TypeScript, Express 5, PostgreSQL. Patient, doctor and admin are separate actors with separate tokens. | `backend/` |
-| Database | 21 additive migrations, row-level security, append-only audit tables. | `backend/migrations/` |
+| Database | 23 additive migrations, row-level security, append-only audit tables. | `backend/migrations/` |
 | AI service | Python FastAPI: OCR, summaries, record questions (LangChain and LangGraph). Runs with a synthetic offline provider only. | `ai-service/` |
 | Patient app | React Native (Expo). | `frontend/apps/patient/` |
 | Doctor web app | React and Vite. Opens a shared link, email code, then only the shared records. | `frontend/apps/doctor/` |
@@ -67,6 +67,21 @@ Run on one machine (4 cores, shared with desktop apps), synthetic data, disposab
 | Frontend real-backend contract | 9 | 0 | |
 
 Total with every suite counted once at its latest result: **847 passed, 0 failed**. The 3 jsonschema errors are not counted as failures but as "not run in the normal environment".
+
+### Follow-up requalification (2026-12-03)
+
+The earlier table remains a record of the 2026-11-06 full regression. The following focused reruns were performed afterward:
+
+| Phase | Latest result | Limit |
+| --- | --- | --- |
+| R4 security | 12/12 passed, rerun after RAG citation validation changed | Synthetic and local only; CFG-16/17 and release checks remain open |
+| R5 email | 9/9 passed | Synthetic adapter only; no real provider or mailbox |
+| R6 clinical/AI safety | Phase 6: 21/21; Phase 7: 24/24; backend typecheck passed | Synthetic only; clinical/model approvals and CFG-10 evaluation remain open |
+| R7 staging readiness | 12/12 passed | Local Docker and disposable PostgreSQL only; no AWS deployment |
+| R8 frontend acceptance | Client 18/18; patient 27/27; quality 5/5; browser 26/26; isolated contracts 9/9 | Initial contract run was 8/9 with one setting-confirmation timeout; isolated rerun passed. No device, screen-reader, deployed-stack or approved load/usability thresholds |
+| R9 E2E and traceability | V-23: 1/1 (10 steps); traceability: 5/5 | Synthetic local flow only; no final release sign-off |
+
+R6 changes enforce exact RAG citation selection and update the regression test for current-source on-demand indexing. R7 updates staging tests for the 23 migrations and removes the web builds' unnecessary Expo tsconfig dependency. Detailed attempts, failures, fixes and exact approval blockers are in `docs/PRD_V2_MODULE_DELIVERY_TRACKER.md` and `docs/PRD_V2_REMAINING_DELIVERY_PHASES.md`. The project remains a local prototype; R2 is BLOCKED and R3–R9 remain PARTIAL or BLOCKED where external approvals or environments are required. No AWS resources were created or changed.
 
 Not run in R9: the backend suites that need a real development database or AWS (live S3 and OCR, canary checks), and anything on a phone, a screen reader or a deployed stack.
 

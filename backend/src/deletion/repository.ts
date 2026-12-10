@@ -4,6 +4,15 @@ import {transaction,type SessionIdentity} from '../auth/security-repository.js';
 export type DeletionState='policy_pending'|'blocked_legal_hold';
 export interface DeletionRequestResult {id:string;state:DeletionState;requested_at:Date;}
 
+/** What the patient may be told about permanent erasure. Never an approval: CFG-12/CFG-18 stay open. */
+export interface ErasurePolicyView {scheduled:boolean;grace_days:number|null;approved:false}
+export async function erasurePolicyView(db:Pick<PatientDatabase,'query'>):Promise<ErasurePolicyView> {
+ try {
+  const r=(await db.query<{mode:string;grace_days:number}>('SELECT mode,grace_days FROM public.deletion_demo_policy',[])).rows[0];
+  return r?.mode==='owner_decided_demo'?{scheduled:true,grace_days:r.grace_days,approved:false}:{scheduled:false,grace_days:null,approved:false};
+ } catch {return {scheduled:false,grace_days:null,approved:false};}
+}
+
 /** Non-destructive: records the request and ends access. Nothing is physically deleted (CFG-12/CFG-18 pending). */
 export function createDeletionRepository(db:PatientDatabase) {
  return {

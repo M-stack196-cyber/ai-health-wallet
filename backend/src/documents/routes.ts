@@ -1,4 +1,5 @@
 import {createDocumentLifecycle} from "./lifecycle.js";
+import { erasurePolicyView } from "../deletion/repository.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import type { AuthenticationConfig } from "../config/auth.js";
@@ -89,7 +90,7 @@ export function createDocumentRoutes(database: PatientDatabase, auth: Authentica
     const id=documentId(req.params.id);
     const result=await database.query<{restricted:boolean}>("SELECT public.restrict_patient_document($1,$2,$3) AS restricted",[id,patientIdentity(req),req.auth!.sessionId!]);
     if(!result.rows[0]?.restricted)throw notFound();
-    res.json({success:true,document_id:id,access_state:"deleted",retention_status:"policy_pending",original_erased:false});
+    res.json({success:true,document_id:id,access_state:"deleted",retention_status:"policy_pending",original_erased:false,erasure:await erasurePolicyView(database)});
   });
   router.patch("/:id", rejectQueryParameters, requireJson, async (req, res) => {
     const id = documentId(req.params.id);

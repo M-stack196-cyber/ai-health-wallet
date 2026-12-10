@@ -47,6 +47,8 @@ const processingConfig={maxAttempts:3,leaseMs:60000,attemptTimeoutMs:120000,hear
 const settings=guardianNotificationConfig({GUARDIAN_NOTIFICATIONS_MODE:'synthetic-offline'},randomBytes(32))!;
 import {createSecurityEmailSandbox} from '../auth/security-email-sandbox.js';
 import {securityEmailConfig} from '../auth/security-email.js';
+import {smtpMessageText,smtpSecurityEmailProvider} from '../auth/smtp-provider.js';
+import {createServer as createTcpServer,type Socket as TcpSocket} from 'node:net';
 import {createSharingRoutes} from '../sharing/routes.js';
 import {sharingConfig} from '../sharing/config.js';
 import type {RagDatabase} from '../rag/repository.js';
@@ -60,7 +62,7 @@ async function document(u:Awaited<ReturnType<typeof user>>,text='Glucose: 90 mg/
  const key=storage.prefix+randomUUID()+'.pdf';objects.set(key,pdf);const d=await createDocumentRepository(db).insert({id:randomUUID(),patientId:u.id,bucket:storage.bucket,key,name:'synthetic.pdf',type:'pdf',mime:'application/pdf',bytes:pdf.length,checksum:createHash('sha256').update(pdf).digest('base64'),category:'lab_report',hospital_name:'Synthetic Hospital',document_date:'2026-01-02'});
  if(processed){const service=createProcessingService(createProcessingRepository(db,processingConfig,u.id)),job=await service.claim();assert.ok(job);assert.equal(await service.persistExtraction({documentId:d.id,patientId:u.id,token:job.lease_token!},{text,method,extractor:{name:'phase7-synthetic',version:'v1'},source:{sha256:d.sha256,pageCount:1,pages:[{page:1,method,...(method==='ocr'?{confidence:50}:{})}]}}),true);}return d;
 }
-async function summary(u:Awaited<ReturnType<typeof user>>,id:string){const repo=createSummaryJobRepository(db,u.id),s=await repo.captureSnapshot(id),{input_sha256:_,...pipeline}=fakeSummaryRecipe('0'.repeat(64));await repo.enqueue(s.id,sourceCatalogue(s),pipeline);const client=createSummaryClient({enabled:true,token:randomBytes(32).toString('hex')},async r=>{const input=JSON.parse(Buffer.from(r.body).toString());return {status:200,body:(async function*(){yield Buffer.from(canonicalSummaryJson({schema_version:1,kind:'medical-summary-output',scope:input.scope,reported_findings:input.facts,educational_explanations:['glucose'],uncertainty:{codes:['page_locations_unavailable'],fact_ids:[]},catalogue_coverage:'all_catalogued',provenance:fakeSummaryRecipe(r.headers['x-summary-input-sha256'])}));})()};});assert.equal(await createSummaryExecutor({...defaultSummaryExecutorConfig,enabled:true,patientId:u.id},{repository:repo,client}).runOnce(),'completed');return (await repo.summaries(id))[0];}
+async function summary(u:Awaited<ReturnType<typeof user>>,id:string){const repo=createSummaryJobRepository(db,u.id),s=await repo.captureSnapshot(id),{input_sha256:_,...pipeline}=fakeSummaryRecipe('0'.repeat(64));await repo.enqueue(s.id,sourceCatalogue(s),pipeline);const client=createSummaryClient({enabled:true,token:randomBytes(32).toString('hex')},async r=>{const input=JSON.parse(Buffer.from(r.body).toString());return {status:200,headers:new Headers({'x-summary-protocol-version':'2','x-summary-attempt-id':r.headers['x-summary-attempt-id']}),body:(async function*(){yield Buffer.from(canonicalSummaryJson({schema_version:1,kind:'medical-summary-output',scope:input.scope,reported_findings:input.facts,educational_explanations:['glucose'],uncertainty:{codes:['page_locations_unavailable'],fact_ids:[]},catalogue_coverage:'all_catalogued',provenance:fakeSummaryRecipe(r.headers['x-summary-input-sha256'])}));})()};});assert.equal(await createSummaryExecutor({...defaultSummaryExecutorConfig,enabled:true,patientId:u.id},{repository:repo,client}).runOnce(),'completed');return (await repo.summaries(id))[0];}
 async function due(patient:string){await admin.query("UPDATE guardian_medical_jobs SET window_start=CASE WHEN kind='routine_digest' THEN statement_timestamp()-interval '1 day' END,window_end=CASE WHEN kind='routine_digest' THEN statement_timestamp()-interval '1 second' END,not_before=statement_timestamp()-interval '1 second',next_attempt_at=statement_timestamp()-interval '1 second' WHERE patient_id=$1 AND state IN ('pending','retry_wait')",[patient]);}
 async function ready(){const u=await user(),g=await guardian(u),d=await document(u);await summary(u,d.id);await worker().scan(u.id);await due(u.id);return {u,g,d};}
 
@@ -84,7 +86,7 @@ before(async()=>{
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_r5_email');}finally{await bootstrap.end();}
  await admin.query('CREATE EXTENSION vector');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 598!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,23);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,27);
  for(const file of files){if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
   const c=await admin.connect();try{await c.query('BEGIN');await c.query(await readFile(new URL('../../migrations/'+file,import.meta.url),'utf8'));await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
  sandboxServer.listen(0,'127.0.0.1');await once(sandboxServer,'listening');sandboxBase='http://127.0.0.1:'+(sandboxServer.address() as any).port;
@@ -341,4 +343,109 @@ test('R5-09 nothing sensitive reaches logs, and the worker command and configura
   assert.throws(()=>securityEmailConfig(env),(e:any)=>!String(e.message).includes(marker)&&!String(e.message).includes('example.com'),'configuration errors name no value');
  assert.equal(securityEmailConfig({}),undefined,'disabled by default');
  assert.throws(()=>securityEmailConfig({AUTH_SECURITY_EMAIL_MODE:'https-relay',AUTH_SECURITY_EMAIL_ENDPOINT:'https://relay.example.invalid/',AUTH_SECURITY_EMAIL_ENCRYPTION_KEY:securityKey.toString('hex'),AUTH_SECURITY_EMAIL_FROM:'a@example.invalid',AUTH_SECURITY_EMAIL_AUTHORIZATION:'Bearer x'}),'a real relay needs explicit provider approval, which is not given');
+});
+
+// ---- C8: real e-mail provider over SMTP (owner-decided demo provider, not an approval). A fake SMTP server on loopback stands in for it. ----
+const SMTP_USER='sender@example.invalid',SMTP_PASSWORD='Synthetic SMTP password 5521';
+type SmtpMode={authReply?:string;rcptReply?:string;dataReply?:string;hang?:boolean;lineBreakInGreeting?:boolean};
+function fakeSmtp(mode:SmtpMode={}){
+ const received:{from:string;to:string[];data:string;authOk:boolean}[]=[];const sockets=new Set<TcpSocket>();let logins=0;
+ const server=createTcpServer(socket=>{
+  sockets.add(socket);socket.on('close',()=>sockets.delete(socket));socket.on('error',()=>undefined);
+  if(mode.hang)return;
+  let buffer='',data:string[]|undefined,from='',to:string[]=[],authOk=false;
+  const send=(line:string)=>socket.write(line+'\r\n');send('220 fake.smtp ready');
+  socket.on('data',chunk=>{
+   buffer+=chunk.toString('utf8');let at;
+   while((at=buffer.indexOf('\r\n'))>=0){
+    const line=buffer.slice(0,at);buffer=buffer.slice(at+2);
+    if(data){if(line==='.'){received.push({from,to,data:data.join('\r\n'),authOk});data=undefined;send(mode.dataReply??'250 2.0.0 OK queued');}else data.push(line.startsWith('..')?line.slice(1):line);continue;}
+    if(/^EHLO /.test(line))send('250-fake.smtp\r\n250 AUTH PLAIN');
+    else if(/^AUTH PLAIN /.test(line)){logins++;const [,user,pass]=Buffer.from(line.slice(11),'base64').toString('utf8').split('\0');authOk=user===SMTP_USER&&pass===SMTP_PASSWORD;send(mode.authReply??(authOk?'235 2.7.0 Accepted':'535 5.7.8 Bad credentials'));}
+    else if(/^MAIL FROM:/.test(line)){from=line.slice(10);to=[];send('250 OK');}
+    else if(/^RCPT TO:/.test(line)){to.push(line.slice(8));send(mode.rcptReply??'250 OK');}
+    else if(line==='DATA'){data=[];send('354 go ahead');}
+    else if(line==='QUIT'){send('221 bye');socket.end();}
+    else send('500 unknown');
+   }
+  });
+ });
+ return {received,get logins(){return logins;},async start(){server.listen(0,'127.0.0.1');await once(server,'listening');return (server.address() as any).port as number;},
+  async stop(){for(const x of sockets)x.destroy();await new Promise<void>(r=>server.close(()=>r()));}};
+}
+const smtpConfig=(port:number,extra:Partial<{tls:boolean;password:string;timeoutMs:number}>={})=>({mode:'smtp' as const,endpoint:'smtp://127.0.0.1:'+port,from:SMTP_USER,encryptionKey:securityKey,timeoutMs:extra.timeoutMs??3000,retrySeconds:1,maxAttempts:3,
+ smtp:{host:'127.0.0.1',port,tls:extra.tls??false,user:SMTP_USER,password:extra.password??SMTP_PASSWORD}});
+
+test('C8-01 a real security e-mail is delivered once over SMTP: right recipient, login used, code inside, nothing left in the database',async()=>{
+ const fake=fakeSmtp(),port=await fake.start();
+ try{
+  const smtp=createSecurityEmailDelivery(db,smtpConfig(port));
+  const p=await register();const before=await deliveryRow(p.email);assert.equal(before.state,'pending');
+  const report=await smtp.drain(50);assert.ok(report.delivered>=1);
+  const mine=fake.received.filter(m=>m.to.includes('<'+p.email+'>'));assert.equal(mine.length,1,'exactly one message for this patient');
+  const m=mine[0];assert.equal(m.authOk,true);assert.equal(m.from,'<'+SMTP_USER+'>');assert.deepEqual(m.to,['<'+p.email+'>']);
+  assert.match(m.data,/^From: <sender@example\.invalid>\r\nTo: <r5-[0-9a-f-]+@example\.invalid>\r\nSubject: Verify your AI Health Wallet email/);
+  assert.match(m.data,/Content-Type: text\/plain; charset=utf-8/);assert.match(m.data,/Message-ID: <[0-9a-f-]+@aihealthwallet\.local>/);
+  assert.ok(m.data.includes('code: '),'the message carries the code');
+  assert.equal(m.data.includes(SMTP_PASSWORD),false,'the SMTP password is never in a message');
+  const row=await deliveryRow(p.email);assert.equal(row.state,'delivered');assert.equal(row.failure_category,null);
+  assert.equal((await admin.query('SELECT count(*)::int n FROM patient_security_email_payloads WHERE delivery_id=$1',[row.id])).rows[0].n,0,'the sealed code is deleted after sending');
+  assert.equal(JSON.stringify(row).includes(SMTP_PASSWORD),false);assert.equal((await smtp.drain(50)).delivered,0,'a delivered message is not sent again');
+  assert.equal(fake.received.filter(x=>x.to.includes('<'+p.email+'>')).length,1);
+ }finally{await fake.stop();}
+});
+
+test('C8-02 SMTP failures are sorted correctly: a wrong login or refused address is final, a busy server is retried, a dead or silent server is a transport or timeout failure',async()=>{
+ const wrongLogin=fakeSmtp(),port1=await wrongLogin.start();
+ try{
+  const p=await register();const bad=createSecurityEmailDelivery(db,smtpConfig(port1,{password:'Another wrong password 9'}));
+  const r=await bad.drain(50);assert.ok(r.failed>=1);const row=await deliveryRow(p.email);assert.equal(row.state,'permanent_failed');assert.equal(row.failure_category,'rejected');
+  assert.equal((await admin.query('SELECT count(*)::int n FROM patient_security_email_payloads WHERE delivery_id=$1',[row.id])).rows[0].n,0,'a final failure deletes the sealed code');
+  assert.equal(wrongLogin.received.length,0,'no message was accepted');
+ }finally{await wrongLogin.stop();}
+ const busy=fakeSmtp({rcptReply:'451 4.3.0 Try again later'}),port2=await busy.start();
+ try{
+  const q=await register();const svc=createSecurityEmailDelivery(db,smtpConfig(port2));await svc.drain(50);
+  const row=await deliveryRow(q.email);assert.equal(row.state,'transient_failed');assert.equal(row.failure_category,'rejected');assert.equal(busy.received.length,0);
+ }finally{await busy.stop();}
+ const refused=fakeSmtp({rcptReply:'550 5.1.1 No such user'}),port3=await refused.start();
+ try{const q=await register();await createSecurityEmailDelivery(db,smtpConfig(port3)).drain(50);assert.equal((await deliveryRow(q.email)).state,'permanent_failed');}finally{await refused.stop();}
+ const dead=await (async()=>{const f=fakeSmtp(),port=await f.start();await f.stop();return port;})();
+ const q=await register();await createSecurityEmailDelivery(db,smtpConfig(dead)).drain(50);
+ assert.equal((await deliveryRow(q.email)).state,'transient_failed');assert.equal((await deliveryRow(q.email)).failure_category,'transport');
+ const silent=fakeSmtp({hang:true}),port4=await silent.start();
+ try{const w=await register();await createSecurityEmailDelivery(db,smtpConfig(port4,{timeoutMs:1000})).drain(50);assert.equal((await deliveryRow(w.email)).failure_category,'timeout');}finally{await silent.stop();}
+});
+
+test('C8-03 the SMTP settings fail closed: the owner flag, a safe connection, a real login and no value in any error',async()=>{
+ const good={AUTH_SECURITY_EMAIL_MODE:'smtp',AUTH_SECURITY_EMAIL_PROVIDER_APPROVED:'true',AUTH_SECURITY_EMAIL_SMTP_USER:'sender@example.invalid',AUTH_SECURITY_EMAIL_SMTP_PASSWORD:SMTP_PASSWORD,
+  AUTH_SECURITY_EMAIL_ENCRYPTION_KEY:securityKey.toString('hex'),AUTH_SECURITY_EMAIL_FROM:'sender@example.invalid'};
+ const ok=securityEmailConfig(good)!;assert.equal(ok.mode,'smtp');assert.deepEqual([ok.smtp!.host,ok.smtp!.port,ok.smtp!.tls],['smtp.gmail.com',465,true],'Gmail over implicit TLS is the default');
+ assert.equal(ok.timeoutMs,10000);assert.equal(ok.authorization,undefined);
+ const refuse=(change:Record<string,string|undefined>)=>assert.throws(()=>securityEmailConfig({...good,...change}),(e:any)=>!String(e.message).includes(SMTP_PASSWORD)&&!String(e.message).includes('example.invalid')&&!String(e.message).includes('gmail'));
+ refuse({AUTH_SECURITY_EMAIL_PROVIDER_APPROVED:'false'});refuse({AUTH_SECURITY_EMAIL_PROVIDER_APPROVED:undefined});
+ refuse({AUTH_SECURITY_EMAIL_SMTP_PASSWORD:'short'});refuse({AUTH_SECURITY_EMAIL_SMTP_PASSWORD:undefined});refuse({AUTH_SECURITY_EMAIL_SMTP_USER:'not-an-address'});
+ refuse({AUTH_SECURITY_EMAIL_SMTP_PASSWORD:'long enough password\r\nMAIL FROM:<x@example.invalid>'});
+ refuse({AUTH_SECURITY_EMAIL_SMTP_TLS:'false'});refuse({AUTH_SECURITY_EMAIL_SMTP_TLS:'maybe'});refuse({AUTH_SECURITY_EMAIL_SMTP_PORT:'70000'});refuse({AUTH_SECURITY_EMAIL_SMTP_HOST:'bad host name'});
+ refuse({AUTH_SECURITY_EMAIL_FROM:'sender@example.invalid\r\nBcc: x@example.invalid'});refuse({AUTH_SECURITY_EMAIL_ENCRYPTION_KEY:'00'.repeat(32)});
+ assert.equal(securityEmailConfig({...good,AUTH_SECURITY_EMAIL_SMTP_HOST:'127.0.0.1',AUTH_SECURITY_EMAIL_SMTP_PORT:'2525',AUTH_SECURITY_EMAIL_SMTP_TLS:'false'})!.smtp!.tls,false,'plain TCP is allowed for loopback only');
+ // the provider itself also refuses plain TCP to a remote host, whatever the settings object says
+ await assert.rejects(smtpSecurityEmailProvider({host:'smtp.example.invalid',port:25,tls:false,user:SMTP_USER,password:SMTP_PASSWORD}).send({idempotencyKey:randomUUID(),from:SMTP_USER,to:'a@example.invalid',subject:'x',text:'y'},new AbortController().signal),
+  (e:any)=>e instanceof EmailDeliveryFailure&&e.category==='rejected'&&e.transient===false);
+ // the worker command fails closed and prints no value
+ const marker=SMTP_PASSWORD,r=spawnSync(process.execPath,['--import','tsx','src/auth/security-email-entry.ts','--drain-once'],{cwd:new URL('../../',import.meta.url).pathname,env:{PATH:process.env.PATH??'',HW_LOCAL_STACK:'1',DB_HOST:socket!,DB_PORT:'55481',DB_NAME:'hw_r5_email',DB_USER:'health_wallet_app',DB_PASSWORD:'unused',JWT_SECRET:randomBytes(32).toString('hex'),...good,AUTH_SECURITY_EMAIL_PROVIDER_APPROVED:'false'} as Record<string,string>,encoding:'utf8'});
+ assert.equal(r.status,1);assert.ok(!r.stderr.includes(marker)&&!r.stdout.includes(marker));
+});
+
+test('C8-04 the message text is built safely: no header injection, dots protected, plain ASCII subject, address checked before any connection',async()=>{
+ const base={idempotencyKey:randomUUID(),from:SMTP_USER,to:'a@example.invalid',subject:'Verify your AI Health Wallet email',text:'Line one\n.hidden dot line\nLine three'};
+ const text=smtpMessageText(base,'id1@aihealthwallet.local',new Date('2026-12-05T10:00:00Z'));
+ assert.ok(text.includes('\r\n..hidden dot line\r\n'),'a line that starts with a dot is protected');assert.ok(text.startsWith('From: <sender@example.invalid>\r\nTo: <a@example.invalid>\r\nSubject: Verify'));
+ assert.ok(text.includes('Date: Sat, 05 Dec 2026 10:00:00 +0000'));assert.equal(text.split('\r\n\r\n').length>=2,true);
+ for(const change of [{to:'a@example.invalid\r\nBcc: x@example.invalid'},{to:'a@example.invalid>,<b@example.invalid'},{to:'two words@example.invalid'},{from:'x@example.invalid\nBcc: y@example.invalid'},
+  {subject:'Hello\r\nBcc: x@example.invalid'},{subject:'Caf\u00e9'},{subject:'x'.repeat(201)},{text:'x'.repeat(4097)},{to:'no-at-sign'}])
+  assert.throws(()=>smtpMessageText({...base,...change},'id2@aihealthwallet.local'),(e:any)=>e instanceof EmailDeliveryFailure&&e.transient===false,JSON.stringify(change).slice(0,60));
+ // a bad address never reaches the network: even with nothing listening, the failure is final, not a retry
+ const dead=await (async()=>{const f=fakeSmtp(),port=await f.start();await f.stop();return port;})();
+ await assert.rejects(smtpSecurityEmailProvider({host:'127.0.0.1',port:dead,tls:false,user:SMTP_USER,password:SMTP_PASSWORD}).send({...base,to:'bad\r\n@example.invalid'},new AbortController().signal),(e:any)=>e.transient===false);
 });

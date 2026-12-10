@@ -19,6 +19,7 @@ import {createOriginalAccess} from "./retrieval.js";
 import {createS3Storage} from "../documents/storage.js";
 import {getDocumentConfig,type S3StorageConfig} from "../config/documents.js";
 import {pool,closeDatabasePool} from "../database/pool.js";
+import {syntheticOriginalMetadata} from "../database/test-fixtures.js";
 import {InvalidProcessingClaim} from "./errors.js";
 
 const config:DigitalPdfConfig={maxFileBytes:5242880,maxPages:100,maxTextCharacters:1000000,maxTextItems:100000,timeoutMs:10000,maxConcurrentExtractions:2};
@@ -37,11 +38,13 @@ test('Phase 2.2C-B digital PDF text extraction',{timeout:180000},async t=>{
  async function parse(bytes:Buffer,options:Partial<DigitalPdfConfig>={}){return extractDigitalPdf(await input(bytes),signal(),{...config,...options});}
  async function fixture(bytes=syntheticDigitalPdf([['Synthetic Digital Report','Glucose 90 mg/dL'],['Synthetic Followup','No clinical interpretation']])){
    const patientId=randomUUID(),documentId=randomUUID();patients.push(patientId);
-   await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic Digital PDF Patient')`,[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
+   await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic Digital PDF Patient','active',clock_timestamp())`,[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
    const aws:S3StorageConfig={bucket:'synthetic-digital-pdf-originals',prefix:'medical-documents/',region:'us-east-1',ownerAccountId:'000000000000',encryption:'AES256'};
    const key=aws.prefix+randomUUID()+'.pdf';
-   await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category)
-     VALUES($1,$2,$3,$4,'synthetic.pdf','pdf','lab_report')`,[documentId,patientId,aws.bucket,key]);documents.push(documentId);
+   const integrity=syntheticOriginalMetadata("pdf",bytes);
+   await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,content_type,size_bytes,sha256)
+     VALUES($1,$2,$3,$4,'synthetic.pdf','pdf','lab_report',$5,$6,$7)`,
+   [documentId,patientId,aws.bucket,key,integrity.contentType,integrity.sizeBytes,integrity.sha256]);documents.push(documentId);
    const service=createProcessingService(createProcessingRepository(pool,lifecycle,patientId));
    let gets=0,observedPath='',corrupt=false;
    const metadata={ContentLength:bytes.length,ContentType:'application/pdf',ServerSideEncryption:'AES256',VersionId:'synthetic-version',ETag:'"synthetic-etag"'};

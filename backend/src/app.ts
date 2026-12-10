@@ -1,6 +1,8 @@
 import {createAdminRoutes} from './admin/routes.js';
 import {getAdminAuthenticationConfig,type AdminAuthenticationConfig} from './admin/config.js';
 import {createGuardianNotificationRoutes} from './guardian-notifications/routes.js';
+import {createDigestRoutes} from './digests/routes.js';
+import {createDigestService} from './digests/service.js';
 import {createSharingRoutes,type SharingOptions} from './sharing/routes.js';
 import {sharingConfig} from './sharing/config.js';
 import {createRagRoutes,type RagOptions} from './rag/routes.js';
@@ -63,6 +65,7 @@ export function createApp(options: { auth?: AuthenticationConfig; admin?: AdminA
   app.use("/api/v1/patients", noStore, routes.profile);
   const admin = options.admin === undefined ? getAdminAuthenticationConfig() : options.admin ?? undefined;
   if (admin) app.use("/api/v1/admin", noStore, createAdminRoutes(options.database ?? pool, auth, admin));
+  { const digestDb = options.database ?? pool; app.use("/api/v1", createDigestRoutes(digestDb, auth, createDigestService(digestDb))); }
   app.use("/api/v1",createGuardianNotificationRoutes(options.documentDatabase ?? options.database ?? pool,auth,documentConfig,storage));
   app.use("/api/v1",createSharingRoutes((options.documentDatabase ?? options.database ?? pool) as RagDatabase,auth,documentConfig,storage,options.sharing??{config:sharingConfig(process.env),mailer:identity.mailer,ragClient:rag.client}));
   app.use("/api/v1",createRagRoutes((options.documentDatabase ?? options.database ?? pool) as RagDatabase,auth,rag));

@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {setTimeout as delay} from 'node:timers/promises';
 import pg from 'pg';
+import {syntheticOriginalMetadata} from '../database/test-fixtures.js';
 const {assertIsolated}=await import(new URL('../../../infrastructure/stage-b/isolation.ts',import.meta.url).href);
 import {getDatabaseConfig} from '../config/env.js';
 import {getProcessingConfig} from '../processing/config.js';
@@ -25,8 +26,11 @@ async function failure(fn:()=>Promise<unknown>,code:string){let found='';try{awa
 async function rejectedSQL(sql:string,values:unknown[],code='23514'){let found='';try{await pool.query(sql,values);}catch(e){found=(e as any).code;}assert.equal(found,code);}
 async function fixture(options:Partial<SummaryJobConfig>={}){
  const patientId=randomUUID(),doc=randomUUID();ownedPatients.push(patientId);
- await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic summary')",[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
- await pool.query("INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category) VALUES($1::uuid,$2::uuid,'synthetic-summary',$1::uuid::text,'synthetic.pdf','pdf','lab_report')",[doc,patientId]);
+ await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic summary','active',clock_timestamp())",[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
+ const original=syntheticOriginalMetadata('pdf');
+ await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,content_type,size_bytes,sha256)
+  VALUES($1::uuid,$2::uuid,'synthetic-summary',$1::uuid::text,'synthetic.pdf','pdf','lab_report',$3,$4,$5)`,
+ [doc,patientId,original.contentType,original.sizeBytes,original.sha256]);
  const ocr=createProcessingService(createProcessingRepository(pool,getProcessingConfig(),patientId));const oc=(await ocr.claim())!;
  await ocr.persistExtraction({documentId:doc,patientId,token:oc.lease_token!},{text:golden.input.source.text,method:'pdf_text',extractor:{name:'synthetic-summary',version:'fixture-v1'},source:{sha256:'a'.repeat(64),pageCount:1,pages:[{page:1,method:'pdf_text'}]}});
  const r=createSummaryJobRepository(pool,patientId,{...defaultSummaryJobConfig,...options});

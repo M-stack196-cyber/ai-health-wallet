@@ -6,6 +6,7 @@ import { test } from "node:test";
 import type { PoolClient } from "pg";
 import { pool, closeDatabasePool } from "./pool.js";
 import { migrationPool, closeMigrationPool } from "./migration-pool.js";
+import { syntheticOriginalMetadata } from "./test-fixtures.js";
 import {
   applyMigration, assertDedicatedDatabase, loadMigrations, MIGRATION_LOCK,
   MigrationError, runMigrations, validateMigrationHistory,
@@ -32,6 +33,20 @@ const indexes = [
   "rag_interaction_sources_interaction_idx", "rag_interaction_sources_document_idx",
   "rag_interaction_sources_grant_idx", "rag_interaction_sources_patient_idx",
 ];
+
+const foreignKeyIndexCoverageSql = `SELECT c.conname FROM pg_constraint c
+  WHERE c.contype = 'f' AND c.connamespace = $1::oid
+  AND NOT EXISTS (SELECT 1 FROM pg_index i
+    JOIN pg_class index_relation ON index_relation.oid = i.indexrelid
+    JOIN pg_am access_method ON access_method.oid = index_relation.relam
+      AND access_method.amname = 'btree'
+    WHERE i.indrelid = c.conrelid AND i.indisvalid AND i.indislive
+      AND i.indpred IS NULL AND i.indnkeyatts >= cardinality(c.conkey)
+      AND (SELECT array_agg(k.attnum ORDER BY k.attnum)
+        FROM unnest(i.indkey) WITH ORDINALITY AS k(attnum, position)
+        WHERE k.position <= cardinality(c.conkey) AND k.position <= i.indnkeyatts)
+      = (SELECT array_agg(fk.attnum ORDER BY fk.attnum)
+        FROM unnest(c.conkey) AS fk(attnum)))`;
 
 async function rejectSQL(client: PoolClient, sql: string, values: unknown[], code: string): Promise<void> {
   await client.query("SAVEPOINT expected_rejection");
@@ -67,17 +82,56 @@ test("Phase 1.4 database verification", { timeout: 60000 }, async (t) => {
       for (const name of tables) assert.ok(actualTables.rows.some((row) => row.tablename === name), name);
       const actualIndexes = await pool.query("SELECT indexname FROM pg_indexes WHERE schemaname = 'public'");
       for (const name of indexes) assert.ok(actualIndexes.rows.some((row) => row.indexname === name), name);
-      const missingIndexes = await pool.query(`SELECT c.conname FROM pg_constraint c
-        WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace
-        AND NOT EXISTS (SELECT 1 FROM pg_index i WHERE i.indrelid = c.conrelid AND i.indisvalid
-          AND i.indpred IS NULL AND (SELECT array_agg(k.key ORDER BY k.position)
-            FROM unnest(i.indkey) WITH ORDINALITY AS k(key, position)
-            WHERE k.position <= cardinality(c.conkey)) = c.conkey)`);
+      const publicSchema = (await pool.query("SELECT 'public'::regnamespace::oid AS oid")).rows[0].oid;
+      const missingIndexes = await pool.query(foreignKeyIndexCoverageSql, [publicSchema]);
       assert.deepEqual(missingIndexes.rows, []);
       const wrongTimes = await pool.query(`SELECT table_name, column_name FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = ANY($1::text[])
         AND column_name LIKE '%\\_at' ESCAPE '\\' AND data_type <> 'timestamp with time zone'`, [tables]);
       assert.deepEqual(wrongTimes.rows, []);
+    });
+
+    await t.test("FK index coverage uses complete searchable B-tree prefixes", async () => {
+      const client = await migrationPool.connect();
+      try {
+        await client.query(`
+          CREATE TEMP TABLE fk_index_parent (
+            a integer, b integer, c integer, x integer,
+            UNIQUE (a, b), UNIQUE (a, b, c)
+          );
+          CREATE TEMP TABLE fk_index_reordered (a integer, b integer,
+            FOREIGN KEY (a, b) REFERENCES fk_index_parent (a, b));
+          CREATE INDEX fk_index_reordered_idx ON fk_index_reordered (b, a);
+          CREATE TEMP TABLE fk_index_reordered_prefix (a integer, b integer, x integer,
+            FOREIGN KEY (a, b) REFERENCES fk_index_parent (a, b));
+          CREATE INDEX fk_index_reordered_prefix_idx ON fk_index_reordered_prefix (b, a, x);
+          CREATE TEMP TABLE fk_index_incomplete (a integer, b integer, c integer,
+            FOREIGN KEY (a, b, c) REFERENCES fk_index_parent (a, b, c));
+          CREATE INDEX fk_index_incomplete_idx ON fk_index_incomplete (b, a);
+          CREATE TEMP TABLE fk_index_include (a integer, b integer,
+            FOREIGN KEY (a, b) REFERENCES fk_index_parent (a, b));
+          CREATE INDEX fk_index_include_idx ON fk_index_include (a) INCLUDE (b);
+          CREATE TEMP TABLE fk_index_unrelated_leading (a integer, b integer, x integer,
+            FOREIGN KEY (a, b) REFERENCES fk_index_parent (a, b));
+          CREATE INDEX fk_index_unrelated_leading_idx ON fk_index_unrelated_leading (x, b, a);
+          CREATE TEMP TABLE fk_index_partial (a integer, b integer,
+            FOREIGN KEY (a, b) REFERENCES fk_index_parent (a, b));
+          CREATE INDEX fk_index_partial_idx ON fk_index_partial (b, a) WHERE a IS NOT NULL;
+        `);
+        const tempSchema = (await client.query("SELECT pg_my_temp_schema() AS oid")).rows[0].oid;
+        const uncovered = await client.query(foreignKeyIndexCoverageSql, [tempSchema]);
+        assert.deepEqual(
+          uncovered.rows.map((row) => row.conname).sort(),
+          [
+            "fk_index_incomplete_a_b_c_fkey",
+            "fk_index_include_a_b_fkey",
+            "fk_index_partial_a_b_fkey",
+            "fk_index_unrelated_leading_a_b_fkey",
+          ].sort(),
+        );
+      } finally {
+        client.release();
+      }
     });
 
     await t.test("migration history detects drift, missing files and out-of-order additions", async () => {
@@ -126,13 +180,16 @@ test("Phase 1.4 database verification", { timeout: 60000 }, async (t) => {
     try {
       await client.query("BEGIN");
       for (const id of [patientA, patientB]) {
-        await client.query(`INSERT INTO public.patients (id, email, password_hash, full_name)
-          VALUES ($1, $2, $3, 'Synthetic Patient')`, [id, id + "@example.invalid", "$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword"]);
+      await client.query(`INSERT INTO public.patients (id, email, password_hash, full_name, account_status, email_verified_at)
+        VALUES ($1, $2, $3, 'Synthetic Patient', 'active', clock_timestamp())`,
+      [id, id + "@example.invalid", "$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword"]);
       }
       for (const [id, owner] of [[documentA, patientA], [documentB, patientB]]) {
+        const original = syntheticOriginalMetadata("pdf");
         await client.query(`INSERT INTO public.medical_documents
-          (id, patient_id, s3_bucket, s3_object_key, original_filename, file_type, category, hospital_name, document_date)
-          VALUES ($1, $2, 'synthetic-private-bucket', $3, 'synthetic.pdf', 'pdf', 'lab_report', 'Synthetic Hospital', '2026-01-01')`, [id, owner, "synthetic/" + id]);
+          (id, patient_id, s3_bucket, s3_object_key, original_filename, file_type, category, hospital_name, document_date, content_type, size_bytes, sha256)
+          VALUES ($1, $2, 'synthetic-private-bucket', $3, 'synthetic.pdf', 'pdf', 'lab_report', 'Synthetic Hospital', '2026-01-01', $4, $5, $6)`,
+        [id, owner, "synthetic/" + id, original.contentType, original.sizeBytes, original.sha256]);
       }
       for (const [id, owner] of [[guardianA, patientA], [guardianB, patientB]]) {
         await client.query(`INSERT INTO public.guardian_contacts (id, patient_id, email, consented_at, consent_version)
@@ -222,7 +279,11 @@ test("Phase 1.4 database verification", { timeout: 60000 }, async (t) => {
         await rejectSQL(client, "UPDATE public.rag_interaction_sources SET sharing_grant_id = NULL WHERE interaction_id = $1", [doctorInteraction], "23503");
         await rejectSQL(client, "UPDATE public.rag_interactions SET sharing_grant_id = NULL WHERE id = $1", [doctorInteraction], "23514");
         const unselected = randomUUID();
-        await client.query("INSERT INTO public.medical_documents (id, patient_id, s3_bucket, s3_object_key, original_filename, file_type, category) VALUES ($1, $2, 'synthetic-bucket', $3, 'synthetic.png', 'png', 'other_medical_document')", [unselected, patientA, unselected]);
+        const original = syntheticOriginalMetadata("png");
+        await client.query(`INSERT INTO public.medical_documents
+          (id, patient_id, s3_bucket, s3_object_key, original_filename, file_type, category, content_type, size_bytes, sha256)
+          VALUES ($1, $2, 'synthetic-bucket', $3, 'synthetic.png', 'png', 'other_medical_document', $4, $5, $6)`,
+        [unselected, patientA, unselected, original.contentType, original.sizeBytes, original.sha256]);
         await rejectSQL(client, insert, [doctorInteraction, unselected, patientA, grantA], "23503");
       });
       await t.test("timeline uses document date with UTC upload fallback and updated_at is maintained", async () => {

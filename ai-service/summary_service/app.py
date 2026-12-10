@@ -10,7 +10,7 @@ from fastapi import FastAPI, Request
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 from summary_contracts.validation import SummaryValidationError, LIMITS, parse_summary_json
-from .protocol import PATH, CONTEXT_HEADERS
+from .protocol import PATH, CONTEXT_HEADERS, PROTOCOL_VERSION, PROTOCOL_VERSION_HEADER, ATTEMPT_ID_HEADER
 from .provider import ModelProvider
 from .workflow import generate_summary
 
@@ -121,7 +121,15 @@ def create_app(config: ServiceConfig | None = None, *, provider: ModelProvider |
         try:
             if request.scope.get('query_string') or sum(len(k)+len(v) for k,v in headers) > 8192:
                 raise Refusal('INVALID_REQUEST', 400)
-            if any(k.lower().startswith(b'x-summary-') and k.decode().lower() not in CONTEXT_HEADERS.values() for k,v in headers):
+            allowed_summary_headers = {name.encode() for name in CONTEXT_HEADERS.values()} | {
+                PROTOCOL_VERSION_HEADER.encode(), ATTEMPT_ID_HEADER.encode()}
+            if any(k.lower().startswith(b'x-summary-') and k.lower() not in allowed_summary_headers for k,v in headers):
+                raise Refusal('INVALID_REQUEST', 400)
+            version = values(PROTOCOL_VERSION_HEADER)
+            attempt_id = values(ATTEMPT_ID_HEADER)
+            if len(version) != 1 or version[0] != PROTOCOL_VERSION.encode():
+                raise Refusal('INVALID_REQUEST', 400)
+            if len(attempt_id) != 1 or re.fullmatch(rb'[0-9a-f]{64}', attempt_id[0]) is None:
                 raise Refusal('INVALID_REQUEST', 400)
             context = {}
             for key, header in CONTEXT_HEADERS.items():
@@ -178,7 +186,10 @@ def create_app(config: ServiceConfig | None = None, *, provider: ModelProvider |
             if work not in done or asyncio.get_running_loop().time() >= end:
                 raise Refusal('DEADLINE_EXCEEDED', 504)
             result = work.result()
-            return Response(result, media_type='application/json', headers={'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'})
+            return Response(result, media_type='application/json', headers={
+                'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
+                'X-Summary-Protocol-Version':PROTOCOL_VERSION,
+                'X-Summary-Attempt-ID':attempt_id[0].decode('ascii')})
         except Refusal as exc:
             return failure(exc.code, exc.status)
         except SummaryValidationError as exc:

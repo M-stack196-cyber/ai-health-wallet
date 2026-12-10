@@ -41,6 +41,13 @@ import {
   type MedicalDocument,
   type Guardian,
   type DeletionRequestResult,
+  type ErasurePolicy,
+  type SupportAccess,
+  type DigestSettings,
+  type DigestSettingsUpdate,
+  type DigestSummary,
+  type DigestDetail,
+  SUPPORT_ACCESS_CONFIRMATION,
   type Timeline,
   type Summary,
   type History,
@@ -84,6 +91,24 @@ export function patientApi(client: ApiClient) {
       client.request(root + "/patients/me/guardian/resend", "POST", {}),
     removeGuardian: () =>
       client.request(root + "/patients/me/guardian", "DELETE"),
+    deletionPolicy: () =>
+      client.request<{ erasure: ErasurePolicy }>(root + "/patients/me/deletion-policy"),
+    digestSettings: () =>
+      client.request<{ settings: DigestSettings }>(root + "/patients/me/digest-settings"),
+    updateDigestSettings: (body: DigestSettingsUpdate) =>
+      client.request<{ settings: DigestSettings }>(root + "/patients/me/digest-settings", "PUT", body),
+    digests: () =>
+      client.request<{ digests: DigestSummary[]; unread: number; next_cursor: string | null }>(root + "/patients/me/digests"),
+    digest: (id: string) =>
+      client.request<{ digest: DigestDetail }>(root + "/patients/me/digests/" + encodeURIComponent(id)),
+    markDigestRead: (id: string) =>
+      client.request<{ read: boolean }>(root + "/patients/me/digests/" + encodeURIComponent(id) + "/read", "POST"),
+    supportAccess: () =>
+      client.request<{ support_access: SupportAccess }>(root + "/patients/me/support-access"),
+    allowSupportAccess: () =>
+      client.request<{ support_access: SupportAccess }>(root + "/patients/me/support-access", "POST", { confirmation: SUPPORT_ACCESS_CONFIRMATION }),
+    endSupportAccess: () =>
+      client.request<{ support_access: SupportAccess }>(root + "/patients/me/support-access/revoke", "POST"),
     requestAccountDeletion: (current_password: string, confirmation: string) =>
       client.request<DeletionRequestResult>(
         root + "/patients/me/deletion-request",
@@ -109,6 +134,7 @@ export function patientApi(client: ApiClient) {
         access_state: string;
         retention_status: string;
         original_erased: boolean;
+        erasure?: ErasurePolicy;
       }>(root + "/documents/" + id(documentId), "DELETE"),
     original: (documentId: string) =>
       client.request<Blob>(

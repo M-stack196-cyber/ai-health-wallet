@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SRS = 'docs/AI_Health_Wallet_Revised_SRS_v4_0.docx'
 PRD = 'docs/AI_Health_Wallet_Module_Wise_PRD_v2_0.docx'
 TRACKER = 'docs/PRD_V2_MODULE_DELIVERY_TRACKER.md'
+CFG_REGISTER = 'docs/CFG_REGISTER.md'
+CFG_STATUSES = {'OPEN', 'CODE_DEFAULT', 'OWNER_DECIDED', 'RESOLVED_BY_DECISION', 'APPROVED'}
 SOURCE_PINS = {
     SRS: '6b4f629fe18dcd3ecb02a61abea2de20e18a380f0dea34f5942e9603d72b2b55',
     PRD: '454a6a2a6c53cbb325cca0e9125da1b1f274506dc0557a8161d1e81fc8339c84',
@@ -85,6 +87,22 @@ def read_tracker(path):
     return rows
 
 
+def read_cfg_register(path):
+    """Return {CFG id: cells}. APPROVED needs an approver, date and evidence."""
+    rows = {}
+    for line in path.read_text(encoding='utf-8').splitlines():
+        if not re.match(r'^\| CFG-\d{2} \|', line):
+            continue
+        cells = [cell.strip() for cell in line.split('|')[1:-1]]
+        require(len(cells) == 8, 'CFG_ROW')
+        require(cells[0] not in rows, 'CFG_DUPLICATE')
+        require(cells[2] in CFG_STATUSES, 'CFG_STATUS')
+        if cells[2] == 'APPROVED':
+            require(cells[5].lower() not in ('', 'none', '-'), 'CFG_APPROVAL_EVIDENCE')
+        rows[cells[0]] = cells
+    return rows
+
+
 def validate(root=ROOT):
     """Validate the current v4/v2 documents and tracker."""
     for relative, expected in SOURCE_PINS.items():
@@ -114,6 +132,10 @@ def validate(root=ROOT):
         rows = source_rows(root / PRD, header, pattern)
         require(len(rows) == expected, f'{prefix}_COUNT')
 
+    cfg_rows = source_rows(root / PRD, 'CFG', r'CFG-\d{2}')
+    register = read_cfg_register(root / CFG_REGISTER)
+    require(set(register) == set(cfg_rows), 'CFG_REGISTER_COVERAGE')
+
     tracker = read_tracker(root / TRACKER)
     require(set(tracker) == set(prd_rows), 'TRACKER_COVERAGE')
     status_counts = {status: 0 for status in STATUSES}
@@ -131,6 +153,7 @@ def validate(root=ROOT):
         'passed': True,
         'counts': COUNTS,
         'status_counts': status_counts,
+        'cfg_register': {status: sum(1 for c in register.values() if c[2] == status) for status in sorted(CFG_STATUSES)},
         'release_complete_modules': 0,
         'production_readiness_claimed': False,
         'source_sha256': SOURCE_PINS,

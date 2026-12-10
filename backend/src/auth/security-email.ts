@@ -2,20 +2,32 @@ import {createCipheriv,createDecipheriv,randomBytes,randomUUID,createHash} from 
 import type {PatientDatabase,PatientConnection} from '../patients/repository.js';
 import type {SecurityMailer,SecurityMailMessage} from './routes.js';
 import {transaction,secretHash,secretId} from './security-repository.js';
+import {smtpSecurityEmailProvider,type SmtpConfig} from './smtp-provider.js';
 
 export interface SecurityEmailConfig {
- mode:'sandbox'|'https-relay'; endpoint:string; from:string; encryptionKey:Uint8Array;
- authorization?:string; timeoutMs:number; retrySeconds:number; maxAttempts:number;
+ mode:'sandbox'|'https-relay'|'smtp'; endpoint:string; from:string; encryptionKey:Uint8Array;
+ authorization?:string; smtp?:SmtpConfig; timeoutMs:number; retrySeconds:number; maxAttempts:number;
 }
 export interface ProviderMessage {idempotencyKey:string;from:string;to:string;subject:string;text:string;}
 export interface SecurityEmailProvider {send(message:ProviderMessage,signal:AbortSignal):Promise<{messageReference?:string}>;}
 export class EmailDeliveryFailure extends Error {
  constructor(readonly category:'transport'|'timeout'|'rejected'|'invalid_receipt',readonly transient:boolean){super('Security email delivery failed.');}
 }
+function smtpSettings(env:NodeJS.ProcessEnv):SmtpConfig {
+ const host=env.AUTH_SECURITY_EMAIL_SMTP_HOST??'smtp.gmail.com',rawPort=env.AUTH_SECURITY_EMAIL_SMTP_PORT??'465',port=Number(rawPort);
+ const user=env.AUTH_SECURITY_EMAIL_SMTP_USER??'',password=env.AUTH_SECURITY_EMAIL_SMTP_PASSWORD??'',tls=(env.AUTH_SECURITY_EMAIL_SMTP_TLS??'true');
+ const loopback=['127.0.0.1','[::1]'].includes(host);
+ if(env.AUTH_SECURITY_EMAIL_PROVIDER_APPROVED!=='true'||!/^[a-z0-9.-]{1,253}$/i.test(host)&&!loopback||!/^\d{1,5}$/.test(rawPort)||!(port>0&&port<65536)
+  ||!/^\S+@\S+\.\S+$/.test(user)||user.length>254||/[\r\n\0]/.test(user)||password.length<8||password.length>256||/[\r\n\0]/.test(password)
+  ||(tls!=='true'&&tls!=='false')||(tls==='false'&&!loopback))throw Error('Production email provider approval/configuration required.');
+ return {host,port,tls:tls==='true',user,password};
+}
 export function securityEmailConfig(env:NodeJS.ProcessEnv):SecurityEmailConfig|undefined {
  const mode=env.AUTH_SECURITY_EMAIL_MODE??'disabled';if(mode==='disabled')return undefined;
- if(mode!=='sandbox'&&mode!=='https-relay')throw Error('Invalid security email configuration.');
- let url:URL;try{url=new URL(env.AUTH_SECURITY_EMAIL_ENDPOINT??'');}catch{throw Error('Invalid security email configuration.');}
+ if(mode!=='sandbox'&&mode!=='https-relay'&&mode!=='smtp')throw Error('Invalid security email configuration.');
+ // C8: SMTP (for example a Gmail account with an App Password). The owner sets AUTH_SECURITY_EMAIL_PROVIDER_APPROVED=true; that flag is an owner decision, not an approval of the provider for real patients.
+ const smtp=mode==='smtp'?smtpSettings(env):undefined;
+ let url:URL;try{url=smtp?new URL('smtp://'+smtp.host+':'+smtp.port):new URL(env.AUTH_SECURITY_EMAIL_ENDPOINT??'');}catch{throw Error('Invalid security email configuration.');}
  if(url.username||url.password||url.hash||url.search)throw Error('Invalid security email configuration.');
  if(mode==='sandbox'&&(url.protocol!=='http:'||!['127.0.0.1','[::1]'].includes(url.hostname)))throw Error('Sandbox must use literal loopback HTTP.');
  if(mode==='https-relay'&&(url.protocol!=='https:'||env.AUTH_SECURITY_EMAIL_PROVIDER_APPROVED!=='true'))throw Error('Production email provider approval/configuration required.');
@@ -24,8 +36,8 @@ export function securityEmailConfig(env:NodeJS.ProcessEnv):SecurityEmailConfig|u
  const auth=env.AUTH_SECURITY_EMAIL_AUTHORIZATION;
  if(mode==='https-relay'&&(!auth||auth.length>4096||/[\r\n]/.test(auth)))throw Error('Production email relay authorization required.');
  const integer=(name:string,fallback:number,min:number,max:number)=>{const raw=env[name]??String(fallback),v=Number(raw);if(!/^\d+$/.test(raw)||!Number.isSafeInteger(v)||v<min||v>max)throw Error('Invalid security email configuration.');return v;};
- return {mode,endpoint:url.toString(),from,encryptionKey:Buffer.from(key,'hex'),authorization:mode==='https-relay'?auth:undefined,
-  timeoutMs:integer('AUTH_SECURITY_EMAIL_TIMEOUT_MS',2000,100,5000),retrySeconds:integer('AUTH_SECURITY_EMAIL_RETRY_SECONDS',30,1,300),maxAttempts:integer('AUTH_SECURITY_EMAIL_MAX_ATTEMPTS',3,1,3)};
+ return {mode,endpoint:url.toString(),from,encryptionKey:Buffer.from(key,'hex'),authorization:mode==='https-relay'?auth:undefined,smtp,
+  timeoutMs:smtp?integer('AUTH_SECURITY_EMAIL_TIMEOUT_MS',10000,1000,15000):integer('AUTH_SECURITY_EMAIL_TIMEOUT_MS',2000,100,5000),retrySeconds:integer('AUTH_SECURITY_EMAIL_RETRY_SECONDS',30,1,300),maxAttempts:integer('AUTH_SECURITY_EMAIL_MAX_ATTEMPTS',3,1,3)};
 }
 export function httpSecurityEmailProvider(config:SecurityEmailConfig):SecurityEmailProvider {
  return {async send(message,signal){
@@ -48,7 +60,9 @@ function encrypt(message:SecurityMailMessage,id:string,key:Uint8Array){
  const nonce=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,nonce);cipher.setAAD(Buffer.from(id));
  return {nonce,ciphertext:Buffer.concat([cipher.update(JSON.stringify({to:message.to,purpose:message.purpose,token:message.token}),'utf8'),cipher.final()]),tag:cipher.getAuthTag()};
 }
-export function createSecurityEmailDelivery(db:PatientDatabase,config:SecurityEmailConfig,provider:SecurityEmailProvider=httpSecurityEmailProvider(config)) {
+/** The provider the configuration selects: SMTP, or the HTTP sandbox or relay. */
+export function securityEmailProvider(config:SecurityEmailConfig):SecurityEmailProvider{return config.smtp?smtpSecurityEmailProvider(config.smtp):httpSecurityEmailProvider(config);}
+export function createSecurityEmailDelivery(db:PatientDatabase,config:SecurityEmailConfig,provider:SecurityEmailProvider=securityEmailProvider(config)) {
  async function enqueue(message:SecurityMailMessage,c:PatientDatabase){
   const challengeId=secretId(message.token);if(!challengeId)throw Error('Invalid security email challenge.');
   const source=(await c.query<{patient_id:string}>(`SELECT c.patient_id FROM public.patient_auth_challenges c JOIN public.patients p ON p.id=c.patient_id

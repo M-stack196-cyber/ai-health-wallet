@@ -19,6 +19,7 @@ import {createProcessingService} from './service.js';
 import {createOriginalAccess,getOriginalScope,type OriginalInput} from './retrieval.js';
 import {getDocumentConfig} from '../config/documents.js';
 import {pool,closeDatabasePool} from '../database/pool.js';
+import {syntheticOriginalMetadata} from '../database/test-fixtures.js';
 
 const signal=()=>new AbortController().signal;
 const config=getOcrConfig(),pdfConfig=getDigitalPdfConfig();
@@ -34,9 +35,12 @@ test('Phase 2.2C-C genuine scanned PDF and image OCR',{timeout:240000},async t=>
  const extract=async(bytes:Buffer,type:'pdf'|'png'|'jpg'|'jpeg'='png',options:Partial<OcrConfig>={})=>extractDocumentText(await input(bytes,type),signal(),{...config,...options},pdfConfig);
  async function fixture(bytes:Buffer,type:'pdf'|'png'='png'){
    const patientId=randomUUID(),documentId=randomUUID();patients.push(patientId);documents.push(documentId);
-   await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic OCR Patient')`,[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
+   await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic OCR Patient','active',clock_timestamp())`,[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
    const key='medical-documents/'+randomUUID()+'.'+type,bucket='synthetic-ocr-originals';
-   await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category) VALUES($1,$2,$3,$4,'synthetic.bin',$5,'lab_report')`,[documentId,patientId,bucket,key,type]);
+   const original=syntheticOriginalMetadata(type,bytes);
+   await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,content_type,size_bytes,sha256)
+     VALUES($1,$2,$3,$4,'synthetic.bin',$5,'lab_report',$6,$7,$8)`,
+   [documentId,patientId,bucket,key,type,original.contentType,original.sizeBytes,original.sha256]);
    const service=createProcessingService(createProcessingRepository(pool,lifecycle,patientId));let observedPath='';
    const storage={bucket,prefix:'medical-documents/',async readOriginal(request:{destination:string;key:string}){
      assert.equal(request.key,key);observedPath=request.destination;await writeFile(request.destination,bytes,{flag:'wx',mode:0o600});return {bytes:bytes.length};

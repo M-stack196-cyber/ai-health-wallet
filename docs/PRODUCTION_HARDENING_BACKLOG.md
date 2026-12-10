@@ -1,0 +1,61 @@
+# Known technical issues and production-hardening backlog
+
+Opened 2026-12-10 at Phase 3 closure. Every item here is **UNRESOLVED** unless it says otherwise. A later passing run does not close an item. An item closes only when its cause is found, a fix or accepted mitigation exists, and a regression test or measurement shows it.
+No CFG item is approved by this document. No tracker status was changed because of it.
+
+## H1. Document upload validation timeout under load (UNRESOLVED, production reliability concern)
+
+**What happened.** `npm run c5:test`, first run on 2026-12-10, test C5-07 (real Ollama): the upload helper got HTTP 422 instead of 201 (`embedding-model.test.ts:114`). The log line just before it is `document-validation-failed cause=timeout`. The same line with `cause=aborted` was seen in the demo backend log on 2026-12-09 while the machine was loaded.
+**Observed conditions.** Real Ollama embeddings (llama-server using about 65% CPU) ran at the same time as uploads, on a 4-core, 7.8 GB machine with a browser and an editor open. Not reproduced on 3 following runs (7/7 each). So the rate is about 1 in 4 `c5` runs, 1 in 1 demo upload during the heavy phase.
+**Why it matters.** `backend/src/documents/integrity.ts` runs validation in a worker thread with a timeout of `max(DOCUMENT_VALIDATION_TIMEOUT_MS, 15000)` ms. If it does not answer in time, the API returns **422 INVALID_DOCUMENT_CONTENT** ("malformed, unsupported or exceeds validation limits"). A slow server therefore tells a patient that a good file is bad. That is both a reliability problem and a wrong error class (a timeout is not a client error).
+**Not established.** Where the time goes: worker start (the worker is a `.ts` file under `tsx` in tests, `.js` in a build), the PDF/image parsing itself, or CPU starvation of the worker thread. I did not measure it.
+**Evidence.** `docs/evidence/PHASE3_C5_RUN1_FAILED_C5-07_validation_timeout_20261210.txt`.
+**Do not** just raise the timeout. First measure (below).
+
+### Follow-up investigation plan (not started)
+1. **Controlled reproduction.** A test that uploads N synthetic files while a fixed CPU load (Ollama embedding loop, or `stress-ng` at set percentages) runs. Record validation time per upload (p50/p95/max), failure rate, and cause tag. Run at least 30 uploads per load level so a 1-in-4 rate is visible.
+2. **CPU and memory contention.** Record CPU, memory and run-queue length (`vmstat`/`pidstat`) during step 1. Find the load level where validation time crosses 15 s.
+3. **Worker isolation.** Check whether a worker thread shares the API event loop's CPU budget. Evaluate a separate process or pool with its own limits, and a compiled `.js` worker versus `tsx` start-up cost.
+4. **Worker concurrency limits.** Today each upload starts its own worker. Measure behaviour at 1, 2, 4, 8 concurrent uploads; decide a cap and a queue with a clear "busy" answer.
+5. **Timeout configuration.** After steps 1 to 4, set the timeout from the measured p99 plus margin, per file type and size. Keep the 15 s minimum only if the data supports it.
+6. **Safe retry.** Define which failures may be retried by the server (validation timeout, not "malformed"). Keep retries idempotent and bounded; never retry on a content verdict.
+7. **HTTP error classification.** Timeout or overload should be 503 (or 504) with a retry hint, not 422. Add a distinct error code. Keep 422 for real content rejections. Add tests for both.
+8. **Graceful degradation.** Decide what the API does when the validator is saturated (queue, reject early with 503, never accept an unvalidated file). Confirm originals are never stored without validation.
+9. **Resource monitoring.** Emit validation duration, queue depth, timeout count and cause as metrics, without file names or content. Define alert thresholds.
+10. **Concurrent upload plus AI inference test.** Make step 1 a permanent regression test (or a nightly check) so this cannot return unnoticed.
+
+## H2. Benchmark statement timeout in `unindexedDocumentIds` (UNRESOLVED)
+
+Synthetic large-corpus benchmark, 2026-12-10 run 1, failed after 1,036 s: `error: canceling statement due to statement timeout`, code `57014`, from `unindexedDocumentIds` (`backend/src/rag/repository.ts`, transaction `statement_timeout` 10 s) called by the post-indexing integrity check (`retrieval-eval.test.ts:203`). Run 2 and the Ollama run passed with the same code.
+Not established: whether the query is slow on its own for a patient with 55 to 97 documents and about 1,800 embedding rows, or only slow under load. Possible factor to check: Phase 3 changed `dimensions=32` (literal) to `dimensions=$5` (parameter) in this query, which can change the query plan. Not tested.
+Next step: run `EXPLAIN (ANALYZE)` on this query against a loaded disposable database, with literal and parameter forms, and under CPU load.
+Evidence: `docs/evidence/PHASE3_SYNTHETIC_RUN1_FAILED_statement_timeout_20261210.txt`.
+
+## H3. Intermittent test failures register (all UNRESOLVED)
+
+| Test | What is known | Log available |
+|---|---|---|
+| P4-01 | Failed on the first `phase4:test` run on 2026-12-10, right after the `/tmp` test links were rebuilt. Test took 49 s. Passed on the next 3 runs (139/139). Cause not found. | **No.** I printed only counts. |
+| P5-01 | Failed on the first `phase5:test` run on 2026-12-10 (the later tests in the file then failed too). Passed on the next 4 runs (16/16). Cause not found. P5-01 takes about 33 s even when it passes. | **No.** Counts only. |
+| C4-05 | Recorded here on the owner's instruction. I did not see C4-05 fail on 2026-12-10, and I found no earlier failure record for it in the tracker. | **No.** |
+| phase5 (earlier) | Tracker, 2026-12-09: 6+ tests failed once, then 12 runs passed. | No. |
+| R4-05 (`r4:test`) | Tracker, 2026-12-09: failed twice in 8 runs with `patient_auth_sessions_check`; suspected three separate `clock_timestamp()` calls in the test. Not proven. | Partly (in the tracker text). |
+| C5-07 | See H1. | Yes. |
+
+**Rule for future runs.** Run these suites with the full output saved (`npm run X:test > log 2>&1`) so the first failure's text is kept. Copy any failing log to `docs/evidence/` before re-running. Possible common cause for the first-run failures: cold start after the `/tmp` environment was rebuilt (first-test timings are long). That is a guess, not a finding.
+
+## H4. Latency tail in the Phase 3 benchmark (UNRESOLVED, not diagnosed)
+
+End-to-end answer p99 rose from 776 ms to 8,448 ms (synthetic) and from 830 ms to 3,407 ms (Ollama) between the post-Phase 2 and post-Phase 3 runs, with unchanged medians. Cause unknown: could be machine load, Phase 3 query changes, or a one-off. Repeat three runs per embedding on an otherwise idle machine before calling it either.
+
+## H5. Environment fragility (UNRESOLVED)
+
+The test environment depends on `/tmp/hw-phase5-pg` and `/tmp/hw-phase3-python`, which disappear when `/tmp` is cleared. On 2026-12-10 I restored `/tmp/hw-phase5-pg` as a link to `~/.local/share/hw-test/phase5-pg` and used `~/.local/share/hw-test/python` through `env.sh`. A permanent location for both would remove a cause of confusing first-run failures.
+
+## H6. Other open items carried from Phase 3 (not new)
+
+- Keyword near-miss rule is a generic-word list (`mri`, `ultrasound`, ...). It does not understand body parts it was never given. 2 synthetic questions now get "not enough evidence" instead of a wrong scan; the right scan is still not found.
+- Documents processed before the synonym change keep old topic labels until reprocessed (`catalogueVersion` was not changed).
+- Refusal wording stays unchanged by owner decision; the clinical decision on it stays open.
+- Synthetic hash is not a real semantic model; Ollama here is an owner demo choice (CFG-02), not an approval.
+EOF

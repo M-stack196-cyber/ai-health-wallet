@@ -13,10 +13,14 @@ export const summaryFailureCodes=['MODEL_FAILED','MODEL_TIMEOUT','INVALID_SUMMAR
 export type StoredSummaryFailure=typeof summaryFailureCodes[number];
 export interface SummaryJobConfig {maxAttempts:number;leaseMs:number;attemptMs:number;retryBaseMs:number;retryMaxMs:number;recoveryBatch:number;}
 export const defaultSummaryJobConfig:Readonly<SummaryJobConfig>=Object.freeze({maxAttempts:3,leaseMs:15000,attemptMs:60000,retryBaseMs:1000,retryMaxMs:30000,recoveryBatch:20});
+const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 export interface SummaryClaim {jobId:string;token:string;}
+export function summaryAttemptId(c:SummaryClaim):string {
+  if(!c||!uuid(c.jobId)||!uuid(c.token))throw new SummaryJobError('INVALID_INPUT');
+  return createHash('sha256').update('ai-health-wallet:summary-attempt:v2\0').update(c.jobId).update('\0').update(c.token).digest('hex');
+}
 export interface SummarySnapshot extends QueryResultRow {id:string;document_id:string;patient_id:string;extraction_id:string;processing_attempt:number;processing_claim_token:string;extracted_text:string;source_metadata:any;extractor_version:string;source_fingerprint:string;}
 export interface SummaryJob extends QueryResultRow {id:string;snapshot_id:string;document_id:string;patient_id:string;pipeline_config:SummaryPipeline;pipeline_fingerprint:string;catalogue_sha256:string;canonical_input:string;input_sha256:string;state:string;attempt_count:number;max_attempts:number;lease_token:string|null;}
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const hash=(s:string)=>createHash('sha256').update(s).digest('hex');
 const live=`j.id=$1 AND j.patient_id=$2 AND j.lease_token=$3 AND j.state='running' AND j.lease_expires_at>clock_timestamp() AND j.attempt_deadline_at>clock_timestamp()`;
 const current=`EXISTS(SELECT 1 FROM public.summary_source_snapshots s WHERE s.id=j.snapshot_id AND s.patient_id=j.patient_id AND public.summary_source_current(s))`;

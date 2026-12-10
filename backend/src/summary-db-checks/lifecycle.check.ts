@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {once} from 'node:events';
 import {setTimeout as delay} from 'node:timers/promises';
 import pg from 'pg';
+import {syntheticOriginalMetadata} from '../database/test-fixtures.js';
 import {createApp} from '../app.js';
 import {closeDatabasePool} from '../database/pool.js';
 import {getDatabaseConfig} from '../config/env.js';
@@ -13,7 +14,7 @@ import {createTokenService} from '../auth/tokens.js';
 import {getProcessingConfig} from '../processing/config.js';
 import {createProcessingRepository} from '../processing/repository.js';
 import {createProcessingService} from '../processing/service.js';
-import {createSummaryJobRepository,defaultSummaryJobConfig,type SummarySnapshot} from '../summaries/jobs.js';
+import {createSummaryJobRepository,defaultSummaryJobConfig,summaryAttemptId,type SummarySnapshot} from '../summaries/jobs.js';
 import {createSummaryClient,fakeSummaryRecipe,SummaryClientError,type SummaryTransport} from '../summaries/client.js';
 import {createSummaryExecutor,defaultSummaryExecutorConfig} from '../summaries/executor.js';
 import {canonicalSummaryJson,parseSummaryJson} from '../summaries/validation.js';
@@ -28,8 +29,11 @@ const {input_sha256:_,...pipeline}=fakeSummaryRecipe('0'.repeat(64));
 function catalogue(s:Readonly<SummarySnapshot>){const a=structuredClone(golden.input.facts);const walk=(v:any)=>{if(v&&typeof v==='object'){if('source_ref'in v)v.source_ref=s.id;Object.values(v).forEach(walk);}};walk(a);return a;}
 async function fixture(completed=true){
  const patient=randomUUID(),doc=randomUUID();patients.push(patient);
- await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic API patient')",[patient,patient+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
- await pool.query("INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category) VALUES($1::uuid,$2,'synthetic-summary-api',$1::uuid::text,'synthetic.pdf','pdf','lab_report')",[doc,patient]);
+ await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic API patient','active',clock_timestamp())",[patient,patient+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
+ const original=syntheticOriginalMetadata('pdf');
+ await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,content_type,size_bytes,sha256)
+  VALUES($1::uuid,$2,'synthetic-summary-api',$1::uuid::text,'synthetic.pdf','pdf','lab_report',$3,$4,$5)`,
+ [doc,patient,original.contentType,original.sizeBytes,original.sha256]);
  const r=createSummaryJobRepository(pool,patient,{...defaultSummaryJobConfig,retryBaseMs:5,retryMaxMs:10});
  if(completed){const service=createProcessingService(createProcessingRepository(pool,getProcessingConfig(),patient));const j=(await service.claim())!;await service.persistExtraction({documentId:doc,patientId:patient,token:j.lease_token!},{text:golden.input.source.text,method:'pdf_text',extractor:{name:'synthetic-api',version:'fixture-v1'},source:{sha256:'a'.repeat(64),pageCount:1,pages:[{page:1,method:'pdf_text'}]}});}
  return {patient,doc,r,token:await tokens.issue(patient)};
@@ -49,11 +53,11 @@ async function http(base:string,path:string,method='GET',body?:unknown,token?:st
 }
 const post=(base:string,f:Awaited<ReturnType<typeof fixture>>,body:unknown={})=>http(base,`/api/v1/documents/${f.doc}/summary-jobs`,'POST',body,f.token);
 function transport(outputChange?:(v:any)=>any):SummaryTransport{return async request=>{
- if(request.headers.authorization!=='Bearer '+'a'.repeat(64))return {status:401,body:(async function*(){yield Buffer.from('{}');})()};
+ if(request.headers.authorization!=='Bearer '+'a'.repeat(64))return {status:401,headers:new Headers(),body:(async function*(){yield Buffer.from('{}');})()};
  const input=parseSummaryJson(request.body,'input') as any;
  const output={...structuredClone(golden.output),scope:input.scope,reported_findings:input.facts,provenance:fakeSummaryRecipe(request.headers['x-summary-input-sha256'])};
  const candidate=outputChange?outputChange(output):output;
- return {status:200,body:(async function*(){yield Buffer.from(canonicalSummaryJson(candidate));})()};
+ return {status:200,headers:new Headers({'x-summary-protocol-version':'2','x-summary-attempt-id':request.headers['x-summary-attempt-id']}),body:(async function*(){yield Buffer.from(canonicalSummaryJson(candidate));})()};
 };}
 function executor(f:Awaited<ReturnType<typeof fixture>>,t:SummaryTransport=transport(),extra:any={},repository=f.r){
  const e=createSummaryExecutor({...defaultSummaryExecutorConfig,enabled:true,patientId:f.patient,heartbeatMs:20,attemptMs:3000,drainMs:1000,pollMs:20,...extra},{repository,client:createSummaryClient({enabled:true,token:'a'.repeat(64),timeoutMs:2000},t)});executors.push(e);return e;
@@ -90,7 +94,7 @@ test('Patient summary APIs and isolated fake executor',{timeout:180000},async t=
  await t.test('concurrent executor invocations admit only one model generation',async()=>{const f=await fixture();await queue(f);let entered=false,cancelled=false;const e=executor(f,blocked(()=>entered=true,()=>cancelled=true));const first=e.runOnce();await until(()=>entered);assert.equal(await e.runOnce(),'busy');await e.stop(true);await first;assert.equal(cancelled,true);});
  await t.test('transient fake service failures schedule bounded retry and later succeed',async t=>{
   const f=await fixture(),j=await queue(f);
-  const failed=executor(f,async()=>({status:503,body:(async function*(){yield Buffer.from('{}');})()}));
+  const failed=executor(f,async()=>({status:503,headers:new Headers(),body:(async function*(){yield Buffer.from('{}');})()}));
   assert.equal(await failed.runOnce(),'failed');
   assert.equal((await f.r.getJob(j.id))!.state,'retry_wait');
   // Completion can precede the last heartbeat's COMMIT/row-lock release.
@@ -105,7 +109,7 @@ test('Patient summary APIs and isolated fake executor',{timeout:180000},async t=
   assert.equal((await f.r.summaries(f.doc)).length,1);
   t.diagnostic(JSON.stringify({kind:'b033-retry-proof',prior_drained:true,database_due:true,attempts:2,publication_count:1}));
  });
- await t.test('authentication failure is permanent and never automatically retried',async()=>{const f=await fixture(),j=await queue(f);await executor(f,async()=>({status:401,body:(async function*(){yield Buffer.from('{}');})()})).runOnce();assert.equal((await f.r.getJob(j.id))!.state,'failed');assert.equal(await executor(f).runOnce(),'idle');});
+ await t.test('authentication failure is permanent and never automatically retried',async()=>{const f=await fixture(),j=await queue(f);await executor(f,async()=>({status:401,headers:new Headers(),body:(async function*(){yield Buffer.from('{}');})()})).runOnce();assert.equal((await f.r.getJob(j.id))!.state,'failed');assert.equal(await executor(f).runOnce(),'idle');});
  await t.test('invalid grounded candidate fails permanently without publication',async()=>{const f=await fixture(),j=await queue(f);await executor(f,transport(out=>{out.reported_findings[0].measurement.value.decimal='999.99';return out;})).runOnce();assert.equal((await f.r.getJob(j.id))!.state,'failed');assert.equal((await f.r.summaries(f.doc)).length,0);});
  await t.test('provider deadline cancels generation and schedules retry',async()=>{const f=await fixture(),j=await queue(f);let cancelled=false;const e=executor(f,blocked(()=>{},()=>cancelled=true),{attemptMs:100});await e.runOnce();assert.equal(cancelled,true);assert.equal((await f.r.getJob(j.id))!.state,'retry_wait');assert.equal((await f.r.summaries(f.doc)).length,0);});
  await t.test('shutdown cancels work and drains all fake transport resources',async()=>{const f=await fixture(),j=await queue(f);let entered=false,cancelled=false;const e=executor(f,blocked(()=>entered=true,()=>cancelled=true));const work=e.runOnce();await until(()=>entered);assert.equal((await e.stop(true)).drained,true);assert.equal(await work,'interrupted');assert.equal(cancelled,true);assert.equal((await f.r.getJob(j.id))!.state,'retry_wait');});
@@ -149,7 +153,7 @@ test('Patient summary APIs and isolated fake executor',{timeout:180000},async t=
  await t.test('later generation failure preserves accepted summary as superseded history',async()=>{const f=await fixture(),b=await app();await post(b,f);await executor(f).runOnce();const first=(await f.r.summaries(f.doc))[0].id;await replace(f);await post(b,f);await executor(f,transport(out=>({...out,advice:'unsupported'}))).runOnce();const result=await http(b,`/api/v1/documents/${f.doc}/summary`,'GET',undefined,f.token);assert.equal(result.status,200);assert.equal(result.data.summary.id,first);assert.equal(result.data.summary.is_current,false);});
  await t.test('cancellation while publication waits rolls back accepted evidence',async()=>{
   const f=await fixture(),j=await queue(f),claimed=(await f.r.claim())!,c={jobId:j.id,token:claimed.lease_token!};
-  const g=await f.r.generationInput(c),client=createSummaryClient({enabled:true,token:'a'.repeat(64)},transport()),out=await client.generate(g.input,g.context),lock=await pool.connect(),abort=new AbortController();let code='';
+  const g=await f.r.generationInput(c),client=createSummaryClient({enabled:true,token:'a'.repeat(64)},transport()),out=await client.generate(g.input,g.context,summaryAttemptId(c)),lock=await pool.connect(),abort=new AbortController();let code='';
   try{await lock.query('BEGIN');await lock.query('SELECT document_id FROM public.document_processing_jobs WHERE document_id=$1 FOR UPDATE',[f.doc]);
    const pending=f.r.publish(c,out,abort.signal).catch(e=>{code=e.code;return false;});await delay(50);abort.abort();await lock.query('COMMIT');assert.equal(await pending,false);
   }finally{await lock.query('ROLLBACK');lock.release();}
@@ -157,17 +161,18 @@ test('Patient summary APIs and isolated fake executor',{timeout:180000},async t=
  });
  await t.test('uncooperative injected I/O prevents further admissions and reports incomplete drain',async()=>{
   const f=await fixture();await queue(f);let release!:(v:any)=>void;
-  const client=createSummaryClient({enabled:true,token:'a'.repeat(64)},()=>new Promise(resolve=>release=resolve));
+  let replyHeaders:Headers|undefined;
+  const client=createSummaryClient({enabled:true,token:'a'.repeat(64)},request=>{replyHeaders=new Headers({'x-summary-protocol-version':'2','x-summary-attempt-id':request.headers['x-summary-attempt-id']});return new Promise(resolve=>release=resolve);});
   const e=createSummaryExecutor({...defaultSummaryExecutorConfig,enabled:true,patientId:f.patient,attemptMs:80,heartbeatMs:20,drainMs:50},{repository:f.r,client});executors.push(e);
   await e.runOnce();assert.equal(client.activeRequests,1);assert.equal((await e.stop(true)).drained,false);assert.equal(await e.runOnce(),'interrupted');
-  release({status:200,body:(async function*(){yield Buffer.from('{}');})()});await until(()=>client.activeRequests===0);assert.equal((await e.stop(true)).drained,true);assert.equal((await f.r.summaries(f.doc)).length,0);
+  release({status:200,headers:replyHeaders!,body:(async function*(){yield Buffer.from('{}');})()});await until(()=>client.activeRequests===0);assert.equal((await e.stop(true)).drained,true);assert.equal((await f.r.summaries(f.doc)).length,0);
  });
  await t.test('executor retry exhaustion is terminal and request cannot reset it',async()=>{
   const f=await fixture(),j=await queue(f);
   for(let n=0;n<3;n++){
    if(n)await until(async()=>(await pool.query<{due:boolean}>(
     'SELECT next_attempt_at<=clock_timestamp() AS due FROM public.medical_summary_jobs WHERE id=$1 AND patient_id=$2',[j.id,f.patient])).rows[0].due);
-   const e=executor(f,async()=>({status:503,body:(async function*(){})()}));
+   const e=executor(f,async()=>({status:503,headers:new Headers(),body:(async function*(){})()}));
    assert.equal(await e.runOnce(),'failed');assert.equal((await e.stop(true)).drained,true);
   }
   assert.equal((await f.r.getJob(j.id))!.state,'failed');assert.equal((await f.r.getJob(j.id))!.attempt_count,3);assert.equal(await executor(f).runOnce(),'idle');

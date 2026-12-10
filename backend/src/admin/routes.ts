@@ -17,6 +17,8 @@ import { mountOpsRoutes } from "./ops-routes.js";
 import type { HealthOptions } from "./health.js";
 import { createAdminStatusViews, deliveryQuery, guardianQuery, shareQuery, statusIdParameter } from "./status-views.js";
 import { createAdminProcessingJobs, jobIdParameter, validateJobListQuery } from "./processing-jobs.js";
+import { createAdminLegalHolds, holdIdParameter, holdNotFound, validateHoldInput } from "./legal-holds.js";
+import { createSupportAccess, validateSupportInput } from "../support-access/repository.js";
 import { createAdminPatientAccounts, patientIdParameter, validatePatientListQuery, type StatusAction } from "./patient-accounts.js";
 
 const denied = () => new ApiError(401, "INVALID_CREDENTIALS", "Invalid credentials or authorization.");
@@ -84,6 +86,37 @@ export function createAdminRoutes(database: PatientDatabase, auth: Authenticatio
       res.status(200).json({ success: true, patient: await accounts.get(id) });
     });
   }
+  const holds = createAdminLegalHolds(database);
+  router.get("/patients/:id/legal-holds", rejectQueryParameters, rejectRequestBody, requireAdmin(tokens, repository, "admin.legal_holds.read"), async (req, res) => {
+    const admin = adminIdentity(req), id = patientIdParameter(req.params.id), list = await holds.list(id);
+    await repository.audit({ actorAdminId: admin.adminId, actorRole: admin.role, action: "admin.legal_holds.read", targetType: "patient_account", targetId: id,
+      scope: list ? { returned: list.length } : { reason: "not_found" }, outcome: list ? "success" : "failure", requestId: admin.requestId });
+    if (!list) throw holdNotFound();
+    res.status(200).json({ success: true, legal_holds: list });
+  });
+  router.post("/patients/:id/legal-holds", requireAdmin(tokens, repository, "admin.legal_holds.manage"), rejectQueryParameters, requireJson, async (req, res) => {
+    const admin = adminIdentity(req), id = patientIdParameter(req.params.id);
+    let input;
+    try { input = validateHoldInput(req.body); } catch (error) { await holds.auditRejected(admin, "admin.legal_holds.place", "patient_account", id); throw error; }
+    const result = await holds.place(admin, id, input);
+    if (result.outcome === "not_found") throw holdNotFound();
+    res.status(201).json({ success: true, legal_hold_id: result.id });
+  });
+  router.post("/legal-holds/:holdId/release", requireAdmin(tokens, repository, "admin.legal_holds.manage"), rejectQueryParameters, rejectRequestBody, async (req, res) => {
+    const admin = adminIdentity(req), result = await holds.release(admin, holdIdParameter(req.params.holdId));
+    if (result.outcome === "not_found") throw holdNotFound();
+    res.status(200).json({ success: true });
+  });
+  const support = createSupportAccess(database);
+  // Status-only look at one patient, and only while that patient has allowed it (1 hour, patient-approved). Denials are audited too.
+  router.post("/patients/:id/support-access/snapshot", requireAdmin(tokens, repository, "admin.support_access.use"), rejectQueryParameters, requireJson, async (req, res) => {
+    const admin = adminIdentity(req), id = patientIdParameter(req.params.id);
+    let input;
+    try { input = validateSupportInput(req.body); } catch (error) { await holds.auditRejected(admin, "admin.support_access.view", "patient_account", id); throw error; }
+    const result = await support.snapshot(admin, id, input);
+    if (result.outcome === "not_granted") throw new ApiError(403, "SUPPORT_ACCESS_NOT_ALLOWED", "The patient has not allowed support access, or it has ended.");
+    res.status(200).json({ success: true, support_snapshot: result.snapshot });
+  });
   const readJobs = requireAdmin(tokens, repository, "admin.processing.read");
   const readAudit = (admin: ReturnType<typeof adminIdentity>, scope: Record<string, unknown>, targetId?: string, outcome: "success" | "failure" = "success") =>
     repository.audit({ actorAdminId: admin.adminId, actorRole: admin.role, action: "admin.processing.read", targetType: "processing_job", targetId, scope, outcome, requestId: admin.requestId });

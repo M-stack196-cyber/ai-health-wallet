@@ -4,6 +4,7 @@ import pg from 'pg';
 import {randomUUID} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {networkInterfaces} from 'node:os';
+import {syntheticOriginalMetadata} from '../database/test-fixtures.js';
 import {getDatabaseConfig} from '../config/env.js';
 import {verifyDatabaseCutoff,proposeCutoff} from '../stage-c/database.js';
 import {createCanaryRepository} from '../processing/background-repository.js';
@@ -17,8 +18,8 @@ const pool=new pg.Pool({...getDatabaseConfig(),max:2,connectionTimeoutMillis:300
 assert.equal((await pool.query("SELECT shobj_description(oid,'pg_database') AS marker FROM pg_database WHERE datname=current_database()")).rows[0].marker,'stage-b:'+run);
 const patients:string[]=[],documents:string[]=[];
 const cutoff='2026-10-21T12:00:00.000Z';
-async function patient(){const id=randomUUID();patients.push(id);await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,'$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword','Synthetic Stage C')",[id,id+'@example.invalid']);return id;}
-async function document(owner:string,uploaded:string){const id=randomUUID();documents.push(id);await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,uploaded_at) VALUES($1,$2,'synthetic-stage-c',$3,'synthetic.pdf','pdf','lab_report',$4)`,[id,owner,'medical-documents/'+id+'.pdf',uploaded]);return id;}
+async function patient(){const id=randomUUID();patients.push(id);await pool.query("INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,'$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword','Synthetic Stage C','active',clock_timestamp())",[id,id+'@example.invalid']);return id;}
+async function document(owner:string,uploaded:string){const id=randomUUID(),original=syntheticOriginalMetadata('pdf');documents.push(id);await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,uploaded_at,content_type,size_bytes,sha256) VALUES($1,$2,'synthetic-stage-c',$3,'synthetic.pdf','pdf','lab_report',$4,$5,$6,$7)`,[id,owner,'medical-documents/'+id+'.pdf',uploaded,original.contentType,original.sizeBytes,original.sha256]);return id;}
 test('Stage C isolated database timestamp and historical exclusion',{timeout:30000},async t=>{
  try{
  const owner=await patient(),control=await patient();

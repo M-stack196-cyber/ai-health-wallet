@@ -58,7 +58,7 @@ before(async()=>{
  assert.equal((await stat(socket)).mode&0o777,0o700);assert.equal(await readFile(socket+'/phase1-owned','utf8'),'identity-security-v1\n');
  const bootstrap=new pg.Client({host:socket,port:55481,user:userInfo().username,database:'postgres'});await bootstrap.connect();
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_r4_security');}finally{await bootstrap.end();}
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,23);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,27);
  for(const f of files){
   if(f.startsWith('0010'))await owner.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(f.startsWith('0005'))await owner.query('GRANT USAGE ON SCHEMA public TO health_wallet_app; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -295,4 +295,57 @@ test('R4-12 error responses stay generic: no driver text, stack, secret or hash 
  const probes=[['GET','/api/v1/documents/'+'9'.repeat(40)],['GET','/api/v1/patients/me%00'],['POST','/api/v1/auth/login'],['GET','/api/v1/nothing/here'],['PUT','/api/v1/patients/me'],['DELETE','/api/v1/documents/not-a-uuid']];
  for(const [m,path] of probes){const r=await call(m,path,{token:p.access,body:m==='GET'?undefined:'{"a":'});assert.ok(r.status>=400&&r.status<500,m+' '+path+' -> '+r.status);}
  const unknown=await call('GET','/api/v1/nothing/here',{token:p.access});assert.equal(unknown.status,404);assert.equal(unknown.json().error.code,'NOT_FOUND');
+});
+
+// ---- Phase C2 (M14-011, M13-008, M13-019, FR-054): logs hold no secrets; every admin route is audited. Synthetic data only.
+/** Collects everything the application prints through console while fn runs. */
+async function captureLogs<T>(fn:()=>Promise<T>){
+ const lines:string[]=[],original={log:console.log,info:console.info,warn:console.warn,error:console.error,debug:console.debug};
+ for(const k of Object.keys(original) as Array<keyof typeof original>)console[k]=(...args:unknown[])=>{lines.push(args.map(x=>x instanceof Error?x.message+(x.stack??''):typeof x==='string'?x:JSON.stringify(x)).join(' '));};
+ try{const value=await fn();return {value,logs:lines.join('\n')};}finally{Object.assign(console,original);}
+}
+test('C2-05 patient and admin sign-in, recovery and session flows never print passwords, codes or tokens',async()=>{
+ const email='r4-'+randomUUID()+'@example.invalid',adminEmail='r4-admin-'+randomUUID()+'@example.invalid';
+ const changed='Brand new synthetic passphrase 982!',wrong='Wrong synthetic passphrase 551!';
+ const {value,logs}=await captureLogs(async()=>{
+  console.warn('c2-probe');                                                 // proves the capture works
+  assert.equal((await jpost('/api/v1/auth/register',{email,password:patientPassword,full_name:'Synthetic C2'})).status,201);
+  const verifyCode=mail.find(m=>m.to===email&&m.purpose==='verify_email')!.token;
+  assert.equal((await jpost('/api/v1/auth/verify-email',{token:verifyCode})).status,200);
+  assert.equal((await jpost('/api/v1/auth/login',{email,password:wrong})).status,401);
+  const first=(await jpost('/api/v1/auth/login',{email,password:patientPassword})).json();
+  assert.equal((await jpost('/api/v1/auth/refresh',{refresh_token:first.refresh_token})).status,200);
+  assert.equal((await jpost('/api/v1/auth/forgot-password',{email})).status,202);
+  const resetCode=mail.filter(m=>m.to===email&&m.purpose==='reset_password').at(-1)!.token;
+  assert.equal((await jpost('/api/v1/auth/reset-password',{token:resetCode,new_password:changed})).status,200);
+  const second=(await jpost('/api/v1/auth/login',{email,password:changed})).json();
+  assert.equal((await jpost('/api/v1/auth/change-password',{current_password:changed,new_password:patientPassword},second.access_token)).status,200);
+  const third=(await jpost('/api/v1/auth/login',{email,password:patientPassword})).json();   // the password change ended the earlier sessions
+  const out=await jpost('/api/v1/auth/logout',{},third.access_token);assert.ok(out.status===200||out.status===204,'logout -> '+out.status);
+  await createAdminAccount(owner,p=>passwords.hash(p),{email:adminEmail,fullName:'Synthetic Admin',role:'config_admin',password:adminPassword});
+  assert.equal((await jpost('/api/v1/admin/auth/login',{email:adminEmail,password:wrong})).status,401);
+  const adminSession=(await jpost('/api/v1/admin/auth/login',{email:adminEmail,password:adminPassword})).json();
+  return {verifyCode,resetCode,first,second,third,adminToken:adminSession.access_token as string};
+ });
+ assert.ok(logs.includes('c2-probe'),'the capture saw the probe');
+ const secrets:Record<string,string>={'patient password':patientPassword,'new password':changed,'wrong password':wrong,'admin password':adminPassword,'verification code':value.verifyCode,'reset code':value.resetCode,
+  'access token 1':value.first.access_token,'refresh token 1':value.first.refresh_token,'access token 2':value.second.access_token,'refresh token 2':value.second.refresh_token,'access token 3':value.third.access_token,'refresh token 3':value.third.refresh_token,'admin token':value.adminToken};
+ for(const [name,secret] of Object.entries(secrets)){assert.ok(typeof secret==='string'&&secret.length>=12,name+' is a real secret');assert.equal(logs.includes(secret),false,name+' appears in the log');}
+});
+
+test('C2-06 every admin route leaves an audit row, whether the call is allowed or denied',async()=>{
+ const token=await adminToken(),count=async()=>(await owner.query('SELECT count(*)::int n FROM public.admin_audit_events')).rows[0].n as number;
+ const fill=(path:string)=>path.replace(/:([A-Za-z]+)/g,(_m,name:string)=>name==='key'?'guardian.digest_window_hours':name==='version'?'1':randomUUID());
+ // Each route gets the kind of request it accepts. A request that is refused for its shape alone is not a privileged action, so it is not expected to be audited.
+ const bodyFor=(r:RouteRef)=>r.method==='GET'?undefined:/\/decision$/.test(r.path)?JSON.stringify({decision:'rejected',reference:'C2 audit coverage check'}):/\/(suspend|reactivate|retry|release)$/.test(r.path)?undefined:'{}';
+ const targets=routes.filter(r=>isAdmin(r)&&r.path!=='/api/v1/admin/auth/login');
+ assert.ok(targets.length>=20,'admin routes found: '+targets.length);
+ const unaudited:string[]=[];
+ for(const r of targets){
+  const before=await count(),res=await call(r.method,fill(r.path),{token,body:bodyFor(r)});
+  assert.ok(!serverFault(res),key(r)+' -> '+res.status);
+  let after=await count();for(let i=0;i<20&&after<=before;i++){await new Promise(done=>setTimeout(done,50));after=await count();}   // the row may land a moment after the reply
+  if(after<=before)unaudited.push(key(r)+' -> '+res.status);
+ }
+ assert.deepEqual(unaudited,[],'admin routes that answered without an audit row');
 });

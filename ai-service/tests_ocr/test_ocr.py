@@ -14,7 +14,7 @@ TOKEN = '1a2b3c4d' * 8
 
 def request(content, media='image/png'):
     document = str(uuid4())
-    return dict(schema_version=1,request_id=str(uuid4()),document_id=document,job_id=document,attempt=1,
+    return dict(schema_version=2,request_id=str(uuid4()),patient_id=str(uuid4()),document_id=document,job_id=document,attempt=1,
                 fence_token=str(uuid4()),media_type=media,source_sha256=hashlib.sha256(content).hexdigest(),
                 content_base64=base64.b64encode(content).decode(),mode='native_or_ocr')
 
@@ -46,11 +46,18 @@ class OcrTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.post('/v1/extractions',json=body,headers=self.headers)).json()['ok'],False)
         body=request(image());body['job_id']=str(uuid4())
         self.assertEqual((await self.client.post('/v1/extractions',json=body,headers=self.headers)).status_code,422)
+        body=request(image());body.pop('patient_id')
+        self.assertEqual((await self.client.post('/v1/extractions',json=body,headers=self.headers)).status_code,422)
+        body=request(image());body['patient_id']='not-a-uuid'
+        self.assertEqual((await self.client.post('/v1/extractions',json=body,headers=self.headers)).status_code,422)
+        body=request(image());body['schema_version']=1
+        self.assertEqual((await self.client.post('/v1/extractions',json=body,headers=self.headers)).status_code,422)
     async def test_png_jpeg_real_ocr_structured_provenance(self):
         for format,mime in [('PNG','image/png'),('JPEG','image/jpeg')]:
             body=request(image(format),mime);r=await self.client.post('/v1/extractions',json=body,headers=self.headers)
             self.assertEqual(r.status_code,200)
-            result=r.json();self.assertTrue(result['ok']);self.assertEqual(result['request_id'],body['request_id'])
+            result=r.json();self.assertTrue(result['ok']);self.assertEqual(result['schema_version'],2);self.assertEqual(result['request_id'],body['request_id'])
+            self.assertEqual(result['patient_id'],body['patient_id'])
             self.assertIn('GLUCOSE',result['extraction']['text'])
             self.assertEqual(result['extraction']['source']['sha256'],body['source_sha256'])
             self.assertEqual(result['structured']['content_trust'],'untrusted_document_data')

@@ -8,6 +8,7 @@ import {credentialSha256} from '../stage-c/credential-files.js';
 import {startOperational} from '../processing/operational-runtime.js';
 import {composeBackground} from '../processing/background-runtime-core.js';
 import {coordinatorKey} from '../processing/background-coordinator.js';
+import {syntheticOriginalMetadata} from '../database/test-fixtures.js';
 const {assertIsolated}=await import(new URL('../../../infrastructure/stage-b/isolation.ts',import.meta.url).href);
 await assertIsolated();
 const {default:pg}=await import('pg');const {getDatabaseConfig}=await import('../config/env.js');
@@ -17,8 +18,8 @@ const extraction={text:'Synthetic offline OCR evidence.',method:'pdf_text',extra
 async function until(check:()=>Promise<boolean>){const end=Date.now()+8000;while(Date.now()<end){if(await check())return;await turn();}throw Error('Synthetic operational condition unavailable');}
 async function fixture(){
  const f=operationalFixture(),owner=f.selection.background.canary.patientId,foreign=randomUUID();
- for(const patient of [owner,foreign])await inspector.query("INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic operational')",[patient,patient+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
- const docs:string[]=[];for(const [patient,when]of [[owner,'2026-10-23T01:00:00.000Z'],[owner,'2026-10-22T00:00:00.000Z'],[foreign,'2026-10-23T01:00:00.000Z']]){const id=randomUUID();docs.push(id);await inspector.query("INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,uploaded_at) VALUES($1,$2,$3,$4,'synthetic.pdf','pdf','lab_report',$5)",[id,patient,f.resources.storage.bucket,'medical-documents/'+id+'.pdf',when]);}
+ for(const patient of [owner,foreign])await inspector.query("INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic operational','active',clock_timestamp())",[patient,patient+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
+ const docs:string[]=[];for(const [patient,when]of [[owner,'2026-10-23T01:00:00.000Z'],[owner,'2026-10-22T00:00:00.000Z'],[foreign,'2026-10-23T01:00:00.000Z']]){const id=randomUUID(),original=syntheticOriginalMetadata('pdf');docs.push(id);await inspector.query("INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,uploaded_at,content_type,size_bytes,sha256) VALUES($1,$2,$3,$4,'synthetic.pdf','pdf','lab_report',$5,$6,$7,$8)",[id,patient,f.resources.storage.bucket,'medical-documents/'+id+'.pdf',when,original.contentType,original.sizeBytes,original.sha256]);}
  const path=f.selection.credentials.directory.path+'/postgres-password.json';const envelope=JSON.parse(Buffer.from(f.data.get(path)!).toString());envelope.password=options.password;const bytes=Buffer.from(JSON.stringify(envelope));f.data.set(path,bytes);f.metadata.get(path)!.size=bytes.length;f.selection.credentials.pins.postgres.sha256=credentialSha256(bytes);
  f.selection.resourcePolicySha256=digest({processing:f.resources.processing,retrieval:f.resources.retrieval,documents:f.resources.documents});f.grant.configurationSha256=operationalConfigIdentity(f.selection);f.pinGrant();
  f.ports.compose=composeBackground;

@@ -143,14 +143,6 @@ export async function pickedForm(
 ) {
   const form = new FormData();
   if (isWeb) {
-    // TEMPORARY DEBUG: development builds only. Remove once web uploads are confirmed working.
-    if (typeof __DEV__ !== "undefined" && __DEV__) {
-      console.log("[DEBUG upload web]", asset.file instanceof Blob, asset);
-      if (!asset.file)
-        console.warn(
-          "[DEBUG upload web] asset.file is missing; falling back to fetch(asset.uri)",
-        );
-    }
     // Browsers cannot send the React Native { uri, name, type } shape; FormData needs a real File/Blob.
     const blob: Blob =
       asset.file ??

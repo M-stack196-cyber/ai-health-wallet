@@ -16,7 +16,7 @@ sys.path.insert(0,str(ROOT/'ai-service'))
 from summary_contracts.validation import canonical_summary_json, summary_input_digest, validate_summary_output, render_summary
 from summary_service.app import create_app, ServiceConfig
 from summary_service.provider import DeterministicFakeProvider
-from summary_service.protocol import PATH, CONTEXT_HEADERS, expected_recipe
+from summary_service.protocol import PATH, CONTEXT_HEADERS, PROTOCOL_VERSION, PROTOCOL_VERSION_HEADER, ATTEMPT_ID_HEADER, expected_recipe
 
 TOKEN='a'*64
 CASES=json.loads((ROOT/'shared/medical-summary/fixtures.json').read_text())['cases']
@@ -24,6 +24,7 @@ BASE=next(c for c in CASES if c['expected']=='OK') if any(c.get('expected')=='OK
 
 def headers(c=BASE):
     return {'authorization':'Bearer '+TOKEN,'content-type':'application/json',
+            PROTOCOL_VERSION_HEADER:PROTOCOL_VERSION,ATTEMPT_ID_HEADER:'c'*64,
             **{v:c['context'][k] for k,v in CONTEXT_HEADERS.items()}}
 def raw(c=BASE):return canonical_summary_json(c['input']).encode()
 def enabled(provider=None, **kwargs):return create_app(ServiceConfig(enabled=True,token=TOKEN,**kwargs),provider=provider or DeterministicFakeProvider())
@@ -75,9 +76,27 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(a.status_code,200);self.assertTrue(a.content==b.content)
         validate_summary_output(a.json(),BASE['input'],BASE['context'],expected_recipe(BASE['context']['input_sha256']))
         self.assertEqual(a.headers['cache-control'],'no-store')
+        self.assertEqual(a.headers[PROTOCOL_VERSION_HEADER],PROTOCOL_VERSION)
+        self.assertEqual(a.headers[ATTEMPT_ID_HEADER],'c'*64)
     async def test_missing_context(self):
         for header in CONTEXT_HEADERS.values():
             h=headers();h.pop(header);self.assertEqual((await post(enabled(),hs=h)).status_code,400)
+    async def test_missing_attempt_metadata(self):
+        for header in (PROTOCOL_VERSION_HEADER,ATTEMPT_ID_HEADER):
+            h=headers();h.pop(header);self.assertEqual((await post(enabled(),hs=h)).status_code,400)
+    async def test_invalid_attempt_metadata(self):
+        for header,value in ((PROTOCOL_VERSION_HEADER,'1'),(ATTEMPT_ID_HEADER,'not-a-digest'),(ATTEMPT_ID_HEADER,'C'*64)):
+            h=headers();h[header]=value;self.assertEqual((await post(enabled(),hs=h)).status_code,400)
+    async def test_duplicate_attempt_metadata(self):
+        for header in (PROTOCOL_VERSION_HEADER,ATTEMPT_ID_HEADER):
+            h=list(headers().items())+[(header,dict(headers())[header])]
+            self.assertEqual((await post(enabled(),hs=h)).status_code,400)
+    async def test_transport_header_names_are_case_insensitive(self):
+        h=headers();h.pop(PROTOCOL_VERSION_HEADER);h.pop(ATTEMPT_ID_HEADER)
+        h['X-Summary-Protocol-Version']=PROTOCOL_VERSION;h['X-Summary-Attempt-ID']='c'*64
+        response=await post(enabled(),hs=h)
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.headers[ATTEMPT_ID_HEADER],'c'*64)
     async def test_foreign_context(self):
         h=headers();h['x-summary-scope-token']='b'*64
         self.assertEqual((await post(enabled(),hs=h)).json()['error']['code'],'SCOPE_MISMATCH')

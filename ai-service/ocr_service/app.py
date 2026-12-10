@@ -38,7 +38,7 @@ def reply(value, status=200):
     return JSONResponse(value, status_code=status, headers={"Cache-Control": "no-store"})
 
 def failure(code, retryable=False, status=422):
-    return reply({"schema_version": 1, "ok": False, "error": {"code": code, "retryable": retryable}}, status)
+    return reply({"schema_version": 2, "ok": False, "error": {"code": code, "retryable": retryable}}, status)
 
 def uuid(value):
     return isinstance(value, str) and str(UUID(value)) == value
@@ -89,9 +89,9 @@ def create_app(config):
                     raise ProcessingFailure("RESOURCE_LIMIT")
             try:
                 value = json.loads(body)
-                keys = {"schema_version", "request_id", "document_id", "job_id", "attempt", "fence_token", "media_type", "source_sha256", "content_base64", "mode"}
-                if (not isinstance(value, dict) or set(value) != keys or type(value["schema_version"]) is not int or value["schema_version"] != 1
-                    or any(not uuid(value[k]) for k in ("request_id", "document_id", "job_id", "fence_token"))
+                keys = {"schema_version", "request_id", "patient_id", "document_id", "job_id", "attempt", "fence_token", "media_type", "source_sha256", "content_base64", "mode"}
+                if (not isinstance(value, dict) or set(value) != keys or type(value["schema_version"]) is not int or value["schema_version"] != 2
+                    or any(not uuid(value[k]) for k in ("request_id", "patient_id", "document_id", "job_id", "fence_token"))
                     or value["job_id"] != value["document_id"] or type(value["attempt"]) is not int or not 1 <= value["attempt"] <= 5
                     or value["mode"] != "native_or_ocr" or value["media_type"] not in ("application/pdf", "image/jpeg", "image/png")
                     or not isinstance(value["source_sha256"], str) or not re.fullmatch(r"[a-f0-9]{64}", value["source_sha256"])):
@@ -121,10 +121,10 @@ def create_app(config):
                     except ValueError:
                         pass
                 category = "prescription" if re.search(r"\bprescription\b", text, re.I) else "lab_report" if re.search(r"\b(lab report|laboratory|glucose)\b", text, re.I) else None
-                return {"schema_version": 1, "ok": True,
-                        **{k: value[k] for k in ("request_id", "document_id", "job_id", "attempt", "fence_token")},
+                return {"schema_version": 2, "ok": True,
+                        **{k: value[k] for k in ("request_id", "patient_id", "document_id", "job_id", "attempt", "fence_token")},
                         "completed_at": datetime.now(timezone.utc).isoformat(),
-                        "extraction": {"text": text, "method": method, "extractor": {"name": "python-poppler-tesseract", "version": "ocr-contract-v1"},
+                        "extraction": {"text": text, "method": method, "extractor": {"name": "python-poppler-tesseract", "version": "ocr-contract-v2"},
                                        "source": {"sha256": value["source_sha256"], "pageCount": len(pages), "pages": [
                                            {k: p[k] for k in ("page", "method", "confidence") if k in p} for p in pages]}},
                         "structured": {"content_trust": "untrusted_document_data", "tools": versions, "pages": pages, "date_suggestion": suggestion,

@@ -10,6 +10,7 @@ import {test} from "node:test";
 import sharp from "sharp";
 import {S3Client} from "@aws-sdk/client-s3";
 import {pool,closeDatabasePool} from "../database/pool.js";
+import {syntheticOriginalMetadata} from "../database/test-fixtures.js";
 import {getDocumentConfig,type S3StorageConfig} from "../config/documents.js";
 import {getAuthenticationConfig} from "../config/auth.js";
 import {createTokenService} from "../auth/tokens.js";
@@ -71,10 +72,12 @@ test('Phase 2.2B secure internal originals with mocked AWS',{timeout:180000},asy
  const jpeg=await sharp({create:{width:3,height:3,channels:3,background:'white'}}).jpeg().toBuffer();
  async function fixture(bytes=png,type:Type='png',active=true,settings:Partial<RetrievalConfig>={}){
    const patientId=randomUUID(),documentId=randomUUID();patients.push(patientId);
-   await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic Retrieval Patient')`,[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
+   await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic Retrieval Patient','active',clock_timestamp())`,[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
    const key=aws.prefix+randomUUID()+'.'+type;
-   await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category)
-     VALUES($1,$2,$3,$4,$5,$6,'lab_report')`,[documentId,patientId,aws.bucket,key,'synthetic.'+type,type]);documents.push(documentId);
+   const original=syntheticOriginalMetadata(type,bytes);
+   await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,content_type,size_bytes,sha256)
+     VALUES($1,$2,$3,$4,$5,$6,'lab_report',$7,$8,$9)`,
+   [documentId,patientId,aws.bucket,key,'synthetic.'+type,type,original.contentType,original.sizeBytes,original.sha256]);documents.push(documentId);
    const repository=createProcessingRepository(pool,lifecycle,patientId);const service=createProcessingService(repository);
    const job=active?await service.claim():undefined;
    const claim:Claim={documentId,patientId,token:job?.lease_token??randomUUID()};

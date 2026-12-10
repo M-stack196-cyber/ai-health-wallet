@@ -20,7 +20,8 @@ class SyntheticEmbeddings(Embeddings):
         if not any(values):values[0]=1
         norm=math.sqrt(sum(v*v for v in values));return [v/norm for v in values]
 
-def chunks(text,pages):
+def split_chunks(text,pages):
+    """Deterministic chunking with UTF-8 byte offsets. No embedding happens here, so any embedder can be used with it."""
     if not isinstance(text,str) or not 0<len(text.encode())<=32768:raise ValueError('INVALID_SOURCE')
     if pages is not None and ('\n\n'.join(p['text'] for p in pages)!=text or [p['page'] for p in pages]!=list(range(1,len(pages)+1))):raise ValueError('INVALID_PAGES')
     splitter=RecursiveCharacterTextSplitter(chunk_size=600,chunk_overlap=80,add_start_index=True,separators=['\n\n','\n',' ',''])
@@ -32,8 +33,14 @@ def chunks(text,pages):
             result.append({'order':len(result),'start_byte':start,'end_byte':start+len(doc.page_content.encode()),'text':doc.page_content,'page':page['page']})
         base+=len(page['text'].encode())+2
     if not result or len(result)>128:raise ValueError('SOURCE_LIMIT')
-    vectors=SyntheticEmbeddings().embed_documents([r['text'] for r in result])
-    return {'chunker':CHUNKER,'model':MODEL,'source_sha256':hashlib.sha256(text.encode()).hexdigest(),'chunks':[{**r,'embedding':v} for r,v in zip(result,vectors)]}
+    return result
+
+def with_embeddings(text,result,vectors,model):
+    return {'chunker':CHUNKER,'model':model,'source_sha256':hashlib.sha256(text.encode()).hexdigest(),'chunks':[{**r,'embedding':v} for r,v in zip(result,vectors)]}
+
+def chunks(text,pages):
+    result=split_chunks(text,pages)
+    return with_embeddings(text,result,SyntheticEmbeddings().embed_documents([r['text'] for r in result]),MODEL)
 
 class AuthorizedEvidenceRetriever(BaseRetriever):
     """Only Node's already scoped SQL evidence can enter this port; no DB access."""

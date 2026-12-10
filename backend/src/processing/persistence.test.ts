@@ -4,6 +4,7 @@ import {setTimeout as delay} from "node:timers/promises";
 import {test} from "node:test";
 import type {PoolClient} from "pg";
 import {pool,closeDatabasePool} from "../database/pool.js";
+import {syntheticOriginalMetadata} from "../database/test-fixtures.js";
 import type {PatientDatabase} from "../patients/repository.js";
 import {createProcessingRepository,type Claim,type ProcessingJob} from "./repository.js";
 import {createProcessingService} from "./service.js";
@@ -20,9 +21,11 @@ test('Phase 2.2C-A lease-fenced extraction persistence',{timeout:180000},async t
  const patients:string[]=[],documents:string[]=[];
  async function fixture(active=true){
   const patientId=randomUUID(),documentId=randomUUID();patients.push(patientId);
-  await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic Persistence Patient')`,[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
-  await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category)
-   VALUES($1,$2,'synthetic-no-aws',$3,'synthetic.pdf','pdf','lab_report')`,[documentId,'synthetic-placeholder',documentId].map((v,i)=>i===1?patientId:v));documents.push(documentId);
+  await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic Persistence Patient','active',clock_timestamp())`,[patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
+  const original=syntheticOriginalMetadata("pdf");
+  await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,content_type,size_bytes,sha256)
+   VALUES($1,$2,'synthetic-no-aws',$3,'synthetic.pdf','pdf','lab_report',$4,$5,$6)`,
+  [documentId,patientId,documentId,original.contentType,original.sizeBytes,original.sha256]);documents.push(documentId);
   const repository=createProcessingRepository(pool,config,patientId),service=createProcessingService(repository);
   const claim=active?identity((await service.claim())!):{documentId,patientId,token:randomUUID()};
   const row=async()=>(await pool.query('SELECT * FROM public.extracted_medical_text WHERE document_id=$1 AND patient_id=$2',[documentId,patientId])).rows[0];

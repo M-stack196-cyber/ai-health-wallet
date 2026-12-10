@@ -46,7 +46,7 @@ export function createPythonOcrProcessor(config:PythonOcrConfig=pythonOcrConfig(
    const combined=AbortSignal.any([signal,AbortSignal.timeout(config.timeoutMs),...(scope?[scope.signal]:[])]);
    const work=(async()=>{
     let response:Response;try{response=await fetch(config.endpoint,{method:'POST',redirect:'error',signal:combined,headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},
-     body:JSON.stringify({schema_version:1,request_id:requestId,document_id:claim.documentId,job_id:claim.documentId,attempt,fence_token:claim.token,
+     body:JSON.stringify({schema_version:2,request_id:requestId,patient_id:claim.patientId,document_id:claim.documentId,job_id:claim.documentId,attempt,fence_token:claim.token,
       media_type:input.type==='pdf'?'application/pdf':input.type==='png'?'image/png':'image/jpeg',source_sha256:digest,content_base64:bytes.toString('base64'),mode:'native_or_ocr'})});}
     catch{throw new ProcessorFailure(combined.aborted?'PROCESSOR_TIMEOUT':'PROCESSOR_FAILED',true);}
     const reader=response.body?.getReader();let size=0;const chunks:Uint8Array[]=[];
@@ -54,8 +54,8 @@ export function createPythonOcrProcessor(config:PythonOcrConfig=pythonOcrConfig(
     finally{await reader?.cancel().catch(()=>{});}
     let raw:Record<string,unknown>;try{raw=JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new ProcessorFailure('INVALID_INPUT',false);}
     if(!response.ok||raw.ok!==true){if(response.status===401||response.status===403)throw new ProcessorFailure('PROCESSOR_FAILED',false);const error=raw.error as {code?:string;retryable?:boolean}|undefined;throw new ProcessorFailure(error?.code==='TIMEOUT'?'PROCESSOR_TIMEOUT':error?.retryable?'PROCESSOR_FAILED':'INVALID_INPUT',error?.retryable===true);}
-    const value=object(raw,['schema_version','ok','request_id','document_id','job_id','attempt','fence_token','completed_at','extraction','structured']);
-    if(value.schema_version!==1||value.request_id!==requestId||value.document_id!==claim.documentId||value.job_id!==claim.documentId||value.attempt!==attempt||value.fence_token!==claim.token
+    const value=object(raw,['schema_version','ok','request_id','patient_id','document_id','job_id','attempt','fence_token','completed_at','extraction','structured']);
+    if(value.schema_version!==2||value.request_id!==requestId||value.patient_id!==claim.patientId||value.document_id!==claim.documentId||value.job_id!==claim.documentId||value.attempt!==attempt||value.fence_token!==claim.token
      ||typeof value.completed_at!=='string'||!Number.isFinite(Date.parse(value.completed_at)))throw new ProcessorFailure('INVALID_INPUT',false);
     const extraction=value.extraction as ExtractionResult;validateExtraction(extraction);
     if(extraction.source.sha256!==digest)throw new ProcessorFailure('INVALID_INPUT',false);

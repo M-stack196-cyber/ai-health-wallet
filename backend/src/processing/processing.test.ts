@@ -3,6 +3,7 @@ import {randomUUID} from "node:crypto";
 import {setTimeout as delay} from "node:timers/promises";
 import {test} from "node:test";
 import {pool,closeDatabasePool} from "../database/pool.js";
+import {syntheticOriginalMetadata} from "../database/test-fixtures.js";
 import type {PatientDatabase} from "../patients/repository.js";
 import {createProcessingRepository,type ProcessingJob,type Claim} from "./repository.js";
 import {createProcessingService} from "./service.js";
@@ -17,15 +18,17 @@ test("Phase 2.2A document processing lifecycle",{timeout:120000},async t=>{
   const patients:string[]=[];const documents:string[]=[];
   async function fixture(overrides:Partial<ProcessingConfig>={}){
     const patientId=randomUUID();patients.push(patientId);
-    await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name) VALUES($1,$2,$3,'Synthetic Lifecycle Patient')`,
+    await pool.query(`INSERT INTO public.patients(id,email,password_hash,full_name,account_status,email_verified_at) VALUES($1,$2,$3,'Synthetic Lifecycle Patient','active',clock_timestamp())`,
       [patientId,patientId+'@example.invalid','$argon2id$v=19$m=65536,t=3,p=1$syntheticSalt$syntheticHashNotAnActualPassword']);
     const settings={...config,...overrides};
     const repository=createProcessingRepository(pool,settings,patientId);
     const service=createProcessingService(repository);
     async function document(status='processing'){
       const id=randomUUID();
-      await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,processing_status)
-        VALUES($1,$2,'synthetic-lifecycle-bucket',$3,'synthetic.pdf','pdf','lab_report',$4)`,[id,patientId,'synthetic/'+id,status]);
+      const original=syntheticOriginalMetadata("pdf");
+      await pool.query(`INSERT INTO public.medical_documents(id,patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,processing_status,content_type,size_bytes,sha256)
+        VALUES($1,$2,'synthetic-lifecycle-bucket',$3,'synthetic.pdf','pdf','lab_report',$4,$5,$6,$7)`,
+      [id,patientId,'synthetic/'+id,status,original.contentType,original.sizeBytes,original.sha256]);
       documents.push(id);return id;
     }
     async function job(id:string){return(await pool.query<ProcessingJob>('SELECT * FROM public.document_processing_jobs WHERE document_id=$1 AND patient_id=$2',[id,patientId])).rows[0];}
