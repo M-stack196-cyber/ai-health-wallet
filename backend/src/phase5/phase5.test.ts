@@ -1,6 +1,7 @@
 import {createRagRoutes} from '../rag/routes.js';
 import {createRagClient,embeddingModel} from '../rag/client.js';
 import {createRagRepository} from '../rag/repository.js';
+import {createRagIndexer} from '../rag/indexer.js';
 import {createRagService} from '../rag/service.js';
 import {createSummaryRoutes} from '../summaries/routes.js';
 import {createSummaryJobRepository} from '../summaries/jobs.js';
@@ -290,4 +291,41 @@ test('PH3-06 date lookup uses the confirmed report date only: not a date written
  const before=await ask(a,'What was my glucose before 2026-02-01?');assert.ok(shows(before,'91 mg/dL','102 mg/dL','77 mg/dL'),'before/since/until narrow nothing');
  const month=await ask(a,'What was my glucose in January 2026?');assert.ok(shows(month,'91 mg/dL'));
  const none=await ask(a,'What was my glucose?');assert.ok(shows(none,'91 mg/dL','102 mg/dL','77 mg/dL'),'no date: nothing is narrowed, undated documents included');
+});
+
+// Phase 5 / Task 4: automatic indexing from the worker path. Synthetic embeddings only; fictional records.
+const vectorRows=(u:Awaited<ReturnType<typeof user>>,doc:string)=>scoped(u,c=>c.query('SELECT count(*)::int n FROM rag_chunk_embeddings WHERE document_id=$1',[doc])).then(r=>r.rows[0].n as number);
+const chunkRows=async(doc:string)=>(await admin.query('SELECT count(*)::int n FROM medical_document_chunks WHERE document_id=$1',[doc])).rows[0].n as number;
+test('IDX-01 the indexer indexes extracted documents of every patient by itself, keeps each patient apart and is idempotent',async()=>{
+ const a=await user(),b=await user(),da=await processed(a,'Glucose: 90 mg/dL\n'+('Synthetic prose. '.repeat(60))),db2=await processed(b,'Hemoglobin: 13 g/dL');
+ assert.equal(await vectorRows(a,da.id),0);
+ const ix=createRagIndexer(db,ragClient(),{maxPatients:1000,maxDocuments:1000});
+ const first=await ix.runOnce();assert.ok(first.indexed>=2);
+ const na=await vectorRows(a,da.id);assert.ok(na>1);assert.equal(na,await chunkRows(da.id));assert.equal(await vectorRows(b,db2.id)>0,true);
+ assert.equal(await vectorRows(a,db2.id),0);   // patient A's scope cannot see patient B's vectors
+ const again=await ix.runOnce();assert.equal(again.indexed,0);assert.equal(await vectorRows(a,da.id),na);   // no duplicates
+ const question=await ask(a,'What are my glucose results?');assert.equal(question.data.result.status,'answered');
+});
+test('IDX-02 a re-extracted document is re-indexed by the indexer and the old vectors are replaced, not added to',async()=>{
+ const u=await user(),d=await processed(u,'Glucose: 90 mg/dL');const ix=createRagIndexer(db,ragClient(),{maxPatients:1000,maxDocuments:1000});await ix.runOnce();const before=await vectorRows(u,d.id);assert.ok(before>=1);
+ const token=randomUUID();await admin.query("UPDATE document_processing_jobs SET state='running',attempt_count=attempt_count+1,started_at=clock_timestamp(),finished_at=NULL,lease_token=$2,lease_expires_at=clock_timestamp()+interval '1 minute',attempt_deadline_at=clock_timestamp()+interval '2 minutes' WHERE document_id=$1",[d.id,token]);
+ await createProcessingService(createProcessingRepository(db,processingConfig,u.id)).persistExtraction({documentId:d.id,patientId:u.id,token},{text:'Glucose: 95 mg/dL',method:'pdf_text',extractor:{name:'phase5-synthetic',version:'v2'},source:{sha256:d.sha256,pageCount:1,pages:[{page:1,method:'pdf_text'}]}});
+ assert.equal(await vectorRows(u,d.id),0);   // old vectors are no longer current
+ assert.ok((await ix.runOnce()).indexed>=1);assert.equal(await vectorRows(u,d.id),await chunkRows(d.id));
+ const texts=(await admin.query('SELECT chunk_text FROM medical_document_chunks WHERE document_id=$1',[d.id])).rows.map(r=>r.chunk_text).join(' ');assert.ok(texts.includes('95 mg/dL'));assert.equal(texts.includes('90 mg/dL'),false);
+});
+test('IDX-03 deleted documents and non-active accounts are never indexed',async()=>{
+ const u=await user(),gone=await processed(u,'Glucose: 90 mg/dL'),s=await user(),susp=await processed(s,'Glucose: 91 mg/dL');
+ await request('/documents/'+gone.id,u.token,undefined,'DELETE');await admin.query("UPDATE patients SET account_status='suspended' WHERE id=$1",[s.id]);
+ await createRagIndexer(db,ragClient(),{maxPatients:1000,maxDocuments:1000}).runOnce();
+ assert.equal((await admin.query('SELECT count(*)::int n FROM rag_chunk_embeddings WHERE document_id=$1',[gone.id])).rows[0].n,0);
+ assert.equal((await admin.query('SELECT count(*)::int n FROM rag_chunk_embeddings WHERE document_id=$1',[susp.id])).rows[0].n,0);
+});
+test('IDX-04 a failing AI service is retried only after a growing delay; indexing resumes when it recovers',async()=>{
+ const u=await user(),d=await processed(u,'Glucose: 90 mg/dL');let clock=1_000_000;let broken=true;const real=ragClient();
+ const flaky={...real,call:async(op:any,body:any,signal?:AbortSignal)=>{if(broken)throw new Error('SYNTHETIC_OUTAGE');return real.call(op,body,signal);}} as typeof real;
+ const ix=createRagIndexer(db,flaky,{maxPatients:1000,maxDocuments:1000,now:()=>clock});
+ const r1=await ix.runOnce();assert.ok(r1.failed>=1);assert.equal(await vectorRows(u,d.id),0);
+ const r2=await ix.runOnce();assert.equal(r2.failed,0);assert.ok(r2.backed_off>=1);   // inside the delay: not tried again
+ broken=false;clock+=31_000;const r3=await ix.runOnce();assert.ok(r3.indexed>=1);assert.ok(await vectorRows(u,d.id)>=1);assert.equal(ix.backoffCount(),0);
 });

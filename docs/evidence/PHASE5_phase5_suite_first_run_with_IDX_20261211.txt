@@ -1,0 +1,69 @@
+
+> backend@1.0.0 phase5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase5
+
+document-validation duration_ms=610 outcome=valid
+✔ P5-01 pgvector capability, metadata dimensions, deterministic chunking, provenance and idempotent indexing (22482.183868ms)
+document-validation duration_ms=362 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=382 outcome=valid
+✔ P5-02 real LangChain/LangGraph path returns patient-only grounded multi-source citations, dates and contradictory values (2176.293893ms)
+document-validation duration_ms=379 outcome=valid
+document-validation duration_ms=366 outcome=valid
+✔ P5-03 no records, pending/failed sources and unsupported questions never invent an answer (1633.824748ms)
+document-validation duration_ms=386 outcome=valid
+✔ P5-04 malicious document/OCR instructions remain inert; ambiguous values are not repaired (667.266409ms)
+document-validation duration_ms=367 outcome=valid
+✔ P5-05 index→delete denies vectors, saved answers, reindex and new context without deleting original (958.610248ms)
+document-validation duration_ms=374 outcome=valid
+✔ P5-06 reprocessing invalidates old vector/answer provenance; reindex updates stable chunk slots without duplicate active rows (1213.986429ms)
+document-validation duration_ms=374 outcome=valid
+✔ P5-07 post-retrieval deletion, provider/citation tampering and account denial fail closed (768.519879ms)
+✔ P5-08 exact versus candidate HNSW benchmark uses owned temporary synthetic vectors only (543.147875ms)
+document-validation duration_ms=365 outcome=valid
+✔ P5-09 real structured extraction pages produce verified page citations; a forged page mapping is rejected (829.925855ms)
+document-validation duration_ms=365 outcome=valid
+✔ P5-10 vector RLS, source restriction and private service failure preserve patient boundaries (999.632891ms)
+document-validation duration_ms=371 outcome=valid
+document-validation duration_ms=363 outcome=valid
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=377 outcome=valid
+✔ C4-05 questions about radiology, discharge and prescription records give exact cited lines, stay in the patient scope, and lab questions still return measurements (3153.664386ms)
+document-validation duration_ms=382 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=397 outcome=valid
+✔ PH2-01 a lab-topic question is answered from measurements only; a related note or a date in the question never makes the answer unavailable (2097.329556ms)
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=361 outcome=valid
+✔ PH3-02 a question that names two lab tests is answered from both, and from nothing else (1447.169601ms)
+document-validation duration_ms=371 outcome=valid
+✔ PH3-04 a question and a report may use different names for the same test (1402.200867ms)
+document-validation duration_ms=360 outcome=valid
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=364 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=365 outcome=valid
+✔ PH3-05 a different scan is never used as an answer, and a date in the question picks the documents with that date (3065.300945ms)
+document-validation duration_ms=361 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=492 outcome=valid
+✔ PH3-06 date lookup uses the confirmed report date only: not a date written in the text, not the upload date, not a missing date; ranges narrow nothing (2390.622598ms)
+document-validation duration_ms=377 outcome=valid
+document-validation duration_ms=383 outcome=valid
+✔ IDX-01 the indexer indexes extracted documents of every patient by itself, keeps each patient apart and is idempotent (1455.107842ms)
+document-validation duration_ms=373 outcome=valid
+✔ IDX-02 a re-extracted document is re-indexed by the indexer and the old vectors are replaced, not added to (1035.262736ms)
+document-validation duration_ms=363 outcome=valid
+document-validation duration_ms=380 outcome=valid
+✔ IDX-03 deleted documents and non-active accounts are never indexed (1039.970645ms)
+document-validation duration_ms=389 outcome=valid
+✔ IDX-04 a failing AI service is retried only after a growing delay; indexing resumes when it recovers (953.88326ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51405.800464
+{"evidenceDirectory":"/tmp/hw-phase1-pg-Av9ejK","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

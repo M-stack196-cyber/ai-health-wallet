@@ -13,6 +13,8 @@ import { createOfflineSummaryRuntime } from "./summaries/offline-runtime.js";
 import { configuredSecurityEmail, securityEmailConfig, securityEmailProvider } from "./auth/security-email.js";
 import { createDigestService } from "./digests/service.js";
 import { createErasureService } from "./deletion/erasure.js";
+import { ragClientFromEnvironment } from "./rag/client.js";
+import { createRagIndexer } from "./rag/indexer.js";
 
 const documents = getDocumentConfig();
 if (!documents.storage) throw new Error("S3 document storage configuration is required for production worker.");
@@ -32,6 +34,11 @@ const mailConfig = securityEmailConfig(process.env);
 const digests = createDigestService(pool as never, mailConfig ? { provider: securityEmailProvider(mailConfig), from: mailConfig.from } : undefined);
 // Does nothing until the database owner switches the owner-decided demo erasure policy on (migration 0024).
 const erasure = createErasureService(pool as never, storage);
+
+// Automatic indexing after extraction. Off unless the AI service is configured, so the worker never starts a model by itself.
+const ragClient = ragClientFromEnvironment();
+const indexer = ragClient && process.env.RAG_AUTO_INDEX === "true" ? createRagIndexer(pool as never, ragClient) : null;
+let lastIndexAt = 0;
 
 const stop = new AbortController();
 for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => stop.abort());
@@ -72,6 +79,11 @@ while (!stop.signal.aborted) {
       event("document-" + result);
     }
     await summaries();
+    if (indexer && Date.now() - lastIndexAt >= 10_000) {
+      lastIndexAt = Date.now();
+      const r = await indexer.runOnce(stop.signal);
+      if (r.indexed || r.failed) event("rag-indexing", { ...r });
+    }
     await erase();
   } catch (err) {
     event("loop-error", { message: err instanceof Error ? err.message : "unknown" });
