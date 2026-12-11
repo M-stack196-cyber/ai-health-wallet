@@ -1,0 +1,42 @@
+
+> backend@1.0.0 documents:test
+> tsx --test src/documents/integrity.test.ts src/documents/storage.test.ts
+
+document-validation duration_ms=2115 outcome=valid
+✔ H1-01 a valid PDF passes validation (2142.912612ms)
+document-validation duration_ms=264 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+✔ H1-02 a malformed PDF is a content rejection: 422 INVALID_DOCUMENT_CONTENT (272.880895ms)
+document-validation-failed cause=timeout
+document-validation duration_ms=3 outcome=timeout
+document-validation duration_ms=2 outcome=aborted
+document-validation-failed cause=aborted
+✔ H1-03 a validation timeout on a VALID file is a retryable 503, never a 422 (12.97435ms)
+✔ H1-04 a client abort is 400 UPLOAD_INTERRUPTED, not a content verdict (11.658739ms)
+document-validation duration_ms=624 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=645 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=1104 outcome=valid
+document-validation duration_ms=1151 outcome=valid
+✔ H1-05 four validations at once all finish with the right verdicts (valid x2, malformed x2) (1158.158592ms)
+✔ H1-06 the log line carries duration and outcome but no path or file name (514.675735ms)
+▶ Phase 2.1 AWS SDK adapter with no AWS network calls
+  ✔ encrypted conditional PutObject is confined to expected owner/bucket/prefix (12.420905ms)
+  ✔ unsafe public access, ownership or encryption fail before any write (2.249802ms)
+  ✔ a bucket with no policy remains allowed when other private controls pass (9.600165ms)
+  ✔ presigned GET uses attachment, cache controls, exact version and bounded expiry (1.917844ms)
+  ✔ missing objects and unsafe storage conditions never yield a URL (1.302658ms)
+  ✔ reference traversal/foreign prefixes are denied before any SDK call (1.088486ms)
+  ✔ conditional write conflicts never authorize cleanup of existing keys (5.146574ms)
+  ✔ cleanup uses exact returned version and handles lost upload acknowledgements (1.215747ms)
+  ✔ approved SSE-KMS settings flow into private checks and upload encryption (12.733248ms)
+✔ Phase 2.1 AWS SDK adapter with no AWS network calls (79.113253ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4476.668135

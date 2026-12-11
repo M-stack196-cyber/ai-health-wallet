@@ -1,0 +1,37 @@
+
+> backend@1.0.0 c5r:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5r
+
+document-validation duration_ms=15002 outcome=timeout
+document-validation-failed cause=timeout
+✖ R-EVAL deterministic retrieval evaluation on the development set and a held-out set (123431.500397ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139404.765459
+
+✖ failing tests:
+
+test at src/rag/retrieval-eval.test.ts:1:18211
+✖ R-EVAL deterministic retrieval evaluation on the development set and a held-out set (123431.500397ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  503 !== 201
+  
+      at processed (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/retrieval-eval.test.ts:118:92)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/retrieval-eval.test.ts:201:124)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 503,
+    expected: 201,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-7Y3xNu","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

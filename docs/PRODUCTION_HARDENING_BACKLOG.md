@@ -37,6 +37,8 @@ Not established: whether the query is slow on its own for a patient with 55 to 9
 Next step: run `EXPLAIN (ANALYZE)` on this query against a loaded disposable database, with literal and parameter forms, and under CPU load.
 Evidence: `docs/evidence/PHASE3_SYNTHETIC_RUN1_FAILED_statement_timeout_20261210.txt`.
 
+**Acceptance check, 2026-12-11 (open, scheduled for production-hardening work):** right after a restart the first validation exceeded 15 s (cold disk; `PHASE3_1_ACCEPT_benchmark_synthetic_run3_FAILED_first_validation_cold_start_timeout_20261211.txt`). Candidate: warm the validator at server start. Also open: worker concurrency cap, resource isolation, monitoring and alerting, concurrent upload plus AI workload test.
+
 ## H3. Intermittent test failures register (all UNRESOLVED; Phase 3.1 kept full first-run logs)
 
 Phase 3.1 first runs, all logs in `docs/evidence/PHASE3_1_*`: phase4 139/139, phase5 16/16, phase6 27/27, phase7 24/24, c5 8/8, phase2 33/33, documents closure 25/25. No P4-01, P5-01 or C4-05 failure appeared in these first runs. That does **not** close them. One stall (H1) did appear in a C5 run, with a full log.
@@ -55,7 +57,7 @@ Phase 3.1 first runs, all logs in `docs/evidence/PHASE3_1_*`: phase4 139/139, ph
 
 ## H4. Latency tail in the Phase 3 benchmark (PARTLY EXPLAINED in Phase 3.1; not a code regression, not fully closed)
 
-**Phase 3.1 findings.** (1) In both Phase 3 runs every slow answer belonged to patient p20 (all 10 questions, 7 s synthetic, 3.4 s Ollama). (2) p20 run alone twice on the same code: first run 8 of 10 fast (0.18 to 0.62 s) and the two `similar_docs` questions at 5.7 s; second run all 10 between 0.47 and 0.87 s. So it is not deterministic and not specific to p20's data. (3) Stage timing (probes, since removed) at 61 documents: unindexed check 110 to 220 ms, retrieval 130 to 600 ms, saving the answer about 270 to 340 ms, AI answer step under 100 ms. The database steps dominate because the currency check hashes the full extracted text per row. (4) The host was swapping during these runs (see H1). **Conclusion:** the tail is mostly host stalls hitting a database-heavy path of about 0.5 to 0.9 s. The H2 fix removes one cause of large spikes. **Still open:** the baseline per-question cost, and a re-run of the full benchmark three times on an idle host with enough memory. Retrieval was rewritten once (per-snapshot CTE) and reverted because it was not shown to help.
+**Phase 3.1 findings.** (1) In both Phase 3 runs every slow answer belonged to patient p20 (all 10 questions, 7 s synthetic, 3.4 s Ollama). (2) p20 run alone twice on the same code: first run 8 of 10 fast (0.18 to 0.62 s) and the two `similar_docs` questions at 5.7 s; second run all 10 between 0.47 and 0.87 s. So it is not deterministic and not specific to p20's data. (3) Stage timing (probes, since removed) at 61 documents: unindexed check 110 to 220 ms, retrieval 130 to 600 ms, saving the answer about 270 to 340 ms, AI answer step under 100 ms. The database steps dominate because the currency check hashes the full extracted text per row. (4) The host was swapping during these runs (see H1). **Acceptance update, 2026-12-11:** after the H2 fix the full benchmark gave p99 2.5 s (synthetic) and 0.7 s (Ollama) with identical answers, on a freshly restarted machine. That is encouraging but is **not controlled evidence** about cause; H4 stays OPEN. **Earlier working conclusion (not proven):** the tail is mostly host stalls hitting a database-heavy path of about 0.5 to 0.9 s. The H2 fix removes one cause of large spikes. **Still open:** the baseline per-question cost, and a re-run of the full benchmark three times on an idle host with enough memory. Retrieval was rewritten once (per-snapshot CTE) and reverted because it was not shown to help.
 
 ### Original record
 
@@ -74,3 +76,11 @@ The test environment depends on `/tmp/hw-phase5-pg` and `/tmp/hw-phase3-python`,
 - Documents processed before the synonym change keep old topic labels until reprocessed (`catalogueVersion` was not changed).
 - Refusal wording stays unchanged by owner decision; the clinical decision on it stays open.
 - Synthetic hash is not a real semantic model; Ollama here is an owner demo choice (CFG-02), not an approval.
+
+## H7. Local AI-service call failed once in a benchmark run (UNRESOLVED, undiagnosed)
+
+2026-12-10 acceptance run 1: 503 `RAG_UNAVAILABLE` from the direct embedding call to the local Python service after 24.6 min; the client hides the cause. Not repeated in run 4 or the Ollama run. Log: `PHASE3_1_ACCEPT_benchmark_synthetic_run_20261210.txt`. Next step: make the client keep a safe error class (no body or secrets) in logs.
+
+## H8. Legacy test hygiene (RESOLVED in the acceptance check, with one open item)
+
+`documents.test.ts` used the development database when run bare; now guarded. One leftover synthetic patient row remains in the development database pending the owner's approval to delete (see closure report).

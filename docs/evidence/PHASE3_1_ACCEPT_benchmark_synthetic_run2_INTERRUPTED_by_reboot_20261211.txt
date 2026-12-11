@@ -1,0 +1,4 @@
+
+> backend@1.0.0 c5r:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5r
+

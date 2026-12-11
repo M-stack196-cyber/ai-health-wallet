@@ -1,0 +1,1 @@
+synthetic4 exit=0

@@ -73,6 +73,8 @@ class FakeStorage implements DocumentStorage {
 test("Phase 2.1 authenticated document management", { timeout: 180000 }, async (t) => {
   const auth = { ...getAuthenticationConfig(), jwtKey: new Uint8Array(randomBytes(32)), rateLimitMax: 100 };
   const config = { ...getDocumentConfig(), maxFileBytes: 4096, uploadRateLimitMax: 100 };
+  // This legacy suite writes to the database named in backend/.env. Only the isolated Stage-B runners (which set this flag after their isolation check) may run it.
+  if (process.env.DOCUMENTS_TEST_ISOLATED !== "1") throw new Error("documents.test.ts needs the isolated Stage-B runner (DOCUMENTS_TEST_ISOLATED=1); it must not run against a development database.");
   const storage = new FakeStorage();
   const nonce = randomUUID();
   const emails = ["documents-a-", "documents-b-"].map(prefix => prefix + nonce + "@example.invalid");

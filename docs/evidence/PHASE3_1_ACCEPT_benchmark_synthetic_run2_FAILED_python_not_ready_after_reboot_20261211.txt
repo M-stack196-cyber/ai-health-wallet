@@ -1,0 +1,23 @@
+
+> backend@1.0.0 c5r:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c5r
+
+✖ R-EVAL deterministic retrieval evaluation on the development set and a held-out set (93672.001374ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 137997.67423
+
+✖ failing tests:
+
+test at src/rag/retrieval-eval.test.ts:1:18211
+✖ R-EVAL deterministic retrieval evaluation on the development set and a held-out set (93672.001374ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/retrieval-eval.test.ts:54:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/rag/retrieval-eval.test.ts:97:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+{"evidenceDirectory":"/tmp/hw-phase1-pg-AZCvnl","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

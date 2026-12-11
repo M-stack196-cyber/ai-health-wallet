@@ -2,9 +2,9 @@ import {spawn} from 'node:child_process';
 import {mkdir,writeFile,cp} from 'node:fs/promises';
 import {assertIsolated} from '../stage-b/isolation.js';
 await assertIsolated();
-const base={...process.env,PROCESSING_SERVICE_ENABLED:'false',AWS_EC2_METADATA_DISABLED:'true'};
+const base={...process.env,PROCESSING_SERVICE_ENABLED:'false',AWS_EC2_METADATA_DISABLED:'true',DOCUMENTS_TEST_ISOLATED:'1'};
 const commands:[string,string[]][]=[['bootstrap',['node','--import','tsx','../infrastructure/summary-db/bootstrap.ts']],['migrations',['npm','run','db:migrate']],
- ['database',['npm','run','db:test']],['security',['npm','run','db:security:test']],['authentication',['npm','run','auth:test']],['documents',['npm','run','documents:test']],
+ ['database',['npm','run','db:test']],['security',['npm','run','db:security:test']],['authentication',['npm','run','auth:test']],['documents',['npm','run','documents:stage-b:test']],
  ['b02-contracts',['npm','run','contracts:b02:test']],['b03-contracts',['npm','run','contracts:b03:test']],['processing',['npm','run','processing:test']],['runner',['npm','run','integration:s3-ocr:test']],['stage-a',['npm','run','processing:service:test']],
  ['stage-b',['npm','run','processing:service:db:test']],['b03-db',['npm','run','processing:b03:db:test']],['stage-c',['npm','run','integration:stage-c:test']],['stage-c-db',['npm','run','integration:stage-c:db:test']],['summary-jobs',['npm','run','summaries:jobs:db:test']],['typecheck',['npm','run','typecheck']],['build',['npm','run','build']],['disabled',['node','dist/processing/background-entry.js']],['summary-disabled',['node','dist/summaries/executor-entry.js']]];
 await mkdir('/work/results',{mode:0o700});const receipts:unknown[]=[];
