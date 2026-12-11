@@ -1,0 +1,37 @@
+
+> backend@1.0.0 phase7:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase7
+
+✔ P7-01 synthetic-only gates, default 24h policy and uncertainty-aware versioned demo comparisons (20424.094086ms)
+✔ P7-02 only processing+current-summary readiness; 24h grouping, scoped content, originals and deduplication (1863.009516ms)
+✔ P7-03 absent/pending/expired/revoked guardians receive no medical mail (1762.312689ms)
+✔ P7-04 queued routine jobs reauthorize removal/replacement immediately before provider handoff (1224.277637ms)
+✔ P7-05 transient delivery retries use stable content, references and idempotency key (897.704926ms)
+✔ P7-06 permanent failure and exhausted transient budget remain observable and bounded (1368.816176ms)
+✔ P7-07 accepted message with lost receipt is retried idempotently once, not duplicated (767.20426ms)
+✔ P7-08 stale worker lease recovery and concurrent drains do not duplicate a batch (811.013765ms)
+✔ P7-09 separate prompt synthetic alert does not wait for summary readiness or routine window (887.035296ms)
+✔ P7-10 serious pending/revoked/removed/replaced guardians denied; indeterminate never becomes an alert (2413.777288ms)
+✔ P7-11 deleted/restricted sources excluded before first send; retries and serious jobs cannot bypass deletion (1889.637033ms)
+✔ P7-12 every retry rechecks current guardian; source and recipient identity are not redirected (3612.857323ms)
+✔ P7-13 provider handoff serializes with removal; completed removal denies all future sends/references (655.651883ms)
+✔ P7-14 cross-patient constraints, no arbitrary recipient, expiring references and append-only safe audit (1169.195836ms)
+✔ P7-15 rule/policy versions cannot drift across retries; later digest windows admit only new sources (3788.309752ms)
+✔ P7-16 explicit worker tick discovers eligible summaries and sends only due jobs (789.218512ms)
+✔ P7-17 timeout and invalid provider receipts remain observable without false delivery success (1355.69948ms)
+✔ P7-18 patient notification status cannot expose deleted/restricted source-derived findings (1134.328384ms)
+✔ P7-19 inactive rule versions and withdrawn demo-rule status cannot authorize alerts (843.816536ms)
+✔ P7-20 an admin suspending the patient cuts off guardian report links and notifications, and reactivation revives no old link (1169.736589ms)
+✔ R6-06 admin rule edits and approval-like requests change nothing that decides an alert (CFG-06) (900.581273ms)
+✔ R6-07 the application database role can never record a clinical approval; a non-demo row cannot make a rule run (CFG-06) (486.719048ms)
+✔ R6-08 anything uninterpretable is INDETERMINATE and says so; it is never a trigger, never normal and never reassuring (CFG-07) (823.052672ms)
+✔ R6-09 the indeterminate policy cannot be switched to outbound messaging; a mixed document alerts only on the clear value (CFG-07) (1110.271599ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52972.609556
+{"evidenceDirectory":"/tmp/hw-phase1-pg-aCgfCs","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

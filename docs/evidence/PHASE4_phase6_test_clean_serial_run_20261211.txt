@@ -1,0 +1,40 @@
+
+> backend@1.0.0 phase6:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase6
+
+✔ P6-01 configuration defaults, origin and bounds (24487.351009ms)
+✔ P6-02 exact owner selections; real QR SVG and opaque link; no pre-OTP medical access (1249.979494ms)
+✔ P6-03 encrypted existing email queue, email/grant binding, valid single-use OTP and temporary session (941.345653ms)
+✔ P6-04 expired OTP, attempts, identity validation, resend cooldown and rate limit (1391.615732ms)
+✔ P6-05 A/C-only metadata, private originals, timeline, scoped summary/history and RAG (4636.282962ms)
+✔ P6-06 grant/session expiry and expired QR replay fail without cleanup (1577.90105ms)
+✔ P6-07 deletion, restriction and patient suspension/deletion/security version override sessions (2511.759657ms)
+✔ P6-08 revocation during original acquisition denies bytes and audit is append-only (759.710228ms)
+✔ P6-09 resend invalidates previous OTP/session and optional organization is accepted (896.972179ms)
+✔ P6-10 existing verification, password reset and guardian encrypted-email purposes still dispatch (421.919709ms)
+✔ P6-11 revocation during RAG generation prevents publication and preserves original/index (641.386812ms)
+✔ R3-01 symptom questions get the fixed non-diagnostic notice for patient and doctor; other questions do not (1653.547451ms)
+✔ R3-02 Node declares only patient-context or selected grant documents to the AI service (2459.357307ms)
+✔ R3-02b empty doctor scope sends an empty allowlist and cannot broaden retrieval (1180.211779ms)
+✔ R3-03 the AI service itself refuses evidence from a document outside the grant (80.452204ms)
+✔ R3-04 an AI reply that disagrees about the symptom notice is refused and nothing is stored (1046.714484ms)
+✔ R4-13 doctor record questions are limited to 30 a minute per doctor session; patient and other sessions are unaffected (21953.751765ms)
+✔ R6-01 every answered question lists citations that match the stored evidence byte for byte (patient and doctor) (4223.865024ms)
+✔ R6-02 a wrong, missing or altered reply from the AI service is refused and never stored (2723.291031ms)
+✔ R6-03 the database refuses an answered result that has no usable evidence (1008.547638ms)
+✔ R6-04 missing, unusable or unrelated context gives the fixed insufficiency text: no citations, no values, no guessing (8047.163103ms)
+✔ R6-05 unclear or incomplete source values are shown as unavailable and flagged, never repaired into a number (1743.460713ms)
+✔ C2-01 a real doctor session cannot use any patient route, and a patient token cannot use any doctor route (1974.786635ms)
+✔ C2-02 a doctor session for patient A gets nothing of patient B, even when B shared with the same doctor email (5186.765012ms)
+✔ C2-03 hostile question text cannot widen scope for a patient or a doctor and never causes a server error (5605.821083ms)
+✔ C2-04 logs from the API and the AI service never contain codes, links, tokens or record text (3018.711678ms)
+✔ C6-08 erasing a deleted record removes its file, text, chunks, embeddings, summaries, answers and shares; other records and patients stay (2143.363583ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104630.434266
+{"evidenceDirectory":"/tmp/hw-phase1-pg-OEuvzp","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

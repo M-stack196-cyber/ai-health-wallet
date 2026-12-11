@@ -1,0 +1,105 @@
+✔ M07-U01 single-page report: every quote is the exact bytes of the source, values and units are copied not rewritten (29.730273ms)
+✖ M07-U02 several findings in one report are all kept, in order; none is added (11.006314ms)
+✔ M07-U03 missing and unclear values stay unavailable: no number is invented (10.716811ms)
+✔ M07-U04 OCR damage: a split or misread number is NOT reported as another number (9.892521ms)
+✔ M07-U05 conflicting values for the same test in one report are both kept and flagged, never merged or chosen (8.436009ms)
+✔ M07-U06 an identical repeat is duplicate evidence, not a conflict: both lines stay quoted (6.701705ms)
+✔ M07-U07 printed ranges, flags and operators are copied exactly (bracketed range, H/L flag, less-than) (13.627196ms)
+✖ M07-U08 multi-page text keeps every page; the page number is honestly unavailable (page-level evidence is a contract limit) (0.835066ms)
+✖ M07-U09 long report: more than 32 results is refused whole, never cut off silently; the tolerant retrieval form is unchanged (1.688873ms)
+✖ M07-U10 long narrative lines: up to 1000 characters quoted whole; longer ones split at sentence ends with exact offsets; an unbreakable one refuses the source (0.484952ms)
+✔ M07-U11 hostile text is dropped on purpose (links, e-mail, instructions); the medical lines around it survive (5.310838ms)
+✔ M07-U12 unsupported or insufficient text gives no summary (refused), never an empty "success" (0.711672ms)
+✔ M07-U13 summary text never diagnoses or advises: no interpretation words are added to the rendered text (4.470784ms)
+✔ M07-U14 version and revision: catalogue v4 and the new pipeline revision (so older jobs are not reused with a different catalogue) (0.298839ms)
+✔ M07-U20 longitudinal: repeated tests are grouped by test, in date order, values and units exactly as reported, latest marked, no trend or change is computed (13.480238ms)
+✔ M07-U21 same test, same date, different values: both shown and flagged, none chosen; same value in two reports is shown once with a count (0.541889ms)
+✔ M07-U22 an upload date is never presented as a test date: it is labelled, and a notice is added (0.332424ms)
+✔ M07-U23 same unit-less or different-unit values are not merged; unavailable values are counted, not guessed (0.425534ms)
+✔ M07-U24 identical findings repeated across reports are listed once with their dates (0.361641ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 15
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 498.600935
+
+✖ failing tests:
+
+test at src/summary-checks/m07.unit.ts:50:1
+✖ M07-U02 several findings in one report are all kept, in order; none is added (11.006314ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  -   'Final Diagnosis',
+      'Type 2 diabetes mellitus',
+  -   'Findings:',
+      'No acute abnormality seen.',
+      'Mild sinus thickening.',
+      'Tab Metformin 500 mg twice daily',
+      'Cap Omeprazole 20 mg once daily'
+    ]
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/m07.unit.ts:53:9)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'Type 2 diabetes mellitus', 'No acute abnormality seen.', 'Mild sinus thickening.', 'Tab Metformin 500 mg twice daily', 'Cap Omeprazole 20 mg once daily' ],
+    expected: [ 'Final Diagnosis', 'Type 2 diabetes mellitus', 'Findings:', 'No acute abnormality seen.', 'Mild sinus thickening.', 'Tab Metformin 500 mg twice daily', 'Cap Omeprazole 20 mg once daily' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at src/summary-checks/m07.unit.ts:99:1
+✖ M07-U08 multi-page text keeps every page; the page number is honestly unavailable (page-level evidence is a contract limit) (0.835066ms)
+  Error [SummaryValidationError]: Medical summary validation refused: VALIDATION_FAILED
+      at safe (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/validation.ts:8:111)
+      at summaryInputDigest (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/validation.ts:23:65)
+      at build (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/m07.unit.ts:19:70)
+      at accepted (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/m07.unit.ts:34:49)
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/m07.unit.ts:101:23)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12) {
+    code: 'VALIDATION_FAILED'
+  }
+
+test at src/summary-checks/m07.unit.ts:104:1
+✖ M07-U09 long report: more than 32 results is refused whole, never cut off silently; the tolerant retrieval form is unchanged (1.688873ms)
+  Error [SummaryJobError]: Summary job refused: SOURCE_INELIGIBLE
+      at buildCatalogue (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/catalogue.ts:143:50)
+      at sourceCatalogue (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/catalogue.ts:49:86)
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/m07.unit.ts:111:15)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'SOURCE_INELIGIBLE'
+  }
+
+test at src/summary-checks/m07.unit.ts:114:1
+✖ M07-U10 long narrative lines: up to 1000 characters quoted whole; longer ones split at sentence ends with exact offsets; an unbreakable one refuses the source (0.484952ms)
+  Error [SummaryJobError]: Summary job refused: SOURCE_INELIGIBLE
+      at buildCatalogue (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/catalogue.ts:143:50)
+      at sourceCatalogue (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/catalogue.ts:49:86)
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/m07.unit.ts:118:15)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'SOURCE_INELIGIBLE'
+  }

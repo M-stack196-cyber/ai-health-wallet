@@ -1,5 +1,5 @@
 import {createHistoryService} from './history.js';
-import {sourceCatalogue,catalogueVersion} from './catalogue.js';
+import {summaryCatalogue,catalogueVersion} from './catalogue.js';
 import {Router,type RequestHandler} from 'express';
 import {rateLimit} from 'express-rate-limit';
 import type {AuthenticationConfig} from '../config/auth.js';
@@ -35,7 +35,7 @@ export function publicAcceptedSummary(row:Record<string,any>){return {id:row.id,
 export function createSummaryRoutes(documentsDatabase:PatientDatabase,auth:AuthenticationConfig,options:SummaryApiOptions={}){
   const enabled=options.enabled??false, requestLimit=options.requestLimit??5,readLimit=options.readLimit??120,windowMs=options.windowMs??60000;
   if(typeof enabled!=='boolean'||![requestLimit,readLimit,windowMs].every(Number.isSafeInteger)||requestLimit<1||requestLimit>100||readLimit<1||readLimit>1000||windowMs<100||windowMs>900000||(enabled&&!options.database))throw new Error('Invalid summary API configuration.');
-  const database=options.database,catalogue=options.catalogue??sourceCatalogue;
+  const database=options.database,catalogue=options.catalogue??summaryCatalogue;
   const router=Router(),documents=createDocumentRepository(documentsDatabase);
   const authorize=requirePatient(createTokenService(auth),documentsDatabase);
   const noStore:RequestHandler=(_req,res,next)=>{res.set('Cache-Control','no-store');next();};

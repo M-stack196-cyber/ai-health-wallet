@@ -1,0 +1,6 @@
+phase5:test exit=0
+phase6:test exit=0
+phase7:test exit=0
+c9:test exit=0
+c5:test exit=0
+done

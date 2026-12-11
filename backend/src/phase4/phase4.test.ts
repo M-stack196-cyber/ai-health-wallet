@@ -211,6 +211,22 @@ test('P4-05 multiple-record history preserves chronology, differing values and s
  const fresh=await request('/history-summary-jobs',u.token,{});assert.equal(fresh.data.history.source_count,1);assert.notEqual(fresh.data.history.id,id);const regenerated=await request('/history-summary-jobs/'+fresh.data.history.id,u.token);assert.equal(regenerated.data.history.entries[0].source_document_id,second.id);assert.equal(regenerated.data.history.history_text.includes('90 mg/dL'),false);
  const empty=await user();assert.equal((await request('/history-summary-jobs',empty.token,{})).status,409);
 });
+test('P4-11 history with more than 20 records keeps the 20 most recent, says older ones are left out, and groups repeated tests by date without trends',async()=>{
+ const u=await user(),docs=[];
+ for(let i=0;i<22;i++)docs.push(await processed(u,'Glucose: '+(80+i)+' mg/dL','2026-01-'+String(i+1).padStart(2,'0')));
+ await processed(u,'Glucose: 500 mg/dL','2026-01-22');   // second report on the same date with a different value
+ const a=await request('/history-summary-jobs',u.token,{});assert.equal(a.status,202);
+ assert.equal(a.data.history.source_count,20);assert.equal(a.data.history.more_older_records_not_included,true);const id=a.data.history.id;
+ const p=summaries(u);for(let i=0;i<20;i++)assert.equal(await p.executor.runOnce(),'completed');
+ const h=(await request('/history-summary-jobs/'+id,u.token)).data.history;assert.equal(h.status,'completed');assert.equal(h.entries.length,20);
+ const included=h.entries.map((e:any)=>e.source_document_id);assert.ok(!included.includes(docs[0]!.id));assert.ok(!included.includes(docs[1]!.id));assert.ok(included.includes(docs[21]!.id));
+ assert.ok(h.limitations.some((l:string)=>/20 most recent/.test(l)));
+ const glucose=h.timeline.tests.find((t:any)=>/glucose/i.test(t.test));assert.ok(glucose);
+ const same=glucose.points.filter((x:any)=>x.date==='2026-01-22');assert.equal(same.length,2);assert.ok(same.every((x:any)=>x.conflicts_with_same_date));
+ assert.equal(glucose.points.filter((x:any)=>x.position==='most_recent').length>=1,true);
+ assert.doesNotMatch(h.timeline_text,/increas|decreas|trend|improv|worsen/i);
+ assert.doesNotMatch(h.timeline_text,/treatment|diagnos|recommend/i);
+});
 test('P4-06 deletion and account restriction during real Python result delivery cancel/fence summaries',async()=>{
  for(const action of ['delete','account'] as const){
   const u=await user(),d=await processed(u),q=await queue(u,d.id);const valid=privateSummaryTransport(ocrUrl+summaryServicePath);

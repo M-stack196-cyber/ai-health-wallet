@@ -1,0 +1,47 @@
+
+> backend@1.0.0 summaries:service:test
+> tsx --test --test-concurrency=1 src/summary-checks/*.service.ts
+
+✔ client defaults disabled without transport (2.299106ms)
+✔ client refuses absent transport (0.878895ms)
+✔ client refuses invalid configuration without disclosing values (1.045612ms)
+✔ client sends exact endpoint, independent context and synthetic service auth (45.842982ms)
+✔ client deterministic output reuses renderer (21.257882ms)
+✔ client rejects unsupported patient_id (0.575107ms)
+✔ client rejects unsupported jwt (0.40857ms)
+✔ client rejects unsupported s3_object_key (0.306039ms)
+✔ client rejects unsupported source_path (0.453448ms)
+✔ client rejects unsupported job_state (0.534619ms)
+✔ client rejects unexpected context metadata (0.440122ms)
+✔ client rejects cross-patient context before transport (0.776976ms)
+✔ client rejects candidate quote (4.184882ms)
+✔ client rejects candidate decimal (4.022972ms)
+✔ client rejects candidate range (3.666006ms)
+✔ client rejects candidate page (2.971045ms)
+✔ client rejects candidate source (5.783238ms)
+✔ client rejects candidate scope (5.523846ms)
+✔ client rejects candidate provenance (5.740138ms)
+✔ client rejects candidate advice (5.567135ms)
+✔ client redacts transport errors and never retries (3.030724ms)
+✔ client does not parse or echo remote failures (2.51794ms)
+✔ client rejects malformed JSON (2.506818ms)
+✔ client rejects duplicate JSON keys (1.994504ms)
+✔ client bounds response bytes (1.810819ms)
+✔ client bounds empty response chunks (112.139777ms)
+✔ client rejects missing, malformed, unsupported, duplicate and mismatched attempt metadata (29.378683ms)
+✔ client handles response header casing (8.098051ms)
+✔ client cancellation before admission never calls transport (1.485592ms)
+✔ client deadline aborts injected transport (36.231509ms)
+✔ client caller cancellation aborts transport (9.064285ms)
+✔ client has bounded admission without a queue (7.416577ms)
+✔ client retains capacity for uncooperative timed-out I/O (37.831773ms)
+✔ client protects source snapshot from transport mutation (8.821868ms)
+✔ mocked Node client and in-process FastAPI agree on all golden fixtures (5806.841642ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 35
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6371.337611

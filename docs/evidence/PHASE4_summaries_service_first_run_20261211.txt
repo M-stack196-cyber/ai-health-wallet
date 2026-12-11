@@ -1,0 +1,61 @@
+
+> backend@1.0.0 summaries:service:test
+> tsx --test --test-concurrency=1 src/summary-checks/*.service.ts
+
+✔ client defaults disabled without transport (4.95754ms)
+✔ client refuses absent transport (0.919989ms)
+✔ client refuses invalid configuration without disclosing values (0.45908ms)
+✔ client sends exact endpoint, independent context and synthetic service auth (57.18388ms)
+✔ client deterministic output reuses renderer (29.070555ms)
+✔ client rejects unsupported patient_id (0.713339ms)
+✔ client rejects unsupported jwt (0.445524ms)
+✔ client rejects unsupported s3_object_key (0.484079ms)
+✔ client rejects unsupported source_path (0.463073ms)
+✔ client rejects unsupported job_state (0.838938ms)
+✔ client rejects unexpected context metadata (0.740818ms)
+✔ client rejects cross-patient context before transport (1.286619ms)
+✔ client rejects candidate quote (7.958443ms)
+✔ client rejects candidate decimal (7.800212ms)
+✔ client rejects candidate range (11.119688ms)
+✔ client rejects candidate page (5.89628ms)
+✔ client rejects candidate source (7.467593ms)
+✔ client rejects candidate scope (6.635492ms)
+✔ client rejects candidate provenance (6.627643ms)
+✔ client rejects candidate advice (5.496134ms)
+✔ client redacts transport errors and never retries (3.400265ms)
+✔ client does not parse or echo remote failures (2.724653ms)
+✔ client rejects malformed JSON (3.989286ms)
+✔ client rejects duplicate JSON keys (6.62738ms)
+✔ client bounds response bytes (2.418372ms)
+✔ client bounds empty response chunks (102.805542ms)
+✔ client rejects missing, malformed, unsupported, duplicate and mismatched attempt metadata (33.314036ms)
+✔ client handles response header casing (6.283712ms)
+✔ client cancellation before admission never calls transport (0.608709ms)
+✔ client deadline aborts injected transport (32.07555ms)
+✔ client caller cancellation aborts transport (2.470842ms)
+✔ client has bounded admission without a queue (5.070748ms)
+✔ client retains capacity for uncooperative timed-out I/O (36.850304ms)
+✔ client protects source snapshot from transport mutation (5.720598ms)
+✖ mocked Node client and in-process FastAPI agree on all golden fixtures (603.420463ms)
+ℹ tests 35
+ℹ suites 0
+ℹ pass 34
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1293.758307
+
+✖ failing tests:
+
+test at src/summary-checks/client.service.ts:125:1
+✖ mocked Node client and in-process FastAPI agree on all golden fixtures (603.420463ms)
+  Error [SummaryClientError]: Summary client refused: REMOTE_FAILURE
+      at Object.generate (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/client.ts:86:24)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/client.service.ts:127:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'REMOTE_FAILURE',
+    retryable: true
+  }

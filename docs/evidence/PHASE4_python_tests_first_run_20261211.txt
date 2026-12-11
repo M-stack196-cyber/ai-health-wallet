@@ -1,0 +1,38 @@
+.Executing <Task pending name='Task-6' coro=<BenchmarkTests.test_all_heldout_fake_results_use_existing_scorer() running at /home/m-tayyab-aslam/Music/ai-health-wallet/ai-service/tests/test_benchmark.py:87> wait_for=<Future pending cb=[Task.task_wakeup()] created at /usr/lib/python3.12/asyncio/base_events.py:449> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.148 seconds
+...................E......................................................................................E.........................................................................E....Executing <Task finished name='Task-221' coro=<LocalTests.test_all_frozen_cases_and_deterministic_redacted_receipt() done, defined at /home/m-tayyab-aslam/Music/ai-health-wallet/ai-service/tests/test_ollama_local.py:304> result=None created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.324 seconds
+................................................Executing <Task pending name='Task-592' coro=<ServiceTests.test_body_deadline() running at /home/m-tayyab-aslam/Music/ai-health-wallet/ai-service/tests/test_service.py:192> wait_for=<Future pending cb=[Task.task_wakeup()] created at /usr/lib/python3.12/asyncio/base_events.py:449> cb=[_run_until_complete_cb() at /usr/lib/python3.12/asyncio/base_events.py:182] created at /usr/lib/python3.12/asyncio/runners.py:100> took 0.332 seconds
+...............................................................................................................
+======================================================================
+ERROR: test_manifest_deterministic_schema (test_benchmark.BenchmarkTests.test_manifest_deterministic_schema)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/usr/lib/python3.12/unittest/async_case.py", line 90, in _callTestMethod
+    if self._callMaybeAsync(method) is not None:
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/unittest/async_case.py", line 117, in _callMaybeAsync
+    return self._asyncioTestContext.run(func, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/m-tayyab-aslam/Music/ai-health-wallet/ai-service/tests/test_benchmark.py", line 34, in test_manifest_deterministic_schema
+    from jsonschema import Draft202012Validator
+ModuleNotFoundError: No module named 'jsonschema'
+
+======================================================================
+ERROR: test_independent_draft_2020_12_schema_compatibility (test_contracts.SummaryContracts.test_independent_draft_2020_12_schema_compatibility)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/m-tayyab-aslam/Music/ai-health-wallet/ai-service/tests/test_contracts.py", line 9, in test_independent_draft_2020_12_schema_compatibility
+    from jsonschema import Draft202012Validator
+ModuleNotFoundError: No module named 'jsonschema'
+
+======================================================================
+ERROR: test_schema (test_evaluation.EvaluationTests.test_schema)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/m-tayyab-aslam/Music/ai-health-wallet/ai-service/tests/test_evaluation.py", line 30, in test_schema
+    from jsonschema import Draft202012Validator
+ModuleNotFoundError: No module named 'jsonschema'
+
+----------------------------------------------------------------------
+Ran 345 tests in 15.962s
+
+FAILED (errors=3)

@@ -1,0 +1,45 @@
+✔ M07-U01 single-page report: every quote is the exact bytes of the source, values and units are copied not rewritten (22.381708ms)
+✔ M07-U02 several findings in one report are all kept, in order; none is added (6.659307ms)
+✔ M07-U03 missing and unclear values stay unavailable: no number is invented (7.471285ms)
+✔ M07-U04 OCR damage: a split or misread number is NOT reported as another number (9.993211ms)
+✔ M07-U05 conflicting values for the same test in one report are both kept and flagged, never merged or chosen (7.675072ms)
+✔ M07-U06 an identical repeat is duplicate evidence, not a conflict: both lines stay quoted (8.105893ms)
+✔ M07-U07 printed ranges, flags and operators are copied exactly (bracketed range, H/L flag, less-than) (15.841186ms)
+✔ M07-U08 multi-page text keeps every page; the page number is honestly unavailable (page-level evidence is a contract limit) (5.660786ms)
+✔ M07-U09 long report: more than 32 results is refused whole, never cut off silently; the tolerant retrieval form is unchanged (1.834354ms)
+✖ M07-U10 long narrative lines: up to 1000 characters quoted whole; longer ones split at sentence ends with exact offsets; an unbreakable one refuses the source (2.150592ms)
+✔ M07-U11 hostile text is dropped on purpose (links, e-mail, instructions); the medical lines around it survive (4.719163ms)
+✔ M07-U12 unsupported or insufficient text gives no summary (refused), never an empty "success" (0.383652ms)
+✔ M07-U13 summary text never diagnoses or advises: no interpretation words are added to the rendered text (4.95932ms)
+✔ M07-U14 version and revision: catalogue v4 and the new pipeline revision (so older jobs are not reused with a different catalogue) (0.154311ms)
+✔ M07-U20 longitudinal: repeated tests are grouped by test, in date order, values and units exactly as reported, latest marked, no trend or change is computed (13.625239ms)
+✔ M07-U21 same test, same date, different values: both shown and flagged, none chosen; same value in two reports is shown once with a count (0.588939ms)
+✔ M07-U22 an upload date is never presented as a test date: it is labelled, and a notice is added (0.333965ms)
+✔ M07-U23 same unit-less or different-unit values are not merged; unavailable values are counted, not guessed (0.46365ms)
+✔ M07-U24 identical findings repeated across reports are listed once with their dates (0.412967ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 580.190212
+
+✖ failing tests:
+
+test at src/summary-checks/m07.unit.ts:114:1
+✖ M07-U10 long narrative lines: up to 1000 characters quoted whole; longer ones split at sentence ends with exact offsets; an unbreakable one refuses the source (2.150592ms)
+  Error [SummaryJobError]: Summary job refused: SOURCE_INELIGIBLE
+      at buildCatalogue (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/catalogue.ts:86:51)
+      at summaryCatalogue (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summaries/catalogue.ts:55:87)
+      at accepted (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/m07.unit.ts:34:14)
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/summary-checks/m07.unit.ts:121:16)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'SOURCE_INELIGIBLE'
+  }

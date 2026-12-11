@@ -1,0 +1,6 @@
+
+> backend@1.0.0 summaries:evaluate
+> PYTHONPATH=../ai-service python3 -m summary_evaluation.runner
+
+usage: runner.py [-h] --receipt RECEIPT
+runner.py: error: the following arguments are required: --receipt
