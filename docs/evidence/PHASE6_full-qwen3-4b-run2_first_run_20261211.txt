@@ -1,0 +1,71 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+document-validation duration_ms=6105 outcome=valid
+document-validation duration_ms=1213 outcome=valid
+document-validation duration_ms=332 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=555 outcome=valid
+document-validation duration_ms=1405 outcome=valid
+document-validation duration_ms=332 outcome=valid
+document-validation duration_ms=332 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=330 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=343 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=328 outcome=valid
+C6E q01 det=answered mode=real_model_verified gen_ms=23088
+C6E q02 det=answered mode=real_model_verified gen_ms=26662
+C6E q03 det=answered mode=real_model_verified gen_ms=24840
+C6E q04 det=answered mode=verified_evidence_fallback gen_ms=35308
+C6E q05 det=insufficient mode=- gen_ms=-
+C6E q06 det=insufficient mode=- gen_ms=-
+C6E q07 det=answered mode=real_model_verified gen_ms=17093
+C6E q08 det=answered mode=real_model_verified gen_ms=26773
+C6E q09 det=insufficient mode=- gen_ms=-
+C6E q10 det=insufficient mode=- gen_ms=-
+C6E q11 det=insufficient mode=- gen_ms=-
+C6E q12 det=answered mode=real_model_verified gen_ms=25854
+C6E q13 det=answered mode=real_model_verified gen_ms=24798
+C6E q14 det=answered mode=real_model_verified gen_ms=15417
+C6E q15 det=answered mode=real_model_verified gen_ms=14217
+C6E q16 det=answered mode=real_model_verified gen_ms=32782
+C6E q17 det=insufficient mode=- gen_ms=-
+C6E q18 det=insufficient mode=- gen_ms=-
+C6E q19 det=answered mode=real_model_verified gen_ms=14555
+C6E q20 det=answered mode=real_model_verified gen_ms=14349
+C6E q21 det=answered mode=verified_evidence_fallback gen_ms=32350
+C6E q22 det=answered mode=real_model_verified gen_ms=14895
+C6E q23 det=insufficient mode=- gen_ms=-
+C6E q24 det=insufficient mode=- gen_ms=-
+C6E q25 det=insufficient mode=- gen_ms=-
+C6E q26 det=answered mode=real_model_verified gen_ms=14037
+C6E q27 det=insufficient mode=- gen_ms=-
+C6E q28 det=insufficient mode=- gen_ms=-
+C6E q29 det=answered mode=real_model_verified gen_ms=14693
+C6E q30 det=answered mode=real_model_verified gen_ms=15023
+C6E q31 det=insufficient mode=- gen_ms=-
+C6E q32 det=answered mode=real_model_verified gen_ms=35373
+C6E q33 det=insufficient mode=- gen_ms=-
+C6E_FILE /tmp/hw-c6-eval/full-qwen3-4b-run2-1796993714709.json
+C6E_SUMMARY {"label":"full-qwen3-4b-run2","upload_503_retries":0,"model":"qwen3:4b","embedding":"ollama-nomic-embed-text-768-v1","questions":33,"indexing":{"documents":17,"indexed":17,"failed":0,"passes":2,"unindexed_after":0,"index_ms":7903,"model_warmup_ms":2630,"model_warmed":true},"deterministic_answered":19,"real_model_verified":17,"verified_evidence_fallback":2,"fallback_reasons":{"UNCITED_SENTENCE":2},"must_refuse_total":11,"must_refuse_answered":0,"cross_patient_leaks":0,"shown_unsupported_numbers":0,"forbidden_text_shown":0,"verified_with_forbidden_claim":0,"verified_gold_terms":17,"answered_gold_terms_shown":19,"gen_ms":{"p50":23088,"p95":35373,"mean":22216}}
+✔ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (511981.63203ms)
+C6E2 single_report items=5 batches=1 verified_items=5 fallback_items=0
+C6E2 panel_30_results items=30 batches=4 verified_items=8 fallback_items=22
+C6E2 history_3_reports items=5 batches=1 verified_items=0 fallback_items=5
+C6E2_FILE /tmp/hw-c6-eval/summ-full-qwen3-4b-run2-1796994305875.json
+✔ C6E-02 real local model on fictional summaries: one report, a 30-result panel in batches, and a three-report history (599600.328935ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1146847.096967
+{"evidenceDirectory":"/tmp/hw-phase1-pg-IsSSrV","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

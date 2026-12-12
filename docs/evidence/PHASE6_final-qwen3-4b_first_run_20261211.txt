@@ -1,0 +1,23 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+document-validation duration_ms=15001 outcome=timeout
+document-validation-failed cause=timeout
+document-validation duration_ms=465 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=367 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=369 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=353 outcome=valid
+document-validation duration_ms=349 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=349 outcome=valid
+document-validation duration_ms=343 outcome=valid

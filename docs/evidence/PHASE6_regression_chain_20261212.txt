@@ -1,0 +1,5 @@
+phase3 exit=0
+phase4 exit=1
+phase5 exit=0
+phase6 exit=0
+chain-done

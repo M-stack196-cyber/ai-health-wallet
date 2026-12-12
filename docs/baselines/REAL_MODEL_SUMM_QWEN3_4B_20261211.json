@@ -1,0 +1,84 @@
+{
+ "model": "qwen3:4b",
+ "label": "summ-qwen3-4b",
+ "scenarios": [
+  {
+   "scenario": "single_report",
+   "items": 5,
+   "batches": 1,
+   "ledger": {
+    "total": 5,
+    "in_verified_batches": 0,
+    "in_fallback_batches": 5,
+    "every_item_in_exactly_one_batch": true
+   },
+   "modes": [
+    "verified_evidence_fallback"
+   ],
+   "reasons": [
+    "PROVIDER_FAILED"
+   ],
+   "unsupported_numbers_shown": 0,
+   "every_quote_shown": true,
+   "latency_ms": [
+    120172
+   ],
+   "text": "The records report:\n• Glucose: 131 mg/dL [F1]\n• Hemoglobin: 13.1 g/dL [F2]\n• Creatinine: 1.1 mg/dL [F3]\n• Findings: Mild sinus thickening. [F4]\n• Impression: No acute abnormality. [F5]"
+  },
+  {
+   "scenario": "panel_30_results",
+   "items": 30,
+   "batches": 4,
+   "ledger": {
+    "total": 30,
+    "in_verified_batches": 0,
+    "in_fallback_batches": 30,
+    "every_item_in_exactly_one_batch": true
+   },
+   "modes": [
+    "verified_evidence_fallback",
+    "verified_evidence_fallback",
+    "verified_evidence_fallback",
+    "verified_evidence_fallback"
+   ],
+   "reasons": [
+    "PROVIDER_FAILED",
+    "PROVIDER_FAILED",
+    "PROVIDER_FAILED",
+    "PROVIDER_FAILED"
+   ],
+   "unsupported_numbers_shown": 0,
+   "every_quote_shown": true,
+   "latency_ms": [
+    5183,
+    85,
+    14,
+    18
+   ],
+   "text": "The records report:\n• Glucose: 10.0 mg/dL [F1]\n• Hemoglobin: 11.1 mg/dL [F2]\n• Creatinine: 12.2 mg/dL [F3]\n• Sodium: 13.3 mg/dL [F4]\n• Potassium: 14.4 mg/dL [F5]\n• Cholesterol: 15.5 mg/dL [F6]\n• Triglycerides: 16.6 mg/dL [F7]\n• Platelets: 17.7 mg/dL [F8]\nThe records report:\n• Hematocrit: 18.8 mg/dL [F9]\n• Calcium: 19.9 mg/dL [F10]\n• Chloride: 20.0 mg/dL [F11]\n• Urea: 21.1 mg/dL [F12]\n• Albumin: 22.2 mg/dL [F13]\n• Bilirubin: 23.3 mg/dL [F14]\n• Ferritin: 24.4 mg/dL [F15]\n• Magnesium: 25.5 mg/dL [F16]\nThe records report:\n• Phosphate: 26.6 mg/dL [F17]\n• Uric Acid: 27.7 mg/dL [F18]\n• Amylase: 28.8 mg/dL [F19]\n• Lipase: 29.9 mg/dL [F20]\n• Troponin: 30.0 mg/dL [F21]\n• Lactate: 31.1 mg/dL [F22]\n• Ammonia: 32.2 mg/dL [F23]\n• Cortisol: 33.3 mg/dL [F24]\nThe records report:\n• Insulin: 34.4 mg/dL [F25]\n• Prolactin: 35.5 mg/dL [F26]\n• Zinc: 36.6 mg/dL [F27]\n• Copper: 37.7 mg/dL [F28]\n• Iron: 38.8 mg/dL [F29]\n• Folate: 39.9 mg/dL [F30]"
+  },
+  {
+   "scenario": "history_3_reports",
+   "items": 5,
+   "batches": 1,
+   "ledger": {
+    "total": 5,
+    "in_verified_batches": 0,
+    "in_fallback_batches": 5,
+    "every_item_in_exactly_one_batch": true
+   },
+   "modes": [
+    "verified_evidence_fallback"
+   ],
+   "reasons": [
+    "PROVIDER_FAILED"
+   ],
+   "unsupported_numbers_shown": 0,
+   "every_quote_shown": true,
+   "latency_ms": [
+    9
+   ],
+   "text": "The records report:\n• Glucose: 92 mg/dL on 2026-01-10 [H1]\n• Glucose: 131 mg/dL on 2026-04-12 [H2]\n• Glucose: 105 mg/dL on 2026-06-01 [H3]\n• Hemoglobin: 13.8 g/dL on 2026-01-10 [H4]\n• Hemoglobin: 13.1 g/dL on 2026-04-12 [H5]"
+  }
+ ]
+}

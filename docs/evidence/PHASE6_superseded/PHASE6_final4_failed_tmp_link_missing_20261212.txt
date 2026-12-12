@@ -1,0 +1,19 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+node:internal/fs/promises:1345
+  return new FileHandle(await PromisePrototypeThen(
+                        ^
+
+Error: ENOENT: no such file or directory, open '/tmp/hw-phase5-pg/phase5-owned'
+    at async open (node:internal/fs/promises:1345:25)
+    at async Module.readFile (node:internal/fs/promises:2003:14)
+    at async file:///home/m-tayyab-aslam/Music/ai-health-wallet/infrastructure/identity/run.mjs:14:131 {
+  errno: -2,
+  code: 'ENOENT',
+  syscall: 'open',
+  path: '/tmp/hw-phase5-pg/phase5-owned'
+}
+
+Node.js v24.22.0

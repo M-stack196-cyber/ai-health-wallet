@@ -1,0 +1,198 @@
+
+> backend@1.0.0 phase4:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase4
+
+✔ P4-08 default catalogue is byte-grounded, conservative, English and immune to prose instructions (12.005022ms)
+✔ P4-09 provider boundary refuses hosted/default operation and nonprivate transports (3.075844ms)
+✔ PH3-01 a cell count written in K/uL is read like x10^3/uL, and an unknown unit is still refused (1.320909ms)
+✔ PH3-03 other common names of the same test are read as that test, and a different test is not (0.824968ms)
+document-validation duration_ms=597 outcome=valid
+✔ P4-01 additive migration, extraction-ready source, fresh private HTTP summary and safe projection (24379.581874ms)
+document-validation duration_ms=383 outcome=valid
+document-validation duration_ms=366 outcome=valid
+document-validation duration_ms=377 outcome=valid
+✔ P4-02 owner, invalid account, pending/failed/insufficient/restricted source denial (1886.136099ms)
+document-validation duration_ms=364 outcome=valid
+document-validation duration_ms=365 outcome=valid
+✔ P4-03 catalogue treats malicious OCR as data, admits only exact supported facts and retains uncertainty (1165.555855ms)
+document-validation duration_ms=381 outcome=valid
+✔ P4-04 unsupported provider output rejected, failure retains original and owner retry publishes once (1232.023553ms)
+document-validation duration_ms=360 outcome=valid
+✔ P4-04b replayed Attempt 1 response is rejected for Attempt 2 without changing V1 input (823.39123ms)
+document-validation duration_ms=399 outcome=valid
+document-validation duration_ms=368 outcome=valid
+document-validation duration_ms=375 outcome=valid
+document-validation duration_ms=396 outcome=valid
+document-validation duration_ms=370 outcome=valid
+✔ P4-05 multiple-record history preserves chronology, differing values and scope; deleted records invalidate old history and regenerate cleanly (3107.530095ms)
+document-validation duration_ms=364 outcome=valid
+document-validation duration_ms=366 outcome=valid
+document-validation duration_ms=377 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=369 outcome=valid
+document-validation duration_ms=382 outcome=valid
+document-validation duration_ms=377 outcome=valid
+document-validation duration_ms=375 outcome=valid
+document-validation duration_ms=363 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=367 outcome=valid
+document-validation duration_ms=378 outcome=valid
+document-validation duration_ms=362 outcome=valid
+document-validation duration_ms=369 outcome=valid
+document-validation duration_ms=378 outcome=valid
+document-validation duration_ms=375 outcome=valid
+document-validation duration_ms=378 outcome=valid
+document-validation duration_ms=371 outcome=valid
+document-validation duration_ms=377 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=375 outcome=valid
+document-validation duration_ms=363 outcome=valid
+✔ P4-11 history with more than 20 records keeps the 20 most recent, says older ones are left out, and groups repeated tests by date without trends (13735.516617ms)
+document-validation duration_ms=366 outcome=valid
+document-validation duration_ms=363 outcome=valid
+✔ P4-06 deletion and account restriction during real Python result delivery cancel/fence summaries (1506.549605ms)
+document-validation duration_ms=367 outcome=valid
+✔ P4-07 expired result cannot overwrite a current attempt; current-source snapshots and history are denied after deletion (907.085919ms)
+document-validation duration_ms=382 outcome=valid
+✔ P4-10 history failure remains failed until safe child retry; final output exposes actual source generation time (916.541237ms)
+✔ C4-01 catalogue quotes radiology, discharge and prescription lines exactly, with no interpretation (1.482094ms)
+✔ C4-02 hostile, link and email lines are dropped, unrelated text is ignored, and no heading means no facts (3.121364ms)
+document-validation duration_ms=372 outcome=valid
+✔ C4-03 radiology report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (778.674289ms)
+document-validation duration_ms=367 outcome=valid
+✔ C4-03 discharge report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (730.81165ms)
+document-validation duration_ms=367 outcome=valid
+✔ C4-03 prescription report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (1072.065631ms)
+document-validation duration_ms=367 outcome=valid
+document-validation duration_ms=368 outcome=valid
+✔ C4-04 a mixed report keeps lab values and narrative together, and history includes the new report types (1341.15546ms)
+✔ summary contract fixture digital_unicode (14.179483ms)
+✔ summary contract fixture ambiguous_digits (4.659638ms)
+✔ summary contract fixture missing_unit (3.733266ms)
+✔ summary contract fixture negation (1.900714ms)
+✔ summary contract fixture conflict (2.658665ms)
+✔ summary contract fixture injection_in_source_is_data (3.022617ms)
+✔ summary contract fixture signed_precision (3.589707ms)
+✔ summary contract fixture attributed_diagnosis (2.057627ms)
+✔ summary contract fixture glossary_term (2.156101ms)
+✔ summary contract fixture limited_catalogue (1.933339ms)
+✔ summary contract fixture extra_advice (1.548339ms)
+✔ summary contract fixture extra_treatment_changes (1.239446ms)
+✔ summary contract fixture extra_diagnosis (1.230364ms)
+✔ summary contract fixture extra_interpretation (2.142063ms)
+✔ summary contract fixture extra_summary_text (1.237802ms)
+✔ summary contract fixture extra_risk_score (0.891686ms)
+✔ summary contract fixture invented_value (1.555155ms)
+✔ summary contract fixture invented_unit (2.121558ms)
+✔ summary contract fixture invented_range (1.345411ms)
+✔ summary contract fixture invented_flag (1.919952ms)
+✔ summary contract fixture changed_operator (1.369246ms)
+✔ summary contract fixture dropped_negation (1.333353ms)
+✔ summary contract fixture changed_diagnosis (0.64601ms)
+✔ summary contract fixture unrecognized_fact (1.292713ms)
+✔ summary contract fixture duplicate_fact (1.846031ms)
+✔ summary contract fixture suppressed_required (0.917464ms)
+✔ summary contract fixture suppressed_conflict (1.185006ms)
+✔ summary contract fixture missing_warning (1.752788ms)
+✔ summary contract fixture false_complete_coverage (1.67125ms)
+✔ summary contract fixture invented_education (1.501848ms)
+✔ summary contract fixture free_education_prose (1.597122ms)
+✔ summary contract fixture wrong_input_scope (0.477732ms)
+✔ summary contract fixture wrong_output_scope (1.529732ms)
+✔ summary contract fixture wrong_request (1.313105ms)
+✔ summary contract fixture wrong_source_ref (1.392565ms)
+✔ summary contract fixture stale_input_digest (0.738486ms)
+✔ summary contract fixture wrong_text_digest (0.530189ms)
+✔ summary contract fixture wrong_model (1.76054ms)
+✔ summary contract fixture wrong_prompt (2.030466ms)
+✔ summary contract fixture incomplete_source (0.540978ms)
+✔ summary contract fixture failed_source (0.539619ms)
+✔ summary contract fixture oversized_source (0.16256ms)
+✔ summary contract fixture unsupported_input_field (0.149948ms)
+✔ summary contract fixture page_claim (0.384782ms)
+✔ summary contract fixture negative_offset (0.372194ms)
+✔ summary contract fixture reversed_offset (1.314306ms)
+✔ summary contract fixture offset_as_string (0.201024ms)
+✔ summary contract fixture offset_outside_text (0.537117ms)
+✔ summary contract fixture utf16_offset_substitution (0.575992ms)
+✔ summary contract fixture quote_mismatch (0.584516ms)
+✔ summary contract fixture foreign_evidence (0.583667ms)
+✔ summary contract fixture false_input_decimal (0.567787ms)
+✔ summary contract fixture coerced_float_value (0.211183ms)
+✔ summary contract fixture unrecognized_flag_alias (0.251051ms)
+✔ summary contract fixture false_explicit_flag (0.581199ms)
+✔ summary contract fixture injection_catalogue (0.325706ms)
+✔ summary contract fixture numeric_subtoken (0.590759ms)
+✔ summary contract fixture numeric_exponent (0.218362ms)
+✔ summary contract fixture ambiguous_number_interpretation (0.573328ms)
+✔ summary contract fixture new_measurement_for_missing (0.859138ms)
+✔ summary contract fixture foreign_range_span (0.585872ms)
+✔ summary contract fixture required_as_string (0.222472ms)
+✔ summary contract fixture unknown_schema_version (0.112027ms)
+✔ summary contract fixture duplicate_input_id (0.932673ms)
+✔ summary contract fixture singleton_conflict (1.740238ms)
+✔ summary contract fixture empty_findings (0.85792ms)
+✔ summary contract fixture unsupported_glossary_binding (0.682639ms)
+✔ summary contract fixture false_missing_unit_correction (0.927814ms)
+✔ summary contract fixture model_claimed_page (1.108766ms)
+✔ summary contract fixture unit_letter_is_not_abnormal_flag (1.215401ms)
+✔ strict JSON wire refusal truncated (0.858623ms)
+✔ strict JSON wire refusal duplicate (0.313414ms)
+✔ strict JSON wire refusal escaped_duplicate (0.159583ms)
+✔ strict JSON wire refusal float (0.131842ms)
+✔ strict JSON wire refusal exponent (0.173898ms)
+✔ strict JSON wire refusal nan (0.161135ms)
+✔ strict JSON wire refusal infinity (0.14005ms)
+✔ strict JSON wire refusal trailing (0.135455ms)
+✔ strict JSON wire refusal trailing_array (0.130985ms)
+✔ strict JSON wire refusal trailing_content (0.116989ms)
+✔ strict JSON wire refusal unsafe_integer (0.136357ms)
+✔ strict JSON wire refusal deep (0.150791ms)
+✔ strict JSON wire refusal invalid_surrogate (0.171231ms)
+✔ strict JSON wire refusal control (0.143753ms)
+✔ malformed UTF-8 fails safely (0.538924ms)
+✔ wire size limit is enforced (0.226197ms)
+✔ valid input wire roundtrip preserves UTF-8 source digest (2.168266ms)
+✔ reordering output cannot change rendered meaning or order (1.940301ms)
+✔ renderer validates again after source mutation (3.881463ms)
+✔ error representations disclose no source text or scope identifiers (1.822577ms)
+✔ schema and glossary are immutable at runtime (0.196512ms)
+✔ API routes stay disconnected from summary execution; OCR and Stage C stay separate (61.713163ms)
+✔ Python and TypeScript agree on schemas, outcomes, fingerprints and renderings (354.170139ms)
+✔ executor disabled default never uses repository or client (4.080719ms)
+✔ disabled launch never invokes composition factory (0.401506ms)
+✔ explicit false ignores unrelated configuration without composition (0.235929ms)
+✔ unsafe executor env 1 undefined (0.680509ms)
+✔ unsafe executor env 1 undefined (0.318292ms)
+✔ unsafe executor env 3 real-provider (0.165532ms)
+✔ unsafe executor env 3 injected-fake (0.209277ms)
+✔ explicit fake mode requires exact patient scope (0.327019ms)
+✔ executor rejects bounds or scope heartbeatMs (0.527148ms)
+✔ executor rejects bounds or scope attemptMs (0.388037ms)
+✔ executor rejects bounds or scope pollMs (0.21672ms)
+✔ executor rejects bounds or scope drainMs (0.220195ms)
+✔ executor rejects bounds or scope patientId (0.192691ms)
+✔ executor rejects unscoped repository (0.278275ms)
+✔ idle executor checks scoped recovery then claim once (1.065399ms)
+✔ abort before work performs no DB operation (0.476448ms)
+✔ concurrent runOnce cannot admit a second claim (0.334456ms)
+✔ foreign claim fails closed without touching unverified identity (0.301969ms)
+✔ observer errors never escape (0.29109ms)
+✔ database errors stop admissions without leaking detail (0.321929ms)
+✔ aborted startup does not compose (0.346282ms)
+✔ public job projection strips scope lease inputs and worker details (0.189554ms)
+✔ public summary projection exposes only accepted display fields (0.249197ms)
+✔ client remote failures classify HTTP retryability without exposing body (57.924984ms)
+✔ shutdown while claim is pending cancels verified claim before model work (19.647309ms)
+✔ completed execution remains busy until its last heartbeat settles (6.664045ms)
+✔ failed heartbeat cancels an admitted provider and never publishes (1.83457ms)
+ℹ tests 140
+ℹ suites 0
+ℹ pass 140
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56335.549419
+{"evidenceDirectory":"/tmp/hw-phase1-pg-lZv9Db","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

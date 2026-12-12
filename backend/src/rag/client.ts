@@ -17,7 +17,7 @@ export function validateVector(v:unknown,dimensions=32):number[]{
 }
 // C5 step 2 / CFG-01: 'gemini' is an OWNER-DECIDED demo choice behind RAG_GEMINI_APPROVED=true. It is not an approved provider for real patient data.
 export type RagProvider='synthetic-offline'|'gemini';
-export interface RagClient {embedding?:EmbeddingModel;provider?:RagProvider;call(operation:'chunks'|'embedding'|'answers',body:Record<string,unknown>,signal?:AbortSignal):Promise<any>;}
+export interface RagClient {embedding?:EmbeddingModel;provider?:RagProvider;call(operation:'chunks'|'embedding'|'answers'|'explain',body:Record<string,unknown>,signal?:AbortSignal):Promise<any>;}
 /** Own keys only: a name such as __proto__ or constructor must not find an inherited object. */
 const namedModel=(name:string)=>typeof name==='string'&&Object.hasOwn(embeddingModels,name)?embeddingModels[name]:undefined;
 /** A client that names no embedding model (a test double, for example) means the default synthetic one. */
@@ -33,7 +33,7 @@ export function createRagClient(config:{provider:string;url:string;token:string;
  const url=new URL(config.url),embedding=namedModel(config.embedding??embeddingModel),timeoutMs=config.timeoutMs??10000;
  if(!embedding||!Number.isSafeInteger(timeoutMs)||timeoutMs<1000||timeoutMs>120000)throw Error('Invalid private RAG configuration.');
  if(!['synthetic-offline','gemini'].includes(config.provider)||url.protocol!=='http:'||!['127.0.0.1','[::1]'].includes(url.hostname)||url.pathname!=='/internal/v1/rag/'||url.search||url.hash||url.username||url.password||!/^[a-f0-9]{64}$/.test(config.token))throw Error('Invalid private RAG configuration.');
- return {embedding,provider:config.provider as RagProvider,async call(operation:'chunks'|'embedding'|'answers',body:Record<string,unknown>,signal?:AbortSignal){
+ return {embedding,provider:config.provider as RagProvider,async call(operation:'chunks'|'embedding'|'answers'|'explain',body:Record<string,unknown>,signal?:AbortSignal){
   const requestId=randomUUID();
   try{
    const response=await fetch(new URL(operation,url),{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+config.token,'Content-Type':'application/json'},body:JSON.stringify({schema_version:1,request_id:requestId,...body}),signal:AbortSignal.any([AbortSignal.timeout(timeoutMs),...(signal?[signal]:[])])});
@@ -41,7 +41,7 @@ export function createRagClient(config:{provider:string;url:string;token:string;
    try{if(reader)while(true){const p=await reader.read();if(p.done)break;size+=p.value.length;if(size>524288)throw Error();parts.push(p.value);}}finally{await reader?.cancel().catch(()=>{});}
    const value=JSON.parse(Buffer.concat(parts).toString());
    if(!response.ok||value.schema_version!==1||value.request_id!==requestId)throw Error();
-   if(operation!=='answers'&&(value.model?.key!==embedding.key||value.model?.provider!==embedding.provider||value.model?.model!==embedding.model||value.model?.revision!==embedding.revision||value.model?.dimensions!==embedding.dimensions))throw Error();
+   if(operation!=='answers'&&operation!=='explain'&&(value.model?.key!==embedding.key||value.model?.provider!==embedding.provider||value.model?.model!==embedding.model||value.model?.revision!==embedding.revision||value.model?.dimensions!==embedding.dimensions))throw Error();
    return value;
   }catch{throw ragUnavailable();}
  }};

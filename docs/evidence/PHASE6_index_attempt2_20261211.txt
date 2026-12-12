@@ -1,0 +1,1 @@
+smoke2-qwen25-3b exit=0

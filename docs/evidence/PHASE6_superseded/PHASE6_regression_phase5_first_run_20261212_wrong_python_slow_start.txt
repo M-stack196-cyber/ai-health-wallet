@@ -1,0 +1,174 @@
+
+> backend@1.0.0 phase5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase5
+
+✖ P5-01 pgvector capability, metadata dimensions, deterministic chunking, provenance and idempotent indexing (54237.605324ms)
+✖ P5-02 real LangChain/LangGraph path returns patient-only grounded multi-source citations, dates and contradictory values (14.181848ms)
+✖ P5-03 no records, pending/failed sources and unsupported questions never invent an answer (0.230964ms)
+✖ P5-04 malicious document/OCR instructions remain inert; ambiguous values are not repaired (0.174748ms)
+✖ P5-05 index→delete denies vectors, saved answers, reindex and new context without deleting original (0.164655ms)
+✖ P5-06 reprocessing invalidates old vector/answer provenance; reindex updates stable chunk slots without duplicate active rows (0.121366ms)
+✖ P5-07 post-retrieval deletion, provider/citation tampering and account denial fail closed (0.177852ms)
+✖ P5-08 exact versus candidate HNSW benchmark uses owned temporary synthetic vectors only (0.123642ms)
+✖ P5-09 real structured extraction pages produce verified page citations; a forged page mapping is rejected (0.186365ms)
+✖ P5-10 vector RLS, source restriction and private service failure preserve patient boundaries (0.145617ms)
+✖ C4-05 questions about radiology, discharge and prescription records give exact cited lines, stay in the patient scope, and lab questions still return measurements (0.080084ms)
+✖ PH2-01 a lab-topic question is answered from measurements only; a related note or a date in the question never makes the answer unavailable (0.089357ms)
+✖ PH3-02 a question that names two lab tests is answered from both, and from nothing else (0.076958ms)
+✖ PH3-04 a question and a report may use different names for the same test (0.057714ms)
+✖ PH3-05 a different scan is never used as an answer, and a date in the question picks the documents with that date (0.053418ms)
+✖ PH3-06 date lookup uses the confirmed report date only: not a date written in the text, not the upload date, not a missing date; ranges narrow nothing (0.083203ms)
+✖ IDX-01 the indexer indexes extracted documents of every patient by itself, keeps each patient apart and is idempotent (0.118907ms)
+✖ IDX-02 a re-extracted document is re-indexed by the indexer and the old vectors are replaced, not added to (0.092572ms)
+✖ IDX-03 deleted documents and non-active accounts are never indexed (0.084571ms)
+✖ IDX-04 a failing AI service is retried only after a growing delay; indexing resumes when it recovers (0.095356ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 0
+ℹ fail 20
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56733.875115
+
+✖ failing tests:
+
+test at src/phase5/phase5.test.ts:1:11106
+✖ P5-01 pgvector capability, metadata dimensions, deterministic chunking, provenance and idempotent indexing (54237.605324ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:12892
+✖ P5-02 real LangChain/LangGraph path returns patient-only grounded multi-source citations, dates and contradictory values (14.181848ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:14409
+✖ P5-03 no records, pending/failed sources and unsupported questions never invent an answer (0.230964ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:15416
+✖ P5-04 malicious document/OCR instructions remain inert; ambiguous values are not repaired (0.174748ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:16241
+✖ P5-05 index→delete denies vectors, saved answers, reindex and new context without deleting original (0.164655ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:16994
+✖ P5-06 reprocessing invalidates old vector/answer provenance; reindex updates stable chunk slots without duplicate active rows (0.121366ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:18424
+✖ P5-07 post-retrieval deletion, provider/citation tampering and account denial fail closed (0.177852ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:19540
+✖ P5-08 exact versus candidate HNSW benchmark uses owned temporary synthetic vectors only (0.123642ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:21607
+✖ P5-09 real structured extraction pages produce verified page citations; a forged page mapping is rejected (0.186365ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:23135
+✖ P5-10 vector RLS, source restriction and private service failure preserve patient boundaries (0.145617ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:24164
+✖ C4-05 questions about radiology, discharge and prescription records give exact cited lines, stay in the patient scope, and lab questions still return measurements (0.080084ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:26248
+✖ PH2-01 a lab-topic question is answered from measurements only; a related note or a date in the question never makes the answer unavailable (0.089357ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:27573
+✖ PH3-02 a question that names two lab tests is answered from both, and from nothing else (0.076958ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:28638
+✖ PH3-04 a question and a report may use different names for the same test (0.057714ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:29347
+✖ PH3-05 a different scan is never used as an answer, and a date in the question picks the documents with that date (0.053418ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:31533
+✖ PH3-06 date lookup uses the confirmed report date only: not a date written in the text, not the upload date, not a missing date; ranges narrow nothing (0.083203ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:33971
+✖ IDX-01 the indexer indexes extracted documents of every patient by itself, keeps each patient apart and is idempotent (0.118907ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:34840
+✖ IDX-02 a re-extracted document is re-indexed by the indexer and the old vectors are replaced, not added to (0.092572ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:36206
+✖ IDX-03 deleted documents and non-active accounts are never indexed (0.084571ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase5/phase5.test.ts:1:36906
+✖ IDX-04 a failing AI service is retried only after a growing delay; indexing resumes when it recovers (0.095356ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:51:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase5/phase5.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)

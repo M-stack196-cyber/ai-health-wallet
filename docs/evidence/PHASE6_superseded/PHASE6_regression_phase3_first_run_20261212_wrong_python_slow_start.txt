@@ -1,0 +1,138 @@
+
+> backend@1.0.0 phase3:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase3
+
+▶ Phase 2.1 AWS SDK adapter with no AWS network calls
+  ✔ encrypted conditional PutObject is confined to expected owner/bucket/prefix (6.031743ms)
+  ✔ unsafe public access, ownership or encryption fail before any write (1.765862ms)
+  ✔ a bucket with no policy remains allowed when other private controls pass (3.52352ms)
+  ✔ presigned GET uses attachment, cache controls, exact version and bounded expiry (1.40651ms)
+  ✔ missing objects and unsafe storage conditions never yield a URL (0.772521ms)
+  ✔ reference traversal/foreign prefixes are denied before any SDK call (0.766284ms)
+  ✔ conditional write conflicts never authorize cleanup of existing keys (4.53704ms)
+  ✔ cleanup uses exact returned version and handles lost upload acknowledgements (0.950829ms)
+  ✔ approved SSE-KMS settings flow into private checks and upload encryption (1.833938ms)
+✔ Phase 2.1 AWS SDK adapter with no AWS network calls (51.974064ms)
+✖ P3-01 schema/roles enforce retained original identity, artifact access policies and append-only audit (48933.120945ms)
+✖ P3-02 library only supports approved hospital/upload-date/category filters and owner metadata edits (2.192969ms)
+✖ P3-03 patient timeline uses confirmed date, labelled upload fallback, stable source identity and trusted future intersections (0.314476ms)
+✖ P3-04 policy-safe deletion is idempotent, owner-only, auditable and hides library/file/readiness/retry/timeline (0.176354ms)
+✖ P3-05 deletion during acquisition prevents bytes; revoked account cannot delete or view a timeline (0.178386ms)
+✖ P3-06 private Python health/auth, malformed request and structured failure expose no content (0.086168ms)
+✖ P3-07 actual Node→Python native/scanned PDF and JPG/JPEG/PNG persist structured source/run/page provenance (0.100645ms)
+✖ P3-08 uncertain OCR date is a separate suggestion; patient confirmation remains authoritative (0.107371ms)
+✖ P3-09 Python service authorization failure fails safely, original survives, owner retry succeeds and duplicate/stale result cannot publish (0.14543ms)
+✖ P3-10 deletion revokes sharing/notifications, hides retained derived records and fences an in-flight result (0.12652ms)
+✖ P3-11 actual Python result arriving after deletion cannot publish or resurrect its source (0.076468ms)
+✖ P3-12 expired prior attempt cannot overwrite a newer genuine Python completion; cross-owner claim is rejected (0.060057ms)
+✖ P3-13 valid blank PDF produces structured OCR failure, truthful failed state and retained original (0.056007ms)
+✖ P3-14 OCR contract binds the patient owner across Node and Python before publishing extraction (0.054972ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 10
+ℹ fail 14
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55383.6664
+
+✖ failing tests:
+
+test at src/phase3/phase3.test.ts:1:10403
+✖ P3-01 schema/roles enforce retained original identity, artifact access policies and append-only audit (48933.120945ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:11285
+✖ P3-02 library only supports approved hospital/upload-date/category filters and owner metadata edits (2.192969ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:12958
+✖ P3-03 patient timeline uses confirmed date, labelled upload fallback, stable source identity and trusted future intersections (0.314476ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:14393
+✖ P3-04 policy-safe deletion is idempotent, owner-only, auditable and hides library/file/readiness/retry/timeline (0.176354ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:16262
+✖ P3-05 deletion during acquisition prevents bytes; revoked account cannot delete or view a timeline (0.178386ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:16903
+✖ P3-06 private Python health/auth, malformed request and structured failure expose no content (0.086168ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:17607
+✖ P3-07 actual Node→Python native/scanned PDF and JPG/JPEG/PNG persist structured source/run/page provenance (0.100645ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:19584
+✖ P3-08 uncertain OCR date is a separate suggestion; patient confirmation remains authoritative (0.107371ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:20779
+✖ P3-09 Python service authorization failure fails safely, original survives, owner retry succeeds and duplicate/stale result cannot publish (0.14543ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:22316
+✖ P3-10 deletion revokes sharing/notifications, hides retained derived records and fences an in-flight result (0.12652ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:25323
+✖ P3-11 actual Python result arriving after deletion cannot publish or resurrect its source (0.076468ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:26271
+✖ P3-12 expired prior attempt cannot overwrite a newer genuine Python completion; cross-owner claim is rejected (0.060057ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:28044
+✖ P3-13 valid blank PDF produces structured OCR failure, truthful failed state and retained original (0.056007ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase3/phase3.test.ts:1:28851
+✖ P3-14 OCR contract binds the patient owner across Node and Python before publishing extraction (0.054972ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:39:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase3/phase3.test.ts:91:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+{"evidenceDirectory":"/tmp/hw-phase1-pg-6KuXFn","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

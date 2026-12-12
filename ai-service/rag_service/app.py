@@ -15,7 +15,7 @@ def is_uuid(value):
     try:return str(UUID(value))==value
     except ValueError:return False
 
-def create_app(token,embedder=None,timeout_s=5,answer_provider=None):
+def create_app(token,embedder=None,timeout_s=5,answer_provider=None,generator=None):
     if not isinstance(token,str) or not re.fullmatch('[a-f0-9]{64}',token):raise ValueError('INVALID_RAG_CONFIGURATION')
     # embedder=None keeps the default synthetic 32-dimension embedding. A real embedder is an explicit opt-in (C5).
     model=embedder.model if embedder else MODEL
@@ -29,7 +29,7 @@ def create_app(token,embedder=None,timeout_s=5,answer_provider=None):
         if request.url.query:return reply({'error':'INVALID_REQUEST'},400)
         return await call_next(request)
     @app.get('/health')
-    async def health():return reply({'schema_version':1,'ready':True,'mode':'gemini' if answer_provider is not None else 'synthetic-offline','embedding_model':model['key']})
+    async def health():return reply({'schema_version':1,'ready':True,'mode':'gemini' if answer_provider is not None else 'synthetic-offline','generation':generator.model if generator is not None else None,'embedding_model':model['key']})
     @app.post('/internal/v1/rag/{operation}')
     async def process(operation:str,request:Request):
         nonlocal active
@@ -57,6 +57,9 @@ def create_app(token,embedder=None,timeout_s=5,answer_provider=None):
                     result=await answer(data['question'],records,provider=answer_provider,allowed_document_ids=allowed)
                     if result['status']=='unauthorized':return reply({'error':'OUT_OF_SCOPE'},403)
                     result['context_sha256']=data['context_sha256']
+                elif operation=='explain' and generator is not None and set(data)=={'schema_version','request_id','question','citations'}:
+                    # Evaluation-only free-text path. The model only ever sees the question and the authorised quotes Node sends.
+                    result={'sentences':await generator.explain(data['question'],data['citations']),'provenance':generator.provenance}
                 else:raise ValueError()
                 return reply({'schema_version':1,'request_id':data['request_id'],**result})
         except TimeoutError:return reply({'error':'TIMEOUT'},504)

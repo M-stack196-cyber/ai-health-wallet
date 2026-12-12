@@ -1,0 +1,37 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+document-validation duration_ms=1139 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=343 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=332 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=331 outcome=valid
+document-validation duration_ms=330 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=327 outcome=valid
+C6E q01 det=answered mode=verified_evidence_fallback gen_ms=110011
+C6E q02 det=answered mode=verified_evidence_fallback gen_ms=90331
+C6E q03 det=answered mode=verified_evidence_fallback gen_ms=9323
+C6E q04 det=answered mode=verified_evidence_fallback gen_ms=8651
+C6E_FILE /tmp/hw-c6-eval/smoke2-qwen25-3b-1796990978264.json
+C6E_SUMMARY {"label":"smoke2-qwen25-3b","upload_503_retries":0,"model":"qwen2.5:3b-instruct","embedding":"ollama-nomic-embed-text-768-v1","questions":4,"indexing":{"documents":17,"indexed":17,"failed":0,"passes":2,"unindexed_after":0,"index_ms":22829,"model_warmup_ms":110022},"deterministic_answered":4,"real_model_verified":0,"verified_evidence_fallback":4,"fallback_reasons":{"PROVIDER_FAILED":1,"UNSUPPORTED_TERM":1,"EVIDENCE_OMITTED":2},"must_refuse_total":0,"must_refuse_answered":0,"cross_patient_leaks":0,"shown_unsupported_numbers":0,"forbidden_text_shown":0,"verified_with_forbidden_claim":0,"verified_gold_terms":0,"answered_gold_terms_shown":4,"gen_ms":{"p50":9323,"p95":110011,"mean":54579}}
+✔ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (416686.728462ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 426666.158948
+{"evidenceDirectory":"/tmp/hw-phase1-pg-9G5E2h","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

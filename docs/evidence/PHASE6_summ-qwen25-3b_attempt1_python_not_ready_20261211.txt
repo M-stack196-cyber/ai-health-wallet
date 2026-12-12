@@ -1,0 +1,31 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+﹣ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (128768.19152ms) # SKIP
+✖ C6E-02 real local model on fictional summaries: one report, a 30-result panel in batches, and a three-report history (11.387924ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 263203.71116
+
+✖ failing tests:
+
+test at src/phase6/real-model-eval.test.ts:1:12236
+﹣ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (128768.19152ms) # SKIP
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase6/real-model-eval.test.ts:60:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase6/real-model-eval.test.ts:103:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase6/real-model-eval.test.ts:1:17501
+✖ C6E-02 real local model on fictional summaries: one report, a 30-result panel in batches, and a three-report history (11.387924ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase6/real-model-eval.test.ts:60:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase6/real-model-eval.test.ts:103:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+{"evidenceDirectory":"/tmp/hw-phase1-pg-MdQhq7","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

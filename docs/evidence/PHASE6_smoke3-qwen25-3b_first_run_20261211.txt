@@ -1,0 +1,39 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+document-validation duration_ms=3642 outcome=valid
+document-validation duration_ms=357 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=347 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=341 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=358 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=355 outcome=valid
+document-validation duration_ms=340 outcome=valid
+C6E q01 det=answered mode=verified_evidence_fallback gen_ms=12338
+C6E q02 det=answered mode=verified_evidence_fallback gen_ms=11321
+C6E q03 det=answered mode=verified_evidence_fallback gen_ms=9083
+C6E q04 det=answered mode=verified_evidence_fallback gen_ms=8626
+C6E q05 det=insufficient mode=- gen_ms=-
+C6E q06 det=insufficient mode=- gen_ms=-
+C6E_FILE /tmp/hw-c6-eval/smoke3-qwen25-3b-1796991247457.json
+C6E_SUMMARY {"label":"smoke3-qwen25-3b","upload_503_retries":0,"model":"qwen2.5:3b-instruct","embedding":"ollama-nomic-embed-text-768-v1","questions":6,"indexing":{"documents":17,"indexed":17,"failed":0,"passes":2,"unindexed_after":0,"index_ms":4482,"model_warmup_ms":3036,"model_warmed":true},"deterministic_answered":4,"real_model_verified":0,"verified_evidence_fallback":4,"fallback_reasons":{"UNCITED_SENTENCE":1,"UNSUPPORTED_TERM":2,"EVIDENCE_OMITTED":2},"must_refuse_total":0,"must_refuse_answered":0,"cross_patient_leaks":0,"shown_unsupported_numbers":0,"forbidden_text_shown":0,"verified_with_forbidden_claim":0,"verified_gold_terms":0,"answered_gold_terms_shown":4,"gen_ms":{"p50":9083,"p95":12338,"mean":10342}}
+✔ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (121741.891884ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 138986.463179
+{"evidenceDirectory":"/tmp/hw-phase1-pg-rCRTgt","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

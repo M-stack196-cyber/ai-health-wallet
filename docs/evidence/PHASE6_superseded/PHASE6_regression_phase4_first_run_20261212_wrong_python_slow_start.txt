@@ -1,0 +1,267 @@
+
+> backend@1.0.0 phase4:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase4
+
+✔ P4-08 default catalogue is byte-grounded, conservative, English and immune to prose instructions (13.787282ms)
+✔ P4-09 provider boundary refuses hosted/default operation and nonprivate transports (1.756953ms)
+✔ PH3-01 a cell count written in K/uL is read like x10^3/uL, and an unknown unit is still refused (1.325446ms)
+✔ PH3-03 other common names of the same test are read as that test, and a different test is not (0.556358ms)
+✖ P4-01 additive migration, extraction-ready source, fresh private HTTP summary and safe projection (50446.741618ms)
+✖ P4-02 owner, invalid account, pending/failed/insufficient/restricted source denial (0.843723ms)
+✖ P4-03 catalogue treats malicious OCR as data, admits only exact supported facts and retains uncertainty (0.330295ms)
+✖ P4-04 unsupported provider output rejected, failure retains original and owner retry publishes once (0.281013ms)
+✖ P4-04b replayed Attempt 1 response is rejected for Attempt 2 without changing V1 input (0.301926ms)
+✖ P4-05 multiple-record history preserves chronology, differing values and scope; deleted records invalidate old history and regenerate cleanly (0.283057ms)
+✖ P4-11 history with more than 20 records keeps the 20 most recent, says older ones are left out, and groups repeated tests by date without trends (0.268969ms)
+✖ P4-06 deletion and account restriction during real Python result delivery cancel/fence summaries (0.355039ms)
+✖ P4-07 expired result cannot overwrite a current attempt; current-source snapshots and history are denied after deletion (0.327553ms)
+✖ P4-10 history failure remains failed until safe child retry; final output exposes actual source generation time (0.167286ms)
+✖ C4-01 catalogue quotes radiology, discharge and prescription lines exactly, with no interpretation (0.073447ms)
+✖ C4-02 hostile, link and email lines are dropped, unrelated text is ignored, and no heading means no facts (0.06328ms)
+✖ C4-03 radiology report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (0.052768ms)
+✖ C4-03 discharge report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (0.049758ms)
+✖ C4-03 prescription report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (0.097235ms)
+✖ C4-04 a mixed report keeps lab values and narrative together, and history includes the new report types (0.081785ms)
+✔ summary contract fixture digital_unicode (14.898137ms)
+✔ summary contract fixture ambiguous_digits (4.540509ms)
+✔ summary contract fixture missing_unit (4.384498ms)
+✔ summary contract fixture negation (2.568007ms)
+✔ summary contract fixture conflict (2.5166ms)
+✔ summary contract fixture injection_in_source_is_data (4.618982ms)
+✔ summary contract fixture signed_precision (2.848275ms)
+✔ summary contract fixture attributed_diagnosis (1.364208ms)
+✔ summary contract fixture glossary_term (1.57216ms)
+✔ summary contract fixture limited_catalogue (2.078347ms)
+✔ summary contract fixture extra_advice (1.064114ms)
+✔ summary contract fixture extra_treatment_changes (0.824837ms)
+✔ summary contract fixture extra_diagnosis (1.184544ms)
+✔ summary contract fixture extra_interpretation (1.610215ms)
+✔ summary contract fixture extra_summary_text (1.174085ms)
+✔ summary contract fixture extra_risk_score (0.977584ms)
+✔ summary contract fixture invented_value (1.404462ms)
+✔ summary contract fixture invented_unit (1.665866ms)
+✔ summary contract fixture invented_range (1.754592ms)
+✔ summary contract fixture invented_flag (2.334005ms)
+✔ summary contract fixture changed_operator (1.848689ms)
+✔ summary contract fixture dropped_negation (0.708616ms)
+✔ summary contract fixture changed_diagnosis (0.709693ms)
+✔ summary contract fixture unrecognized_fact (1.584263ms)
+✔ summary contract fixture duplicate_fact (1.673449ms)
+✔ summary contract fixture suppressed_required (1.187866ms)
+✔ summary contract fixture suppressed_conflict (0.997843ms)
+✔ summary contract fixture missing_warning (1.487727ms)
+✔ summary contract fixture false_complete_coverage (1.397928ms)
+✔ summary contract fixture invented_education (1.77897ms)
+✔ summary contract fixture free_education_prose (1.601764ms)
+✔ summary contract fixture wrong_input_scope (0.724866ms)
+✔ summary contract fixture wrong_output_scope (1.231608ms)
+✔ summary contract fixture wrong_request (1.617832ms)
+✔ summary contract fixture wrong_source_ref (1.359773ms)
+✔ summary contract fixture stale_input_digest (0.831407ms)
+✔ summary contract fixture wrong_text_digest (0.492942ms)
+✔ summary contract fixture wrong_model (1.653937ms)
+✔ summary contract fixture wrong_prompt (2.072629ms)
+✔ summary contract fixture incomplete_source (0.492734ms)
+✔ summary contract fixture failed_source (1.018301ms)
+✔ summary contract fixture oversized_source (0.294602ms)
+✔ summary contract fixture unsupported_input_field (0.21582ms)
+✔ summary contract fixture page_claim (0.463458ms)
+✔ summary contract fixture negative_offset (0.282535ms)
+✔ summary contract fixture reversed_offset (1.112096ms)
+✔ summary contract fixture offset_as_string (0.258057ms)
+✔ summary contract fixture offset_outside_text (0.673377ms)
+✔ summary contract fixture utf16_offset_substitution (0.678919ms)
+✔ summary contract fixture quote_mismatch (0.546357ms)
+✔ summary contract fixture foreign_evidence (0.615108ms)
+✔ summary contract fixture false_input_decimal (0.61973ms)
+✔ summary contract fixture coerced_float_value (0.22757ms)
+✔ summary contract fixture unrecognized_flag_alias (0.262227ms)
+✔ summary contract fixture false_explicit_flag (0.739984ms)
+✔ summary contract fixture injection_catalogue (0.320577ms)
+✔ summary contract fixture numeric_subtoken (0.596803ms)
+✔ summary contract fixture numeric_exponent (0.214033ms)
+✔ summary contract fixture ambiguous_number_interpretation (0.550528ms)
+✔ summary contract fixture new_measurement_for_missing (0.8553ms)
+✔ summary contract fixture foreign_range_span (0.55031ms)
+✔ summary contract fixture required_as_string (0.192383ms)
+✔ summary contract fixture unknown_schema_version (0.11787ms)
+✔ summary contract fixture duplicate_input_id (2.099385ms)
+✔ summary contract fixture singleton_conflict (0.993704ms)
+✔ summary contract fixture empty_findings (0.801719ms)
+✔ summary contract fixture unsupported_glossary_binding (0.783713ms)
+✔ summary contract fixture false_missing_unit_correction (1.48521ms)
+✔ summary contract fixture model_claimed_page (1.372774ms)
+✔ summary contract fixture unit_letter_is_not_abnormal_flag (0.605613ms)
+✔ strict JSON wire refusal truncated (0.892884ms)
+✔ strict JSON wire refusal duplicate (0.289109ms)
+✔ strict JSON wire refusal escaped_duplicate (0.159608ms)
+✔ strict JSON wire refusal float (0.136904ms)
+✔ strict JSON wire refusal exponent (0.168436ms)
+✔ strict JSON wire refusal nan (0.184731ms)
+✔ strict JSON wire refusal infinity (0.132735ms)
+✔ strict JSON wire refusal trailing (0.135152ms)
+✔ strict JSON wire refusal trailing_array (0.130862ms)
+✔ strict JSON wire refusal trailing_content (0.11934ms)
+✔ strict JSON wire refusal unsafe_integer (0.143763ms)
+✔ strict JSON wire refusal deep (0.163694ms)
+✔ strict JSON wire refusal invalid_surrogate (0.216149ms)
+✔ strict JSON wire refusal control (0.148829ms)
+✔ malformed UTF-8 fails safely (0.574337ms)
+✔ wire size limit is enforced (0.254422ms)
+✔ valid input wire roundtrip preserves UTF-8 source digest (2.060866ms)
+✔ reordering output cannot change rendered meaning or order (2.017133ms)
+✔ renderer validates again after source mutation (3.793632ms)
+✔ error representations disclose no source text or scope identifiers (2.125348ms)
+✔ schema and glossary are immutable at runtime (0.25557ms)
+✔ API routes stay disconnected from summary execution; OCR and Stage C stay separate (175.093536ms)
+✔ Python and TypeScript agree on schemas, outcomes, fingerprints and renderings (477.821406ms)
+✔ executor disabled default never uses repository or client (3.826335ms)
+✔ disabled launch never invokes composition factory (0.352056ms)
+✔ explicit false ignores unrelated configuration without composition (3.304369ms)
+✔ unsafe executor env 1 undefined (1.04366ms)
+✔ unsafe executor env 1 undefined (0.181773ms)
+✔ unsafe executor env 3 real-provider (0.162768ms)
+✔ unsafe executor env 3 injected-fake (0.223042ms)
+✔ explicit fake mode requires exact patient scope (0.3058ms)
+✔ executor rejects bounds or scope heartbeatMs (0.581363ms)
+✔ executor rejects bounds or scope attemptMs (0.36911ms)
+✔ executor rejects bounds or scope pollMs (0.247195ms)
+✔ executor rejects bounds or scope drainMs (0.177976ms)
+✔ executor rejects bounds or scope patientId (0.184086ms)
+✔ executor rejects unscoped repository (0.282695ms)
+✔ idle executor checks scoped recovery then claim once (0.997813ms)
+✔ abort before work performs no DB operation (0.464033ms)
+✔ concurrent runOnce cannot admit a second claim (0.337415ms)
+✔ foreign claim fails closed without touching unverified identity (0.328351ms)
+✔ observer errors never escape (0.294848ms)
+✔ database errors stop admissions without leaking detail (0.446017ms)
+✔ aborted startup does not compose (0.355455ms)
+✔ public job projection strips scope lease inputs and worker details (0.179889ms)
+✔ public summary projection exposes only accepted display fields (0.242121ms)
+✔ client remote failures classify HTTP retryability without exposing body (57.847239ms)
+✔ shutdown while claim is pending cancels verified claim before model work (21.619196ms)
+✔ completed execution remains busy until its last heartbeat settles (6.821526ms)
+✔ failed heartbeat cancels an admitted provider and never publishes (1.694808ms)
+ℹ tests 140
+ℹ suites 0
+ℹ pass 124
+ℹ fail 16
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 55460.297652
+
+✖ failing tests:
+
+test at src/phase4/phase4.test.ts:1:11529
+✖ P4-01 additive migration, extraction-ready source, fresh private HTTP summary and safe projection (50446.741618ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:12585
+✖ P4-02 owner, invalid account, pending/failed/insufficient/restricted source denial (0.843723ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:13794
+✖ P4-03 catalogue treats malicious OCR as data, admits only exact supported facts and retains uncertainty (0.330295ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:15029
+✖ P4-04 unsupported provider output rejected, failure retains original and owner retry publishes once (0.281013ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:16382
+✖ P4-04b replayed Attempt 1 response is rejected for Attempt 2 without changing V1 input (0.301926ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:19388
+✖ P4-05 multiple-record history preserves chronology, differing values and scope; deleted records invalidate old history and regenerate cleanly (0.283057ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:22084
+✖ P4-11 history with more than 20 records keeps the 20 most recent, says older ones are left out, and groups repeated tests by date without trends (0.268969ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:23597
+✖ P4-06 deletion and account restriction during real Python result delivery cancel/fence summaries (0.355039ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:24493
+✖ P4-07 expired result cannot overwrite a current attempt; current-source snapshots and history are denied after deletion (0.327553ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:25590
+✖ P4-10 history failure remains failed until safe child retry; final output exposes actual source generation time (0.167286ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:27818
+✖ C4-01 catalogue quotes radiology, discharge and prescription lines exactly, with no interpretation (0.073447ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:28896
+✖ C4-02 hostile, link and email lines are dropped, unrelated text is ignored, and no heading means no facts (0.06328ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:30173
+✖ C4-03 radiology report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (0.052768ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:30173
+✖ C4-03 discharge report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (0.049758ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:30173
+✖ C4-03 prescription report: real Python summary service, exact quotes, safe wording and unchanged owner isolation (0.097235ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/phase4/phase4.test.ts:1:31137
+✖ C4-04 a mixed report keeps lab values and narrative together, and history includes the new report types (0.081785ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:47:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/phase4/phase4.test.ts:94:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+{"evidenceDirectory":"/tmp/hw-phase1-pg-gOwFaj","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

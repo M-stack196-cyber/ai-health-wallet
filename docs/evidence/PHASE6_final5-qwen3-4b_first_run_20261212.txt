@@ -1,0 +1,46 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+document-validation duration_ms=15003 outcome=timeout
+document-validation-failed cause=timeout
+document-validation duration_ms=439 outcome=valid
+document-validation duration_ms=378 outcome=valid
+document-validation duration_ms=382 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=391 outcome=valid
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=371 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=392 outcome=valid
+document-validation duration_ms=376 outcome=valid
+document-validation duration_ms=375 outcome=valid
+document-validation duration_ms=398 outcome=valid
+document-validation duration_ms=376 outcome=valid
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=372 outcome=valid
+C6E q01 det=answered mode=real_model_verified gen_ms=45957
+C6E q02 det=answered mode=real_model_verified gen_ms=72302
+✖ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (516523.488156ms)
+C6E2 single_report items=5 batches=1 verified_items=5 fallback_items=0
+C6E2 panel_30_results items=30 batches=4 verified_items=24 fallback_items=6
+C6E2 history_3_reports items=5 batches=1 verified_items=5 fallback_items=0
+C6E2_FILE /tmp/hw-c6-eval/summ-final5-qwen3-4b-1797074688546.json
+✔ C6E-02 real local model on fictional summaries: one report, a 30-result panel in batches, and a three-report history (986554.356497ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1544920.137257
+
+✖ failing tests:
+
+test at src/phase6/real-model-eval.test.ts:1:12685
+✖ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (516523.488156ms)
+  [TimeoutError: The operation was aborted due to timeout]
+{"evidenceDirectory":"/tmp/hw-phase1-pg-R4Yaw9","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

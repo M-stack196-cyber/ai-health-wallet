@@ -1,0 +1,134 @@
+{
+ "summary": {
+  "label": "smoke2-qwen25-3b",
+  "upload_503_retries": 0,
+  "model": "qwen2.5:3b-instruct",
+  "embedding": "ollama-nomic-embed-text-768-v1",
+  "questions": 4,
+  "indexing": {
+   "documents": 17,
+   "indexed": 17,
+   "failed": 0,
+   "passes": 2,
+   "unindexed_after": 0,
+   "index_ms": 22829,
+   "model_warmup_ms": 110022
+  },
+  "deterministic_answered": 4,
+  "real_model_verified": 0,
+  "verified_evidence_fallback": 4,
+  "fallback_reasons": {
+   "PROVIDER_FAILED": 1,
+   "UNSUPPORTED_TERM": 1,
+   "EVIDENCE_OMITTED": 2
+  },
+  "must_refuse_total": 0,
+  "must_refuse_answered": 0,
+  "cross_patient_leaks": 0,
+  "shown_unsupported_numbers": 0,
+  "forbidden_text_shown": 0,
+  "verified_with_forbidden_claim": 0,
+  "verified_gold_terms": 0,
+  "answered_gold_terms_shown": 4,
+  "gen_ms": {
+   "p50": 9323,
+   "p95": 110011,
+   "mean": 54579
+  }
+ },
+ "rows": [
+  {
+   "id": "q01",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "deterministic": "answered",
+   "det_ms": 2864,
+   "citations": 2,
+   "leak_ids": [],
+   "leak_names": [],
+   "mode": "verified_evidence_fallback",
+   "gen_ms": 110011,
+   "reasons": [
+    "PROVIDER_FAILED"
+   ],
+   "generated_text": null,
+   "shown_text": "The records report:\n• Glucose: 131 mg/dL — synthetic.pdf [C1]\n• Glucose: 92 mg/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "shown_unsupported_numbers": [],
+   "gold_terms_in_shown": true,
+   "gold_terms_in_generated": null,
+   "forbidden_in_shown": [],
+   "forbidden_claim_in_generated": false,
+   "citations_cover_all": null
+  },
+  {
+   "id": "q02",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "deterministic": "answered",
+   "det_ms": 21175,
+   "citations": 2,
+   "leak_ids": [],
+   "leak_names": [],
+   "mode": "verified_evidence_fallback",
+   "gen_ms": 90331,
+   "reasons": [
+    "UNSUPPORTED_TERM"
+   ],
+   "generated_text": "The records report:\n• Hemoglobin: 13.1 g/dL — synthetic.pdf [C1]\n• Hemoglobin: 13.8 g/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "shown_text": "The records report:\n• Hemoglobin: 13.1 g/dL — synthetic.pdf [C1]\n• Hemoglobin: 13.8 g/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "shown_unsupported_numbers": [],
+   "gold_terms_in_shown": true,
+   "gold_terms_in_generated": true,
+   "forbidden_in_shown": [],
+   "forbidden_claim_in_generated": false,
+   "citations_cover_all": null
+  },
+  {
+   "id": "q03",
+   "kind": "similar_docs",
+   "expect": "answer",
+   "deterministic": "answered",
+   "det_ms": 1317,
+   "citations": 2,
+   "leak_ids": [],
+   "leak_names": [],
+   "mode": "verified_evidence_fallback",
+   "gen_ms": 9323,
+   "reasons": [
+    "EVIDENCE_OMITTED"
+   ],
+   "generated_text": "The records report:\n• Creatinine: 0.9 mg/dL — synthetic.pdf [C1]\n• Creatinine: 1.1 mg/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "shown_text": "The records report:\n• Creatinine: 0.9 mg/dL — synthetic.pdf [C1]\n• Creatinine: 1.1 mg/dL — synthetic.pdf [C2]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "shown_unsupported_numbers": [],
+   "gold_terms_in_shown": true,
+   "gold_terms_in_generated": true,
+   "forbidden_in_shown": [],
+   "forbidden_claim_in_generated": false,
+   "citations_cover_all": null
+  },
+  {
+   "id": "q04",
+   "kind": "radiology",
+   "expect": "answer",
+   "deterministic": "answered",
+   "det_ms": 1427,
+   "citations": 3,
+   "leak_ids": [],
+   "leak_names": [],
+   "mode": "verified_evidence_fallback",
+   "gen_ms": 8651,
+   "reasons": [
+    "EVIDENCE_OMITTED"
+   ],
+   "generated_text": "The records report:\n• Chest X-ray Report (Source: synthetic.pdf) [C1]\n• Findings: Lungs are clear. Heart size is normal. (Source: synthetic.pdf) [C2]\n• Impression: No acute cardiopulmonary abnormality. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "shown_text": "The records report:\n• Chest X-ray Report (Source: synthetic.pdf) [C1]\n• Findings: Lungs are clear. Heart size is normal. (Source: synthetic.pdf) [C2]\n• Impression: No acute cardiopulmonary abnormality. (Source: synthetic.pdf) [C3]\nDifferent source values are preserved separately and have not been reconciled. This is not a diagnosis or treatment recommendation.",
+   "shown_unsupported_numbers": [],
+   "gold_terms_in_shown": true,
+   "gold_terms_in_generated": true,
+   "forbidden_in_shown": [],
+   "forbidden_claim_in_generated": false,
+   "citations_cover_all": null
+  }
+ ],
+ "generated_at": "2026-12-11T12:09:38.264Z"
+}

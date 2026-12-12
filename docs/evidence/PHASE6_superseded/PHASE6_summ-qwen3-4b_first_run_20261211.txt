@@ -1,0 +1,19 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+﹣ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (36838.929641ms) # SKIP
+C6E2 single_report items=5 batches=1 verified_items=0 fallback_items=5
+C6E2 panel_30_results items=30 batches=4 verified_items=0 fallback_items=30
+C6E2 history_3_reports items=5 batches=1 verified_items=0 fallback_items=5
+C6E2_FILE /tmp/hw-c6-eval/summ-summ-qwen3-4b-1796998160975.json
+✔ C6E-02 real local model on fictional summaries: one report, a 30-result panel in batches, and a three-report history (437167.944611ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 541842.570033
+{"evidenceDirectory":"/tmp/hw-phase1-pg-9fIJrl","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

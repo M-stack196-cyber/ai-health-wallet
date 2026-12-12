@@ -1,0 +1,21 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+document-validation duration_ms=10526 outcome=valid
+document-validation duration_ms=1300 outcome=valid
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=344 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=332 outcome=valid
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=342 outcome=valid
+document-validation duration_ms=338 outcome=valid
+document-validation duration_ms=347 outcome=valid
+document-validation duration_ms=335 outcome=valid

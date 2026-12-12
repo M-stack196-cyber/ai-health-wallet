@@ -14,7 +14,7 @@ test('G-01 an answer that copies cited values, units and dates is accepted',()=>
 });
 test('G-02 a changed number, unit or date is refused',()=>{
  assert.deepEqual(run('Glucose was 59 mg/dL [C1].').reasons,['NUMBER_NOT_IN_CITED_QUOTE']);
- assert.deepEqual(run('Glucose was 95 mmol/L [C1].').reasons,['UNIT_NOT_IN_CITED_QUOTE']);
+ assert.ok(run('Glucose was 95 mmol/L [C1].').reasons.includes('UNIT_NOT_IN_CITED_QUOTE'));
  assert.deepEqual(run('Glucose was 95 mg/dL on 2026-02-02 [C1].').reasons,['DATE_NOT_IN_CITED_QUOTE']);
  assert.deepEqual(run('Hemoglobin was 13.6 g/dL [C2].').reasons,['NUMBER_NOT_IN_CITED_QUOTE']);
 });
@@ -40,6 +40,33 @@ test('G-07 empty and over-long output is refused',()=>{
  assert.ok(verifyGrounding({text:'Glucose was 95 mg/dL [C1]. '.repeat(200),citations:C}).reasons.includes('TOO_LONG'));
 });
 test('G-08 prose without numbers is allowed only when cited',()=>{
- assert.equal(run('The report describes mild sinus thickening [C3].').ok,true);
- assert.equal(run('The report describes mild sinus thickening.').ok,false);
+ assert.equal(run('The report states mild sinus thickening [C3].').ok,true);
+ assert.equal(run('The report states mild sinus thickening.').ok,false);
+});
+// Phase 6 additions
+test('G-09 words that are not in the cited quote are refused (new causes, labels, medicines)',()=>{
+ for(const t of ['Glucose was 95 mg/dL, which is normal [C1].','Glucose was 95 mg/dL and has been improving [C1].','Glucose was 95 mg/dL, caused by diet [C1].'])
+  assert.ok(run(t).reasons.includes('UNSUPPORTED_TERM'),t);
+});
+test('G-10 negation must match the record in both directions',()=>{
+ const n:GroundingCitation[]=[{id:'C1',quote:'No acute abnormality seen.'},{id:'C2',quote:'Mild sinus thickening.'}];
+ assert.equal(verifyGrounding({text:'The report states no acute abnormality seen [C1].',citations:n}).ok,true);
+ assert.ok(verifyGrounding({text:'The report states acute abnormality seen [C1].',citations:n}).reasons.includes('NEGATION_MISMATCH'));
+ assert.ok(verifyGrounding({text:'The report states no mild sinus thickening [C2].',citations:n}).reasons.includes('NEGATION_MISMATCH'));
+});
+test('G-11 a dose must stay with its own medicine, not move to another line',()=>{
+ const m:GroundingCitation[]=[{id:'C1',quote:'Tab Metformin 500 mg twice daily'},{id:'C2',quote:'Cap Omeprazole 20 mg once daily'}];
+ assert.equal(verifyGrounding({text:'The record lists Metformin 500 mg [C1]. The record lists Omeprazole 20 mg [C2].',citations:m}).ok,true);
+ assert.ok(verifyGrounding({text:'The record lists Metformin 20 mg [C1, C2].'.replace('[C1, C2]','[C1] [C2]'),citations:m}).reasons.includes('VALUE_ATTRIBUTION_MISMATCH'));
+});
+test('G-12 contradictory evidence: omitting one of two disagreeing values is refused when coverage is required',()=>{
+ const k:GroundingCitation[]=[{id:'C1',quote:'Hemoglobin: 11.8 g/dL'},{id:'C2',quote:'Hemoglobin: 14.9 g/dL'}];
+ assert.equal(verifyGrounding({text:'Hemoglobin was 11.8 g/dL [C1]. Hemoglobin was 14.9 g/dL [C2].',citations:k,requireCoverage:true}).ok,true);
+ assert.deepEqual(verifyGrounding({text:'Hemoglobin was 14.9 g/dL [C2].',citations:k,requireCoverage:true}).reasons,['EVIDENCE_OMITTED']);
+});
+
+test('G-13 a garbled, repeated value is refused (found by the real-model evaluation: "88 mg: 88 mg/dL")',()=>{
+ const k:GroundingCitation[]=[{id:'C3',quote:'Glucose: 88 mg/dL'}];
+ assert.ok(verifyGrounding({text:'Glucose: 88 mg: 88 mg/dL [C3].',citations:k}).reasons.includes('REPEATED_VALUE'));
+ assert.equal(verifyGrounding({text:'Glucose: 88 mg/dL [C3].',citations:k}).ok,true);
 });

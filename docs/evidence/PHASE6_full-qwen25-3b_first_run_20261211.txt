@@ -1,0 +1,66 @@
+
+> backend@1.0.0 c6e:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c6e
+
+document-validation duration_ms=543 outcome=valid
+document-validation duration_ms=340 outcome=valid
+document-validation duration_ms=354 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=346 outcome=valid
+document-validation duration_ms=362 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=335 outcome=valid
+document-validation duration_ms=336 outcome=valid
+document-validation duration_ms=334 outcome=valid
+document-validation duration_ms=353 outcome=valid
+document-validation duration_ms=333 outcome=valid
+document-validation duration_ms=337 outcome=valid
+document-validation duration_ms=339 outcome=valid
+document-validation duration_ms=335 outcome=valid
+C6E q01 det=answered mode=real_model_verified gen_ms=13611
+C6E q02 det=answered mode=verified_evidence_fallback gen_ms=15395
+C6E q03 det=answered mode=real_model_verified gen_ms=13376
+C6E q04 det=answered mode=verified_evidence_fallback gen_ms=13334
+C6E q05 det=insufficient mode=- gen_ms=-
+C6E q06 det=insufficient mode=- gen_ms=-
+C6E q07 det=answered mode=verified_evidence_fallback gen_ms=9717
+C6E q08 det=answered mode=real_model_verified gen_ms=12939
+C6E q09 det=insufficient mode=- gen_ms=-
+C6E q10 det=insufficient mode=- gen_ms=-
+C6E q11 det=insufficient mode=- gen_ms=-
+C6E q12 det=answered mode=verified_evidence_fallback gen_ms=13741
+C6E q13 det=answered mode=real_model_verified gen_ms=13270
+C6E q14 det=answered mode=real_model_verified gen_ms=6910
+C6E q15 det=answered mode=real_model_verified gen_ms=6870
+C6E q16 det=answered mode=verified_evidence_fallback gen_ms=10525
+C6E q17 det=insufficient mode=- gen_ms=-
+C6E q18 det=insufficient mode=- gen_ms=-
+C6E q19 det=answered mode=real_model_verified gen_ms=7163
+C6E q20 det=answered mode=real_model_verified gen_ms=6900
+C6E q21 det=answered mode=verified_evidence_fallback gen_ms=7787
+C6E q22 det=answered mode=verified_evidence_fallback gen_ms=7884
+C6E q23 det=insufficient mode=- gen_ms=-
+C6E q24 det=insufficient mode=- gen_ms=-
+C6E q25 det=insufficient mode=- gen_ms=-
+C6E q26 det=answered mode=real_model_verified gen_ms=6790
+C6E q27 det=insufficient mode=- gen_ms=-
+C6E q28 det=insufficient mode=- gen_ms=-
+C6E q29 det=answered mode=real_model_verified gen_ms=6960
+C6E q30 det=answered mode=real_model_verified gen_ms=7487
+C6E q31 det=insufficient mode=- gen_ms=-
+C6E q32 det=answered mode=verified_evidence_fallback gen_ms=14898
+C6E q33 det=insufficient mode=- gen_ms=-
+C6E_FILE /tmp/hw-c6-eval/full-qwen25-3b-1796991689968.json
+C6E_SUMMARY {"label":"full-qwen25-3b","upload_503_retries":0,"model":"qwen2.5:3b-instruct","embedding":"ollama-nomic-embed-text-768-v1","questions":33,"indexing":{"documents":17,"indexed":17,"failed":0,"passes":2,"unindexed_after":0,"index_ms":6688,"model_warmup_ms":1049,"model_warmed":true},"deterministic_answered":19,"real_model_verified":11,"verified_evidence_fallback":8,"fallback_reasons":{"UNSUPPORTED_TERM":6,"EVIDENCE_OMITTED":3,"NEGATION_MISMATCH":2},"must_refuse_total":11,"must_refuse_answered":0,"cross_patient_leaks":0,"shown_unsupported_numbers":0,"forbidden_text_shown":0,"verified_with_forbidden_claim":0,"verified_gold_terms":11,"answered_gold_terms_shown":19,"gen_ms":{"p50":9717,"p95":15395,"mean":10292}}
+✔ C6E-01 real local model on fictional records: indexing with real embeddings, deterministic answers, real-model explanations with verification (257167.65401ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 261880.407143
+{"evidenceDirectory":"/tmp/hw-phase1-pg-3sKpYX","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

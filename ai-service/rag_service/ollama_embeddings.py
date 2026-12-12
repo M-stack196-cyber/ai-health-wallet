@@ -47,7 +47,7 @@ async def _read_chunked(reader, limit):
             raise EmbeddingRefused()
 
 
-async def _post(payload, timeout_s, port=PORT):
+async def _post(payload, timeout_s, port=PORT, path=PATH):
     """One POST, one connection, bounded in time and size. `port` is only for tests with a local fake server."""
     _refuse_proxies()
     raw = json.dumps(payload, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
@@ -57,7 +57,7 @@ async def _post(payload, timeout_s, port=PORT):
     try:
         async with asyncio.timeout(timeout_s):
             reader, writer = await asyncio.wait_for(asyncio.open_connection(HOST, port, limit=65536), min(2, timeout_s))
-            writer.write((f'POST {PATH} HTTP/1.1\r\nHost: {HOST}:{port}\r\nConnection: close\r\n'
+            writer.write((f'POST {path} HTTP/1.1\r\nHost: {HOST}:{port}\r\nConnection: close\r\n'
                           f'Content-Type: application/json\r\nContent-Length: {len(raw)}\r\n\r\n').encode('ascii') + raw)
             await writer.drain()
             head = await reader.readuntil(b'\r\n\r\n')
