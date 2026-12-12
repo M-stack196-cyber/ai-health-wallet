@@ -15,6 +15,7 @@ import { createDigestService } from "./digests/service.js";
 import { createErasureService } from "./deletion/erasure.js";
 import { ragClientFromEnvironment } from "./rag/client.js";
 import { createRagIndexer } from "./rag/indexer.js";
+import { collectQueueMetrics, metricsAlerts } from "./ops/metrics.js";
 
 const documents = getDocumentConfig();
 if (!documents.storage) throw new Error("S3 document storage configuration is required for production worker.");
@@ -68,6 +69,7 @@ async function erase(): Promise<void> {
   }
 }
 
+let lastMetricsAt = 0;
 while (!stop.signal.aborted) {
   try {
     if (mail) await mail.drain(10);
@@ -85,6 +87,11 @@ while (!stop.signal.aborted) {
       if (r.indexed || r.failed) event("rag-indexing", { ...r });
     }
     await erase();
+    if (Date.now() - lastMetricsAt >= 60_000) {
+      lastMetricsAt = Date.now();
+      const m = await collectQueueMetrics(pool as never);
+      event("metrics", { queues: m, alerts: metricsAlerts(m) });
+    }
   } catch (err) {
     event("loop-error", { message: err instanceof Error ? err.message : "unknown" });
   }

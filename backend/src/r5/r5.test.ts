@@ -86,7 +86,7 @@ before(async()=>{
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_r5_email');}finally{await bootstrap.end();}
  await admin.query('CREATE EXTENSION vector');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 598!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,32);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
  for(const file of files){if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
   const c=await admin.connect();try{await c.query('BEGIN');await c.query(await readFile(new URL('../../migrations/'+file,import.meta.url),'utf8'));await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
  sandboxServer.listen(0,'127.0.0.1');await once(sandboxServer,'listening');sandboxBase='http://127.0.0.1:'+(sandboxServer.address() as any).port;
@@ -273,7 +273,7 @@ test('R5-05 sending is idempotent: duplicate enqueue, concurrent workers and a w
  assert.equal(results.reduce((n,r)=>n+r.delivered,0),1);assert.equal(proxied.filter(x=>x.path==='/security-email').length>=1,true);assert.equal((await mailTo(p.email)).length,1,'concurrent workers produce one message');
  // simulate "sent, then the worker died before recording": the claim expires and another worker resends with the same key
  const q=await register();const row=await deliveryRow(q.email);faults=['lost_receipt'];assert.equal((await verification.drain(5)).failed,1);
- await admin.query("UPDATE patient_security_email_deliveries SET state='sending',claim_id=$2,claim_expires_at=clock_timestamp()-interval '1 second',failure_category=NULL WHERE id=$1",[row.id,randomUUID()]);
+ await admin.query("UPDATE patient_security_email_deliveries SET state='sending',claim_id=$2,claim_expires_at=clock_timestamp()-interval '1 second',failure_category=NULL,delivered_at=NULL WHERE id=$1",[row.id,randomUUID()]);
  assert.equal((await verification.drain(5)).delivered,1);assert.equal((await mailTo(q.email)).length,1,'a recovered claim does not duplicate');
  assert.equal((await deliveryRow(q.email)).state,'delivered');
 });
@@ -283,7 +283,7 @@ test('R5-06 mail that became unsafe to send is dropped, not delivered: revoked g
  const gr=await request('/sharing/grants',u.token,{document_ids:[d.id],share_type:'unique_link',doctor_email:doctor});const ref=gr.data.share_url.split('/share/')[1];
  assert.equal((await request('/sharing/otp',undefined,{share_token:ref,email:doctor,name:'Late Doctor'})).status,202);
  assert.equal((await request('/sharing/grants/'+gr.data.grant.id+'/revoke',u.token,{})).status,200);
- const a=await verification.drain(10);assert.equal(a.delivered,0);assert.equal((await mailTo(doctor)).length,0,'revoked grant: no doctor code is sent');
+ const a=await verification.drain(10);/* Phase 8: drain() is global, so it may deliver another test's pending mail (root cause of the 2026-12-12 failure, see docs/PHASE_8_INTERMITTENT_FAILURES.md). Only the doctor's own mail matters here: */void a;assert.equal((await mailTo(doctor)).length,0,'revoked grant: no doctor code is sent');
  const gu=await user(),g=await guardian(gu,false);await admin.query("UPDATE patients SET account_status='suspended' WHERE id=$1",[gu.id]);await verification.drain(10);assert.equal((await mailTo(g.email)).length,0,'suspended patient: no guardian invitation');
  const r=await register();await admin.query("UPDATE patient_auth_challenges SET created_at=clock_timestamp()-interval '3 days',expires_at=clock_timestamp()-interval '1 second' WHERE patient_id=$1",[r.id]);
  await verification.drain(10);assert.equal((await mailTo(r.email)).length,0);assert.equal((await deliveryRow(r.email)).state,'expired');

@@ -50,6 +50,12 @@ export function createSharingRoutes(db:RagDatabase,auth:AuthenticationConfig,doc
   res.status(201).json({success:true,grant:created.grant,selected_document_ids:mode==='full'?undefined:ids,share_url:url,qr_svg:b.share_type==='qr_code'?await QRCode.toString(url,{type:'svg',errorCorrectionLevel:'M'}):undefined});
  });
  r.get('/sharing/grants',patient,ready,rejectQueryParameters,rejectRequestBody,async(req,res)=>{res.json({success:true,grants:await repo!.list(patientIdentity(req))});});
+ r.get('/sharing/grants/:id/documents',patient,ready,rejectRequestBody,async(req,res)=>{
+  const q=req.query as Record<string,unknown>;if(Object.keys(q).some(k=>!['after','limit'].includes(k)))throw new ApiError(400,'INVALID_SHARE_INPUT','Query is not valid.');
+  const limit=q.limit===undefined?50:Number(q.limit);if(!Number.isInteger(limit)||limit<1||limit>100)throw new ApiError(400,'INVALID_SHARE_INPUT','Query is not valid.');
+  if(q.after!==undefined&&(typeof q.after!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(q.after)))throw new ApiError(400,'INVALID_SHARE_INPUT','Query is not valid.');
+  const after=q.after===undefined?null:String(q.after).toLowerCase();const page=await repo!.scopeDocuments(documentId(req.params.id),patientIdentity(req),after,limit);if(!page)throw notFound();res.json({success:true,...page});
+ });
  r.post('/sharing/grants/:id/revoke',patient,ready,rejectQueryParameters,requireJson,empty,async(req,res)=>{await assertCurrentPatient(req,db);if(!await repo!.revoke(documentId(req.params.id),patientIdentity(req)))throw notFound();res.json({success:true,revoked:true});});
  r.post('/sharing/open',ready,rejectQueryParameters,requireJson,async(req,res)=>{const b=fields(req.body,['share_token']);await rate(req,'grant_open',token(b.share_token),120);res.json({success:true,...await repo!.open(b.share_token)});});
  r.post('/sharing/otp',ready,rejectQueryParameters,requireJson,async(req,res)=>{

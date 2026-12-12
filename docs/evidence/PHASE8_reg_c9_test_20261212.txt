@@ -1,0 +1,27 @@
+
+> backend@1.0.0 c9:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --c9
+
+✔ C9-01 printed range comparison: below, within, above, boundaries and every "unable" reason (17219.925539ms)
+✔ C9-02 interval: default 24 hours, units, limits and a drift-free grid (1.875211ms)
+✔ C9-03 builder: only printed values and quotes; hostile text is never shown as advice (7.641141ms)
+✔ C9-04 one unified digest for several reports, with evidence, and in-app delivery for the patient (495.1857ms)
+✔ C9-05 empty period moves the schedule on and creates nothing (65.417196ms)
+✔ C9-06 four workers at once create exactly one digest; a failed or unsupported report is shown as such, never invented (372.822519ms)
+✔ C9-07 scanned (OCR) lab values are reported as unable to verify (100.47431ms)
+✔ C9-08 patient e-mail is a plain notice with no medical detail; it is sent once and retried after a busy server (395.061843ms)
+✔ C9-09 guardian: nothing without an active guardian and consent; notice only when both exist (578.619994ms)
+✔ C9-10 guardian revoked or consent withdrawn while queued: nothing is sent; the patient is still served (650.85118ms)
+✔ C9-11 deleted document drops out of the evidence; erasing the account removes every digest row (305.288941ms)
+✔ C9-12 settings routes: login needed, exact keys only, limits enforced, other patients cannot read a digest (1366.895411ms)
+✔ C9-13 the database refuses edits to a finished digest, and logs and e-mails carry no medical text (170.365635ms)
+✔ C9-14 pause stops digests, resume starts a new window, and a worker that died mid-send is recovered without a double send (1328.858782ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24214.76408
+{"evidenceDirectory":"/tmp/hw-phase1-pg-GBUogC","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

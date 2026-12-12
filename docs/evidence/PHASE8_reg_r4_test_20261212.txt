@@ -1,0 +1,27 @@
+
+> backend@1.0.0 r4:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --r4
+
+✔ R4-01 the route inventory is complete and every public route is a deliberate exception (17229.184103ms)
+✔ R4-02 no route outside the public list answers an anonymous caller with anything but 401/403, and none fails with 5xx (1425.806846ms)
+✔ R4-03 forged, mis-scoped and malformed access tokens are refused on every protected patient route (3037.892481ms)
+✔ R4-04 a patient token can never reach admin routes, and an admin token never reaches patient routes (874.279609ms)
+✔ R4-05 sessions that ended in any way stop working on every protected patient route (5226.323139ms)
+✔ R4-06 oversized, malformed and wrongly typed bodies are refused before any handler runs, on every write route (1798.589156ms)
+✔ R4-07 unexpected body shapes, extra fields, junk path parameters and junk query strings never cause a 5xx or a leak (6380.552061ms)
+✔ R4-08 hostile text in registration and profile fields is rejected or stored inertly, never an error (1361.608805ms)
+✔ R4-09 password reset, verification and resend are throttled by hashed, database-stored limits (913.48936ms)
+✔ R4-10 doctor one-time-code submission is throttled per share link and address, and per challenge (1477.688502ms)
+✔ R4-11 record questions (RAG) are throttled per patient, stored by hash, and shared across API instances (1588.457904ms)
+✔ R4-12 error responses stay generic: no driver text, stack, secret or hash anywhere (438.91313ms)
+✔ C2-05 patient and admin sign-in, recovery and session flows never print passwords, codes or tokens (1093.077484ms)
+✔ C2-06 every admin route leaves an audit row, whether the call is allowed or denied (1134.7463ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 44640.279463
+{"evidenceDirectory":"/tmp/hw-phase1-pg-bOgmID","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

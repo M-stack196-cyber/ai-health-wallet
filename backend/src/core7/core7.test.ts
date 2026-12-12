@@ -85,7 +85,7 @@ before(async()=>{
  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO health_wallet_migrator');
  await admin.query('CREATE EXTENSION vector');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 498!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,32);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
  for(const file of files){
   if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
   if(file.startsWith('0007')){
@@ -269,7 +269,7 @@ test('C7-07 full mode covers exactly the records that exist at consent time; lat
  assert.equal((await request('/doctor/records/'+a.id+'/summary',d.token)).status,200);
  assert.equal(JSON.stringify((await request('/doctor/timeline',d.token)).data).includes(later.id),false);
  assert.equal(JSON.stringify((await request('/doctor/history-summary',d.token)).data).includes(later.id),false);
- const q=await request('/doctor/rag/queries',d.token,{question:'What is the glucose result?'});assert.equal(JSON.stringify(q.data).includes('777'),false);assert.equal(JSON.stringify(q.data).includes(later.id),false);   // AI retrieval is no wider than file access
+ const q=await request('/doctor/rag/queries',d.token,{question:'What is the glucose result?'});assert.equal(JSON.stringify(q.data).includes('777 mg'),false);   /* not just '777': random UUIDs in the response can contain those characters */assert.equal(JSON.stringify(q.data).includes(later.id),false);   // AI retrieval is no wider than file access
  assert.equal(q.status,200);assert.ok(JSON.stringify(q.data).includes('111'));
  assert.equal((await request('/doctor/clinical-context',d.token)).data.consent.record_count,2);
  // A new full grant made now covers three; the old one is unchanged.
@@ -282,7 +282,7 @@ test('C7-08 full mode: only eligible originals, nothing to share, size cap and r
  await admin.query("UPDATE medical_documents SET access_state='restricted' WHERE id=$1",[a.id]);assert.equal((await request('/sharing/grants',u.token,{mode:'full',share_type:'qr_code'})).status,400);await admin.query("UPDATE medical_documents SET access_state='active' WHERE id=$1",[a.id]);
  const g=await fullGrant(u);assert.equal(g.grant.document_count,1);   // the deleted document is not included
  const big=await user();await admin.query(`INSERT INTO medical_documents(patient_id,s3_bucket,s3_object_key,original_filename,file_type,category,processing_status,content_type,size_bytes,sha256)
-  SELECT $1,'synthetic-private-bucket','bulk/'||gen_random_uuid()||'.pdf','bulk'||g||'.pdf','pdf','lab_report','completed','application/pdf',10,repeat('a',64) FROM generate_series(1,101) g`,[big.id]);
+  SELECT $1,'synthetic-private-bucket','bulk/'||gen_random_uuid()||'.pdf','bulk'||g||'.pdf','pdf','lab_report','completed','application/pdf',10,repeat('a',64) FROM generate_series(1,501) g`,[big.id]);
  const r=await request('/sharing/grants',big.token,{mode:'full',share_type:'qr_code'});assert.equal(r.status,400);assert.equal(r.data.error?.code??r.data.code,'FULL_SHARE_TOO_LARGE');
  assert.equal((await request('/sharing/grants',u.token,{document_ids:[a.id],share_type:'qr_code',mode:'restricted'})).status,201);
 });
@@ -317,7 +317,7 @@ test('C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency
  calls=0;const [r1,r2]=await Promise.all([createRagIndexer(db,slow,{persistStatus:true,maxDocuments:10}).runOnce(),createRagIndexer(db,slow,{persistStatus:true,maxDocuments:10}).runOnce()]);
  // No document is indexed twice. The AI service answers one request at a time, so with a slow real embedding model the second worker can be refused (busy);
  // that document is then 'retry_scheduled' and the next pass finishes it. Both outcomes are accepted; a double index or a lost document is not.
- assert.ok(r1.indexed+r2.indexed>=1&&r1.indexed+r2.indexed<=2);assert.equal((await admin.query("SELECT count(*)::int n FROM document_index_status WHERE state='indexed'")).rows[0].n,r1.indexed+r2.indexed);
+ assert.ok(r1.indexed+r2.indexed>=1&&r1.indexed+r2.indexed<=2,'diagnostic (Phase 8): '+JSON.stringify([r1,r2,(await admin.query('SELECT document_id,state,attempts,last_error_code FROM document_index_status')).rows]));assert.equal((await admin.query("SELECT count(*)::int n FROM document_index_status WHERE state='indexed'")).rows[0].n,r1.indexed+r2.indexed);
  for(const id of [a.id,b.id])assert.ok(['indexed','retry_scheduled','failed'].includes((await status(id)).state));   // 'failed' = document a already used five attempts above
  await admin.query("UPDATE document_index_status SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE state IN ('retry_scheduled','failed')");await createRagIndexer(db,real,{persistStatus:true,maxDocuments:10}).runOnce();
  for(const id of [a.id,b.id]){assert.equal((await status(id)).state,'indexed');assert.equal((await status(id)).attempts,0);}

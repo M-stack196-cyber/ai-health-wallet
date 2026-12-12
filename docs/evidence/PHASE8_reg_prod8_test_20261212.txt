@@ -1,0 +1,25 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":126,"verify_otp_ms":117,"doctor_records_ms":71,"doctor_timeline_ms":136,"doctor_history_summary_ms":293,"clinical_context_ms":98,"revoke_ms":32,"pages":1},{"records":250,"create_grant_ms":129,"verify_otp_ms":86,"doctor_records_ms":79,"doctor_timeline_ms":108,"doctor_history_summary_ms":668,"clinical_context_ms":101,"revoke_ms":11,"pages":3},{"records":500,"create_grant_ms":160,"verify_otp_ms":103,"doctor_records_ms":126,"doctor_timeline_ms":155,"doctor_history_summary_ms":1183,"clinical_context_ms":206,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (32488.418819ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (2056.108504ms)
+P8-HEADROOM [{"records":500,"records_ms":131,"records_status":200,"timeline_ms":241,"timeline_status":200,"history_summary_ms":995,"history_summary_status":200,"clinical_context_ms":183,"clinical_context_status":200,"rag_ms":361,"rag_status":200},{"records":1000,"records_ms":313,"records_status":200,"timeline_ms":436,"timeline_status":200,"history_summary_ms":2436,"history_summary_status":200,"clinical_context_ms":480,"clinical_context_status":200,"rag_ms":1069,"rag_status":200},{"records":2000,"records_ms":1107,"records_status":200,"timeline_ms":1630,"timeline_status":200,"history_summary_ms":5192,"history_summary_status":200,"clinical_context_ms":1768,"clinical_context_status":200,"rag_ms":3352,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (22798.265131ms)
+✔ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (634.512772ms)
+P8-MIGRATION-TIMINGS-MS {"0001_initial_schema.sql":4234,"0002_document_processing_lifecycle.sql":388,"0003_lease_fenced_extraction.sql":10,"0004_medical_summary_jobs.sql":1136,"0005_patient_identity_security.sql":1890,"0006_security_email_delivery.sql":389,"0007_guardian_documents.sql":1087,"0008_document_access_processing_timeline.sql":903,"0009_summary_history.sql":211,"0010_patient_rag.sql":634,"0011_doctor_sharing.sql":680,"0012_guardian_notifications.sql":1726,"0013_admin_identity_rbac.sql":779,"0014_admin_audit_log.sql":300,"0015_admin_patient_accounts.sql":76,"0016_admin_processing_visibility.sql":155,"0017_admin_status_views.sql":210,"0018_admin_configuration.sql":846,"0019_admin_health_audit.sql":166,"0020_account_deletion_request.sql":578,"0021_serious_rule_approval_guard.sql":10,"0022_deletion_policy_gate.sql":110,"0023_sharing_grant_controls.sql":10,"0024_owner_decided_erasure.sql":284,"0025_support_access.sql":310,"0026_unified_digest.sql":1347,"0027_ollama_embedding_model.sql":11,"0028_patient_clinical_profile.sql":680,"0029_sharing_mode_clinical_consent.sql":55,"0030_document_index_status.sql":235,"0031_document_category_suggestions.sql":211,"0032_admin_ai_status_views.sql":121,"0033_doctor_scope_set_based.sql":10,"0034_ops_queue_metrics.sql":10,"rollback 0034":14,"rollback 0033":20,"rollback 0032":11,"rollback 0031":11,"rollback 0030":12,"rollback 0029":42,"rollback 0028":12,"again 0028_patient_clinical_profile.sql":662,"again 0029_sharing_mode_clinical_consent.sql":44,"again 0030_document_index_status.sql":255,"again 0031_document_category_suggestions.sql":278,"again 0032_admin_ai_status_views.sql":166,"again 0033_doctor_scope_set_based.sql":10,"again 0034_ops_queue_metrics.sql":11}
+✔ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (29729.393311ms)
+P8-INDEX {"documents":60,"passes":7,"embedding":"synthetic-hash-32-v1","vectors":60,"total_ms":7705,"ms_per_document":128}
+✔ P8-06 persistent indexing on a corpus of 3 patients with 20 reports each: automatic, persisted, idempotent, isolated, model-keyed, backfill-safe (8749.52985ms)
+✔ P8-07 readiness never leaks detail; queue metrics are counts and ages only; alert rules fire on stuck work (267.405856ms)
+✔ P8-08 object-level access on the new routes; guardian module cannot be activated outside the synthetic gate; no content in logs (1011.567086ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 98918.955681
+{"evidenceDirectory":"/tmp/hw-phase1-pg-RqctzR","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

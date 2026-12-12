@@ -1,0 +1,66 @@
+
+> backend@1.0.0 r5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --r5
+
+✔ R5-01 the shipped sandbox enforces strict message rules: shape, recipients, header injection, size and idempotency (19890.472545ms)
+✔ R5-02 every kind of email is delivered once, through the real adapter, to the right single recipient (4924.869461ms)
+✔ R5-03 templates: plain text, clear wording, no secret or foreign personal data in any message (1027.213945ms)
+✔ R5-04 security mail: failures are classified, retried with the same idempotency key, and never duplicate or lose the message (5019.195559ms)
+✖ R5-05 sending is idempotent: duplicate enqueue, concurrent workers and a worker that died after sending (1268.83693ms)
+✔ R5-06 mail that became unsafe to send is dropped, not delivered: revoked grant, suspended patient, removed guardian, expired code (2315.365618ms)
+✔ R5-07 guardian digest and alert mail use the real adapter with stable retries and exactly-once delivery (8550.77615ms)
+✔ R5-08 delivery status is observable by the patient and by admins without exposing addresses, codes or content (2125.89563ms)
+✔ R5-09 nothing sensitive reaches logs, and the worker command and configuration fail closed without printing values (6599.277626ms)
+✖ C8-01 a real security e-mail is delivered once over SMTP: right recipient, login used, code inside, nothing left in the database (34.695097ms)
+✔ C8-02 SMTP failures are sorted correctly: a wrong login or refused address is final, a busy server is retried, a dead or silent server is a transport or timeout failure (8076.119574ms)
+✔ C8-03 the SMTP settings fail closed: the owner flag, a safe connection, a real login and no value in any error (1037.005976ms)
+✔ C8-04 the message text is built safely: no header injection, dots protected, plain ASCII subject, address checked before any connection (6.132705ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 11
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66033.914079
+
+✖ failing tests:
+
+test at src/r5/r5.test.ts:1:31233
+✖ R5-05 sending is idempotent: duplicate enqueue, concurrent workers and a worker that died after sending (1268.83693ms)
+  error: new row for relation "patient_security_email_deliveries" violates check constraint "patient_security_email_deliveries_check1"
+      at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg-pool/index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/r5/r5.test.ts:276:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    length: 700,
+    severity: 'ERROR',
+    code: '23514',
+    detail: 'Failing row contains (e2fb78fe-e115-4699-96f0-1c16056f6b1c, c72db40c-8bca-440d-82c2-5ab8c7681167, d5e70726-f70a-41ac-a095-d409604e3efc, verify_email, sending, 1, 8ce838c7-ce98-409a-bd38-8a2b9ea42578, 2026-12-12 18:54:56.017262+05, 2026-12-12 18:54:56.75349+05, 6e5b206716212c5a9489182a86035d460bd7b7d26c034d46dd62a2c35ba904db, null, 2026-12-12 18:54:56.75349+05, 2026-12-12 18:54:56.983059+05, 2026-12-12 18:54:56.983059+05).',
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: 'public',
+    table: 'patient_security_email_deliveries',
+    column: undefined,
+    dataType: undefined,
+    constraint: 'patient_security_email_deliveries_check1',
+    file: 'execMain.c',
+    line: '2125',
+    routine: 'ExecConstraints'
+  }
+
+test at src/r5/r5.test.ts:1:43820
+✖ C8-01 a real security e-mail is delivered once over SMTP: right recipient, login used, code inside, nothing left in the database (34.695097ms)
+  [TypeError [Error]: fetch failed] {
+    [cause]: Error: read ECONNRESET
+        at TCP.onStreamRead (node:internal/stream_base_commons:221:20) {
+      errno: -104,
+      code: 'ECONNRESET',
+      syscall: 'read'
+    }
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-OFojFi","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

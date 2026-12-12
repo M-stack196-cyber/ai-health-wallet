@@ -1,0 +1,44 @@
+
+> backend@1.0.0 core7:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --core7
+
+✔ C7-01 migrations 0028 to 0031 create content-free audit, row isolation and least-privilege grants (41012.385597ms)
+✔ C7-02 allergies: patient CRUD, validation, provenance label, duplicates, ownership, audit without content (1601.204741ms)
+✔ C7-03 family history: closed relative list, no names, bounded age, ownership and limits (628.129933ms)
+✔ C7-04 other actors cannot use patient clinical routes; account erasure removes both record types and their audit rows (957.82019ms)
+✔ C7-05 grants default to restricted with allergies and family history OFF; the doctor sees scope and nothing clinical (789.831034ms)
+✔ C7-06 consent flags: allergies and family history shared separately, read-only, live, labelled, never widened later (3451.475036ms)
+✔ C7-07 full mode covers exactly the records that exist at consent time; later uploads stay private on every path (5900.327598ms)
+✖ C7-08 full mode: only eligible originals, nothing to share, size cap and restricted-mode behaviour unchanged (999.249541ms)
+✔ C7-09 revoked, expired, deleted and security-version changes deny the clinical context at once (2227.291974ms)
+✔ C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency, no duplicate vectors, deleted and updated documents (6190.828978ms)
+✔ C7-11 category suggestions: evidence, uncertainty, patient decision, no automatic overwrite, manual fallback (1437.471893ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70534.711264
+
+✖ failing tests:
+
+test at src/core7/core7.test.ts:1:30543
+✖ C7-08 full mode: only eligible originals, nothing to share, size cap and restricted-mode behaviour unchanged (999.249541ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  201 !== 400
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:286:95)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 201,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-GSw8s4","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

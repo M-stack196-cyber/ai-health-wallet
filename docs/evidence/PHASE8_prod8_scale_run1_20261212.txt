@@ -1,0 +1,18 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":97,"verify_otp_ms":104,"doctor_records_ms":99,"doctor_timeline_ms":115,"doctor_history_summary_ms":390,"clinical_context_ms":136,"revoke_ms":11,"pages":1},{"records":250,"create_grant_ms":80,"verify_otp_ms":110,"doctor_records_ms":213,"doctor_timeline_ms":302,"doctor_history_summary_ms":847,"clinical_context_ms":346,"revoke_ms":11,"pages":3},{"records":500,"create_grant_ms":183,"verify_otp_ms":86,"doctor_records_ms":542,"doctor_timeline_ms":827,"doctor_history_summary_ms":1884,"clinical_context_ms":886,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (31455.116567ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (858.658078ms)
+P8-HEADROOM [{"records":500,"records_ms":399,"records_status":200,"timeline_ms":1563,"timeline_status":200,"history_summary_ms":1564,"history_summary_status":200,"clinical_context_ms":610,"clinical_context_status":200,"rag_ms":1268,"rag_status":200},{"records":1000,"records_ms":911,"records_status":200,"timeline_ms":1376,"timeline_status":200,"history_summary_ms":3229,"history_summary_status":200,"clinical_context_ms":1378,"clinical_context_status":200,"rag_ms":2696,"rag_status":200},{"records":2000,"records_ms":2010,"records_status":200,"timeline_ms":3100,"timeline_status":200,"history_summary_ms":6969,"history_summary_status":200,"clinical_context_ms":3253,"clinical_context_status":200,"rag_ms":6360,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (39977.645548ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 73495.433368
+{"evidenceDirectory":"/tmp/hw-phase1-pg-8ow94z","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

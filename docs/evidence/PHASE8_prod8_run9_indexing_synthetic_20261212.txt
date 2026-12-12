@@ -1,0 +1,51 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":87,"verify_otp_ms":120,"doctor_records_ms":60,"doctor_timeline_ms":55,"doctor_history_summary_ms":335,"clinical_context_ms":54,"revoke_ms":21,"pages":1},{"records":250,"create_grant_ms":94,"verify_otp_ms":89,"doctor_records_ms":86,"doctor_timeline_ms":79,"doctor_history_summary_ms":612,"clinical_context_ms":170,"revoke_ms":11,"pages":3},{"records":500,"create_grant_ms":186,"verify_otp_ms":91,"doctor_records_ms":160,"doctor_timeline_ms":185,"doctor_history_summary_ms":1257,"clinical_context_ms":215,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (28109.795952ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (1048.051122ms)
+P8-HEADROOM [{"records":500,"records_ms":143,"records_status":200,"timeline_ms":152,"timeline_status":200,"history_summary_ms":1167,"history_summary_status":200,"clinical_context_ms":234,"clinical_context_status":200,"rag_ms":420,"rag_status":200},{"records":1000,"records_ms":323,"records_status":200,"timeline_ms":457,"timeline_status":200,"history_summary_ms":2354,"history_summary_status":200,"clinical_context_ms":518,"clinical_context_status":200,"rag_ms":1101,"rag_status":200},{"records":2000,"records_ms":1163,"records_status":200,"timeline_ms":1739,"timeline_status":200,"history_summary_ms":5587,"history_summary_status":200,"clinical_context_ms":1789,"clinical_context_status":200,"rag_ms":3583,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (24260.105119ms)
+✔ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (693.149629ms)
+P8-MIGRATION-TIMINGS-MS {"0001_initial_schema.sql":4230,"0002_document_processing_lifecycle.sql":459,"0003_lease_fenced_extraction.sql":32,"0004_medical_summary_jobs.sql":1546,"0005_patient_identity_security.sql":857,"0006_security_email_delivery.sql":433,"0007_guardian_documents.sql":503,"0008_document_access_processing_timeline.sql":667,"0009_summary_history.sql":265,"0010_patient_rag.sql":535,"0011_doctor_sharing.sql":690,"0012_guardian_notifications.sql":2045,"0013_admin_identity_rbac.sql":656,"0014_admin_audit_log.sql":288,"0015_admin_patient_accounts.sql":66,"0016_admin_processing_visibility.sql":132,"0017_admin_status_views.sql":211,"0018_admin_configuration.sql":524,"0019_admin_health_audit.sql":166,"0020_account_deletion_request.sql":523,"0021_serious_rule_approval_guard.sql":11,"0022_deletion_policy_gate.sql":110,"0023_sharing_grant_controls.sql":10,"0024_owner_decided_erasure.sql":270,"0025_support_access.sql":255,"0026_unified_digest.sql":1425,"0027_ollama_embedding_model.sql":9,"0028_patient_clinical_profile.sql":643,"0029_sharing_mode_clinical_consent.sql":45,"0030_document_index_status.sql":212,"0031_document_category_suggestions.sql":288,"0032_admin_ai_status_views.sql":143,"0033_doctor_scope_set_based.sql":10,"rollback 0033":11,"rollback 0032":11,"rollback 0031":11,"rollback 0030":11,"rollback 0029":43,"rollback 0028":12,"again 0028_patient_clinical_profile.sql":725,"again 0029_sharing_mode_clinical_consent.sql":67,"again 0030_document_index_status.sql":262,"again 0031_document_category_suggestions.sql":277,"again 0032_admin_ai_status_views.sql":166,"again 0033_doctor_scope_set_based.sql":11}
+✔ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (27886.578294ms)
+✖ P8-06 persistent indexing on a corpus of 3 patients with 20 reports each: automatic, persisted, idempotent, isolated, model-keyed, backfill-safe (7505.237816ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 90694.14333
+
+✖ failing tests:
+
+test at src/prod8/prod8.test.ts:19:127
+✖ P8-06 persistent indexing on a corpus of 3 patients with 20 reports each: automatic, persisted, idempotent, isolated, model-keyed, backfill-safe (7505.237816ms)
+  error: column "chunk_index" does not exist
+      at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg-pool/index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/prod8/prod8.test.ts:337:13)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    length: 187,
+    severity: 'ERROR',
+    code: '42703',
+    detail: undefined,
+    hint: 'Perhaps you meant to reference the column "rag_chunk_embeddings.chunk_id".',
+    position: '52',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'parse_relation.c',
+    line: '3729',
+    routine: 'errorMissingColumn'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-8FZGtY","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

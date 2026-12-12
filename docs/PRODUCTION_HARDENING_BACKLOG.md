@@ -122,3 +122,19 @@ The earlier entries (P4-01, P5-01, C4-05, R4-05, C5-07, phase5 2026-12-09) stay 
 - Category suggestions use simple rules (`rules-v1`); they only understand lab reports and prescriptions with clear words. No real-document accuracy was measured.
 - Persisted indexing is behind `RAG_INDEX_STATUS=true`; the default is off. Backfill of old documents is not run.
 - Rollback SQL for 0028 to 0032 was written, not rehearsed.
+
+## H10. Phase 8 follow-up (2026-12-12)
+| Item | Status |
+|---|---|
+| H7 | Cause found in code: single-slot Python service with instant 503 BUSY, hidden by the Node client. Optional queue and warm-up added (off by default for the queue). Not proven as the cause of the original 24-minute occurrence. Still open until measured with the real model. |
+| H1 | Partly resolved (earlier fix: 503 on timeout). No timeout seen in 7 stressed runs. Production-sized test still needed. |
+| H4 | Partly explained: per-record scope checks (fixed by 0033) and history-summary N+1 (open). |
+| R5-06, R5-05, C7-07, C7-08, P4-11 | Test-side defects, fixed. See `PHASE_8_INTERMITTENT_FAILURES.md`. Not "resolved" until no recurrence in later runs. |
+| C7-10, P2-13 | Not reproduced, cause unknown, diagnostics added. Open. |
+| C8-01 | New. ECONNRESET to local mail sandbox under CPU load. Open. |
+| P4-01, P5-01 | Probable slow-interpreter start-up. Open (environment). |
+| C4-05 | No evidence. Open. |
+| History-summary N+1 above ~1,000 shared documents | New, open. |
+| Warm-up regression (C5-07) | Found and fixed in Phase 8 (my change). |
+| Rollback SQL 0028 to 0034 | Now rehearsed on a disposable database. Not rehearsed on AWS. |
+| `cross-spawn` advisory via `cross-env` | Open, low (Windows-only range, installed 7.0.6). |

@@ -1,0 +1,26 @@
+
+> backend@1.0.0 r5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --r5
+
+✔ R5-01 the shipped sandbox enforces strict message rules: shape, recipients, header injection, size and idempotency (24541.404003ms)
+✔ R5-02 every kind of email is delivered once, through the real adapter, to the right single recipient (2004.771109ms)
+✔ R5-03 templates: plain text, clear wording, no secret or foreign personal data in any message (738.125154ms)
+✔ R5-04 security mail: failures are classified, retried with the same idempotency key, and never duplicate or lose the message (2312.078458ms)
+✔ R5-05 sending is idempotent: duplicate enqueue, concurrent workers and a worker that died after sending (448.575845ms)
+✔ R5-06 mail that became unsafe to send is dropped, not delivered: revoked grant, suspended patient, removed guardian, expired code (909.683987ms)
+✔ R5-07 guardian digest and alert mail use the real adapter with stable retries and exactly-once delivery (5736.401965ms)
+✔ R5-08 delivery status is observable by the patient and by admins without exposing addresses, codes or content (848.239456ms)
+✔ R5-09 nothing sensitive reaches logs, and the worker command and configuration fail closed without printing values (1724.616049ms)
+✔ C8-01 a real security e-mail is delivered once over SMTP: right recipient, login used, code inside, nothing left in the database (319.78217ms)
+✔ C8-02 SMTP failures are sorted correctly: a wrong login or refused address is final, a busy server is retried, a dead or silent server is a transport or timeout failure (8214.203741ms)
+✔ C8-03 the SMTP settings fail closed: the owner flag, a safe connection, a real login and no value in any error (223.509406ms)
+✔ C8-04 the message text is built safely: no header injection, dots protected, plain ASCII subject, address checked before any connection (2.304447ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 49038.65143
+{"evidenceDirectory":"/tmp/hw-phase1-pg-VG61HJ","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

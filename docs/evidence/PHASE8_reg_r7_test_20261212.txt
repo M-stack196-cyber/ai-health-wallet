@@ -1,0 +1,25 @@
+
+> backend@1.0.0 r7:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --r7
+
+✔ R7-01 Dockerfiles: pinned bases, non-root runtime, no secrets, reproducible installs (20741.47464ms)
+✔ R7-02 .dockerignore keeps secrets, evidence, dumps, local state and dependencies out of every build context (41271.31793ms)
+✔ R7-03 compose: single node, hardened containers, file-based secrets, no database container, private ports, us-east-1 (963.438916ms)
+✔ R7-04 nginx: separate doctor and admin origins, admin routes reachable only from the admin origin, security headers (1.739485ms)
+✔ R7-05 secret loading: values come from files, are never printed, and unsafe files are refused (121.52264ms)
+✔ R7-06 staging configuration rules: TLS to the database, guarded migration target, proxy hops, no static AWS keys, synthetic-only modes (6.129716ms)
+✔ R7-07 backup: consistent snapshot, owner-only files, a manifest with counts and checksums but no personal data (5024.399521ms)
+✔ R7-08 restore drill: a disaster is recovered into a fresh database and verified against the manifest, then the application role still has its limits (13897.615197ms)
+✔ R7-09 restore refuses anything unsafe before it touches a database (18896.225266ms)
+✔ R7-10 recovery tooling stays inside its limits: no password handling, no destructive commands, no network, no cloud calls (46.367379ms)
+✔ R7-11 the three images build from the repository, run as non-root with a read-only filesystem, and contain no secrets or test code (226327.17525ms)
+✔ R7-12 the staging stack starts together: secrets from files, API health, AI service on loopback only, nginx origins and routing (39148.948049ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 373942.912524
+{"evidenceDirectory":"/tmp/hw-phase1-pg-XOMzIq","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

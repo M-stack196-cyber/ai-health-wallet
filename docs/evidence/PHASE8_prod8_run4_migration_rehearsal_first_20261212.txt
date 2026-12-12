@@ -1,0 +1,49 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":87,"verify_otp_ms":125,"doctor_records_ms":49,"doctor_timeline_ms":75,"doctor_history_summary_ms":307,"clinical_context_ms":52,"revoke_ms":21,"pages":1},{"records":250,"create_grant_ms":80,"verify_otp_ms":102,"doctor_records_ms":80,"doctor_timeline_ms":96,"doctor_history_summary_ms":638,"clinical_context_ms":108,"revoke_ms":11,"pages":3},{"records":500,"create_grant_ms":160,"verify_otp_ms":87,"doctor_records_ms":132,"doctor_timeline_ms":163,"doctor_history_summary_ms":1247,"clinical_context_ms":221,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (26137.828781ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (867.376408ms)
+P8-HEADROOM [{"records":500,"records_ms":131,"records_status":200,"timeline_ms":153,"timeline_status":200,"history_summary_ms":1193,"history_summary_status":200,"clinical_context_ms":243,"clinical_context_status":200,"rag_ms":353,"rag_status":200},{"records":1000,"records_ms":338,"records_status":200,"timeline_ms":465,"timeline_status":200,"history_summary_ms":2259,"history_summary_status":200,"clinical_context_ms":515,"clinical_context_status":200,"rag_ms":1040,"rag_status":200},{"records":2000,"records_ms":1182,"records_status":200,"timeline_ms":1844,"timeline_status":200,"history_summary_ms":5601,"history_summary_status":200,"clinical_context_ms":1883,"clinical_context_status":200,"rag_ms":3578,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (24088.960767ms)
+✔ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (585.63879ms)
+✖ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (17039.720193ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69951.554312
+
+✖ failing tests:
+
+test at src/prod8/prod8.test.ts:1:25844
+✖ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (17039.720193ms)
+  error: new row for relation "medical_documents" violates check constraint "document_integrity_shape"
+      at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg-pool/index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/prod8/prod8.test.ts:266:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    length: 528,
+    severity: 'ERROR',
+    code: '23514',
+    detail: 'Failing row contains (75665010-2aa7-48ac-8695-bbf8fddd28f2, 86f3176a-1332-46f3-b4b3-05a106415022, b, k/86f3176a-1332-46f3-b4b3-05a106415022/1, f1.pdf, pdf, lab_report, null, null, 2026-12-12 18:33:46.400984+05, processing, application/pdf, 100, aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, active, null, null, null).',
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: 'public',
+    table: 'medical_documents',
+    column: undefined,
+    dataType: undefined,
+    constraint: 'document_integrity_shape',
+    file: 'execMain.c',
+    line: '2125',
+    routine: 'ExecConstraints'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-YUjMnL","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

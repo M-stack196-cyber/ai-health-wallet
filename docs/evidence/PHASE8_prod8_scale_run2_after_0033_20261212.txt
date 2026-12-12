@@ -1,0 +1,39 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":87,"verify_otp_ms":126,"doctor_records_ms":53,"doctor_timeline_ms":65,"doctor_history_summary_ms":324,"clinical_context_ms":51,"revoke_ms":10,"pages":1},{"records":250,"create_grant_ms":91,"verify_otp_ms":89,"doctor_records_ms":81,"doctor_timeline_ms":90,"doctor_history_summary_ms":634,"clinical_context_ms":106,"revoke_ms":11,"pages":3},{"records":500,"create_grant_ms":159,"verify_otp_ms":91,"doctor_records_ms":125,"doctor_timeline_ms":171,"doctor_history_summary_ms":1198,"clinical_context_ms":213,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (26986.261957ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (919.713874ms)
+P8-HEADROOM [{"records":500,"records_ms":121,"records_status":200,"timeline_ms":153,"timeline_status":200,"history_summary_ms":1152,"history_summary_status":200,"clinical_context_ms":203,"clinical_context_status":200,"rag_ms":354,"rag_status":200},{"records":1000,"records_ms":338,"records_status":200,"timeline_ms":474,"timeline_status":200,"history_summary_ms":2351,"history_summary_status":200,"clinical_context_ms":536,"clinical_context_status":200,"rag_ms":1016,"rag_status":200},{"records":2000,"records_ms":1144,"records_status":200,"timeline_ms":1729,"timeline_status":200,"history_summary_ms":5636,"history_summary_status":200,"clinical_context_ms":1866,"clinical_context_status":200,"rag_ms":3518,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (24611.080027ms)
+✖ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (611.690562ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54325.770887
+
+✖ failing tests:
+
+test at src/prod8/prod8.test.ts:1:24128
+✖ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (611.690562ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  401 !== 200
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/prod8/prod8.test.ts:249:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 401,
+    expected: 200,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-s9gpag","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

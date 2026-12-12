@@ -8,7 +8,7 @@ export const shareDenied=()=>new ApiError(403,'SHARE_ACCESS_DENIED','Sharing aut
 export interface DoctorScope {patientId:string;grantId:string;sessionHash:string;permittedDocumentIds:string[];}
 // Phase 7 (PROPOSED FR-059, FR-061): what the patient chose. 'full' means every eligible record at creation time, copied into the grant's own list.
 export interface GrantScopeChoice {mode:'restricted'|'full';includeAllergies:boolean;includeFamilyHistory:boolean;}
-export const FULL_SHARE_MAX_DOCUMENTS=100;   // proposed cap for full mode; the privacy reviewer must confirm it (docs/PHASE_7_CLOSURE_REPORT.md)
+export const FULL_SHARE_MAX_DOCUMENTS=Math.min(1000,Math.max(1,Number(process.env.FULL_SHARE_MAX_DOCUMENTS)||500));   // resource safeguard, not a policy: measured in docs/PHASE_8_FULL_SHARING_SCALABILITY.md; hard ceiling 1000
 export async function shareEvent(db:PatientDatabase,event:string,grantId?:string){await db.query('INSERT INTO doctor_share_events(grant_id,event) VALUES($1,$2)',[grantId??null,event]);}
 const equal=(a:string,b:string)=>a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export function createSharingRepository(db:PatientDatabase,config:SharingConfig){
@@ -30,8 +30,15 @@ export function createSharingRepository(db:PatientDatabase,config:SharingConfig)
   else if(docs.length!==ids.length)throw new ApiError(400,'INVALID_SHARE_SELECTION','Select only your currently accessible original records.');
   const id=randomUUID(),token='sh1.'+randomBytes(32).toString('hex');
   const row=(await c.query(`INSERT INTO doctor_sharing_grants(id,patient_id,doctor_email,sharing_method,token_digest,expires_at,recipient_bound,patient_security_version,label,mode,include_allergies,include_family_history,eligible_count_at_grant) VALUES($1,$2,$3,$4,$5,clock_timestamp()+$6*interval '1 second',$7,$8,$9,$10,$11,$12,$13) RETURNING id,sharing_method,created_at,expires_at,revoked_at,label,mode,include_allergies,include_family_history`,[id,patient,email??'unclaimed@example.invalid',kind,Buffer.from(secretHash('share',token),'hex'),ttlSeconds??(kind==='qr_code'?config.qrSeconds:config.linkSeconds),!!email,p.security_version,label??null,choice.mode,choice.includeAllergies,choice.includeFamilyHistory,ids.length])).rows[0];
-  for(const doc of ids)await c.query('INSERT INTO sharing_grant_documents(grant_id,document_id,patient_id) VALUES($1,$2,$3)',[id,doc,patient]);await shareEvent(c,'created',id);return {grant:{...row,document_count:ids.length,view_count:0,last_viewed_at:null},token};
+  const ins=await c.query('INSERT INTO sharing_grant_documents(grant_id,document_id,patient_id) SELECT $1,x,$3 FROM unnest($2::uuid[]) AS x RETURNING 1',[id,ids,patient]);if(ins.rows.length!==ids.length)throw new ApiError(500,'SHARE_SCOPE_INCOMPLETE','Share could not be created.');   // one bulk insert; the grant is never created with fewer records than were eligible
+  await shareEvent(c,'created',id);return {grant:{...row,document_count:ids.length,view_count:0,last_viewed_at:null},token};
  });},
+ // Phase 8: the patient can page through exactly which records a grant covers (keyset pagination, at most 100 per page).
+ async scopeDocuments(id:string,patient:string,after:string|null,limit:number){
+  const g=(await db.query('SELECT id,mode,eligible_count_at_grant FROM doctor_sharing_grants WHERE id=$1 AND patient_id=$2',[id,patient])).rows[0];if(!g)return null;
+  const rows=(await db.query('SELECT m.document_id FROM sharing_grant_documents m WHERE m.grant_id=$1 AND m.patient_id=$2 AND ($3::uuid IS NULL OR m.document_id>$3::uuid) ORDER BY m.document_id LIMIT $4',[id,patient,after,limit+1])).rows;
+  const more=rows.length>limit;return {mode:g.mode,total:(await db.query('SELECT count(*)::int n FROM sharing_grant_documents WHERE grant_id=$1',[id])).rows[0].n as number,document_ids:rows.slice(0,limit).map((r:any)=>r.document_id as string),next_after:more?rows[limit-1].document_id as string:null};
+ },
  async revoke(id:string,patient:string){return transaction(db,async c=>{const g=(await c.query('SELECT id,revoked_at FROM doctor_sharing_grants WHERE id=$1 AND patient_id=$2 FOR UPDATE',[id,patient])).rows[0];if(!g)return false;if(!g.revoked_at){await c.query('UPDATE doctor_sharing_grants SET revoked_at=clock_timestamp(),authorization_version=authorization_version+1 WHERE id=$1',[id]);await c.query('UPDATE doctor_share_sessions SET revoked_at=clock_timestamp() WHERE grant_id=$1 AND revoked_at IS NULL',[id]);await shareEvent(c,'revoked',id);}return true;});},
  async list(patient:string){return (await db.query(`SELECT g.id,g.sharing_method,g.created_at,g.expires_at,g.revoked_at,g.label,g.mode,g.include_allergies,g.include_family_history,COALESCE(d.document_count,0)::int AS document_count,COALESCE(e.view_count,0)::int AS view_count,e.last_viewed_at FROM doctor_sharing_grants g LEFT JOIN (SELECT grant_id,COUNT(*)::int AS document_count FROM sharing_grant_documents GROUP BY grant_id) d ON d.grant_id=g.id LEFT JOIN (SELECT grant_id,COUNT(*)::int AS view_count,MAX(occurred_at) AS last_viewed_at FROM doctor_share_events WHERE event IN ('opened','authorized') GROUP BY grant_id) e ON e.grant_id=g.id WHERE g.patient_id=$1 ORDER BY g.created_at DESC LIMIT 100`,[patient])).rows;},
  async open(token:string){const g=await grant(db,token);if(!live(g)){await denial(db,g);throw shareDenied();}await shareEvent(db,'opened',g!.id);return {requires_email_otp:true,sharing_method:g!.sharing_method,expires_at:g!.expires_at};},
@@ -64,7 +71,7 @@ export function createSharingRepository(db:PatientDatabase,config:SharingConfig)
  async resolve(session:string):Promise<DoctorScope>{
   if(!/^ds1\.[a-f0-9-]{36}\.[a-f0-9]{64}$/.test(session)){await shareEvent(db,'denied');throw shareDenied();}
   const hash=secretHash('doctor_session',session);
-  const rows=(await db.query(`SELECT g.id grant_id,g.patient_id,m.document_id FROM doctor_share_sessions s JOIN doctor_sharing_grants g ON (g.id,g.patient_id,g.doctor_email)=(s.grant_id,s.patient_id,s.doctor_email) JOIN sharing_grant_documents m ON (m.grant_id,m.patient_id)=(g.id,g.patient_id) WHERE s.token_hash=$1 AND public.doctor_document_current($1,m.document_id) ORDER BY m.document_id`,[hash])).rows;
+  const rows=(await db.query('SELECT grant_id,patient_id,document_id FROM public.doctor_current_documents($1)',[hash])).rows;   // one set-based statement (migration 0033); same conditions as doctor_document_current
   if(!rows.length){const g=(await db.query('SELECT s.grant_id id,(s.expires_at<=clock_timestamp() OR g.expires_at<=clock_timestamp()) expired FROM doctor_share_sessions s JOIN doctor_sharing_grants g ON g.id=s.grant_id WHERE s.token_hash=$1',[hash])).rows[0];await denial(db,g);throw shareDenied();}
   return {patientId:rows[0].patient_id,grantId:rows[0].grant_id,sessionHash:hash,permittedDocumentIds:rows.map(r=>r.document_id)};
  }

@@ -31,5 +31,8 @@ def main():
     embedder,timeout_s=embedder_from_environment()
     generator=generator_from_environment()
     if generator is not None:timeout_s=max(timeout_s,generator.timeout_s+5)
-    uvicorn.run(create_app(os.environ.get('RAG_SERVICE_TOKEN'),embedder,timeout_s,answer_provider,generator),host='127.0.0.1',port=port,access_log=False,log_level='critical')
+    # Phase 8: optional bounded queue (default 0 = refuse a second request at once, as before) and a warm-up call at start for real local models.
+    queue_depth=int(os.environ.get('RAG_QUEUE_DEPTH','0'));queue_wait_s=float(os.environ.get('RAG_QUEUE_WAIT_S','30'))
+    warmup=(embedder is not None or generator is not None) and os.environ.get('RAG_WARMUP','true')=='true'
+    uvicorn.run(create_app(os.environ.get('RAG_SERVICE_TOKEN'),embedder,timeout_s,answer_provider,generator,queue_depth,queue_wait_s,warmup),host='127.0.0.1',port=port,access_log=False,log_level='critical')
 if __name__=='__main__':main()

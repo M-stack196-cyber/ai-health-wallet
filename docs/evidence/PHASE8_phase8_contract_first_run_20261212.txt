@@ -1,0 +1,168 @@
+
+> health-wallet-frontends@0.1.0 test:contracts
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase8
+
+✖ P8-API-01 registration, verification/resend, login/refresh/logout and recovery against real M01 routes (451.053978ms)
+✖ P8-API-02 guardian NONE/PENDING/ACTIVE/replace/remove and approved profile patch (1.646285ms)
+✖ P8-API-03 upload, metadata, processing readiness, retrieval, timeline fallback and deletion (0.450944ms)
+✖ P8-API-04 selected-only doctor original/summary/timeline/history/RAG, backend bypass rejection and revocation (0.172803ms)
+✖ P8-API-05 source deletion and account suspension invalidate current backend access (0.142696ms)
+✖ R8-PERF-01 real-backend response times for the main patient and doctor calls are measured (synthetic data, local disposable database) (0.165415ms)
+✖ P8-API-06 real Chrome doctor flow through Vite proxy to actual backend/DB/email OTP and revocation (0.185946ms)
+✖ P8-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual backend and database: sign-in, search, suspend/reactivate, processing and retry, with audit rows (0.130253ms)
+✖ P9-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual backend and database: menu, health, setting change, serious rule, status screens and the audit chain (0.20277ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1552.106267
+
+✖ failing tests:
+
+test at ../frontend/tests/backend.contract.ts:1:12710
+✖ P8-API-01 registration, verification/resend, login/refresh/logout and recovery against real M01 routes (451.053978ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../frontend/tests/backend.contract.ts:1:13603
+✖ P8-API-02 guardian NONE/PENDING/ACTIVE/replace/remove and approved profile patch (1.646285ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../frontend/tests/backend.contract.ts:1:14631
+✖ P8-API-03 upload, metadata, processing readiness, retrieval, timeline fallback and deletion (0.450944ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../frontend/tests/backend.contract.ts:1:15864
+✖ P8-API-04 selected-only doctor original/summary/timeline/history/RAG, backend bypass rejection and revocation (0.172803ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../frontend/tests/backend.contract.ts:1:17836
+✖ P8-API-05 source deletion and account suspension invalidate current backend access (0.142696ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../frontend/tests/backend.contract.ts:1:18352
+✖ R8-PERF-01 real-backend response times for the main patient and doctor calls are measured (synthetic data, local disposable database) (0.165415ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../frontend/tests/backend.contract.ts:1:20409
+✖ P8-API-06 real Chrome doctor flow through Vite proxy to actual backend/DB/email OTP and revocation (0.185946ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../frontend/tests/backend.contract.ts:1:23428
+✖ P8-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual backend and database: sign-in, search, suspend/reactivate, processing and retry, with audit rows (0.130253ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at ../frontend/tests/backend.contract.ts:2:5976
+✖ P9-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual backend and database: menu, health, setting change, serious rule, status screens and the audit chain (0.20277ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  32 !== 27
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/backend.contract.ts:227:10)
+      at async TestHook.run (node:internal/test_runner/test:1409:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 32,
+    expected: 27,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-6XAajy","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

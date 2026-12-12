@@ -1,0 +1,8 @@
+.............................../home/m-tayyab-aslam/Music/ai-health-wallet/ai-service/tests_rag/test_retrieval.py:58: ResourceWarning: unclosed file <_io.TextIOWrapper name='/home/m-tayyab-aslam/Music/ai-health-wallet/ai-service/tests_rag/../../backend/src/rag/fixtures/retrieval-parity.json' mode='r' encoding='utf-8'>
+  fx=json.load(open(path,encoding='utf-8'))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.......
+----------------------------------------------------------------------
+Ran 38 tests in 8.027s
+
+OK

@@ -51,7 +51,7 @@ export async function verifyIntegrity(upload: Pick<ParsedDocument, "path" | "typ
       abort = () => fail("aborted", resolve);
       signal.addEventListener("abort", abort, { once: true });
       worker.once("message", (value) => { settled = true; resolve(value === true); });
-      worker.once("error", (err) => { console.warn("[validation-worker-error]", err instanceof Error ? err.message : String(err)); fail((err as {code?: string})?.code === "ERR_WORKER_OUT_OF_MEMORY" ? "worker_oom" : "worker_error", resolve); });
+      worker.once("error", (err) => { console.warn("[validation-worker-error]", (err as {code?: string})?.code ?? (err instanceof Error ? err.name : "unknown"));/* code or class name only: a parser message can quote file content */ fail((err as {code?: string})?.code === "ERR_WORKER_OUT_OF_MEMORY" ? "worker_oom" : "worker_error", resolve); });
       worker.once("exit", (code) => fail(`worker_exit_${code}`, resolve));
     });
     // Duration and outcome only: no file name, path or content.

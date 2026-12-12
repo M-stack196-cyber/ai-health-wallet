@@ -1,0 +1,66 @@
+
+> backend@1.0.0 phase2:guardian-documents:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase2
+
+▶ Phase 2.1 AWS SDK adapter with no AWS network calls
+  ✔ encrypted conditional PutObject is confined to expected owner/bucket/prefix (48.767546ms)
+  ✔ unsafe public access, ownership or encryption fail before any write (6.939311ms)
+  ✔ a bucket with no policy remains allowed when other private controls pass (30.001768ms)
+  ✔ presigned GET uses attachment, cache controls, exact version and bounded expiry (19.152585ms)
+  ✔ missing objects and unsafe storage conditions never yield a URL (0.941465ms)
+  ✔ reference traversal/foreign prefixes are denied before any SDK call (15.867638ms)
+  ✔ conditional write conflicts never authorize cleanup of existing keys (38.621584ms)
+  ✔ cleanup uses exact returned version and handles lost upload acknowledgements (4.387106ms)
+  ✔ approved SSE-KMS settings flow into private checks and upload encryption (17.419656ms)
+✔ Phase 2.1 AWS SDK adapter with no AWS network calls (274.252453ms)
+✔ P2-01 additive migration preserves legacy identity and unknown integrity; corrects extraction-only readiness (22488.777909ms)
+✔ P2-02 optional guardian starts NONE; authenticated saved registration intent can nominate (671.132384ms)
+✔ P2-03 secure email queue dispatch; acceptance binds patient/email; one-use and purpose-bound (671.85469ms)
+✔ P2-04 expired invitation denied and status EXPIRED; no scanner GET acceptance (443.966876ms)
+✔ P2-05 resend cooldown and window budget; invalidates prior token; concurrent resend has one winner (835.531401ms)
+✔ P2-06 pending replacement invalidates old invite; active replacement revokes old eligibility (662.538106ms)
+✔ P2-07 removal pending/active is immediate, idempotent and invalidates old invite (766.325152ms)
+✔ P2-08 two concurrent additions serialize to exactly one PENDING primary (123.388813ms)
+✔ P2-09 accept racing replacement ends only new PENDING; accept racing removal ends REVOKED (1041.326769ms)
+✔ P2-10 cross-patient management/body injection denied; current M01 state enforced (445.70041ms)
+✔ P2-11 database rejects a second primary and activation without accepted invitation (313.683652ms)
+✔ P2-12 failed queue insertion rolls back nomination; stale queued invitation is suppressed (508.200476ms)
+document-validation duration_ms=3202 outcome=valid
+document-validation duration_ms=741 outcome=valid
+document-validation duration_ms=681 outcome=valid
+document-validation duration_ms=795 outcome=valid
+✔ P2-13 PDF/JPG/JPEG/PNG uploads persist exact metadata, SHA256 and private owner references (6119.038542ms)
+document-validation duration_ms=823 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=809 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+✔ P2-14 unsupported, mismatched MIME, signatures, malformed, empty and oversized files reject before storage (2243.226964ms)
+document-validation duration_ms=858 outcome=valid
+✔ P2-15 categories/hospital/date validated; filename sanitized; confirmed values editable only by owner (1713.31419ms)
+document-validation duration_ms=1683 outcome=valid
+✔ P2-16 identifier/reference/query cannot bypass private owner/session checks; no signed URL response (2141.723227ms)
+document-validation duration_ms=3312 outcome=valid
+✔ P2-17 persisted digest catches same-size object tampering before response bytes (3528.941913ms)
+document-validation duration_ms=2196 outcome=valid
+✔ P2-18 failure/retry preserves owner, immutable original and metadata; unsafe retries denied (2855.91231ms)
+document-validation duration_ms=3221 outcome=valid
+✔ P2-19 extraction evidence completion does not mark aggregate OCR/AI work complete (3744.078864ms)
+✔ P2-20 real registration with/without guardian intent remains optional; later authenticated nomination verifies separately (2467.616139ms)
+✔ P2-21 simultaneous accepts consume once; account restrictions block pending acceptance (852.729794ms)
+document-validation duration_ms=1637 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=2951 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=2165 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+✔ P2-22 configured decoder quotas and active PDF content reject before storage (6964.2398ms)
+✔ P2-23 optional guardian enqueue failure preserves successful M01 verification and recoverable intent (1017.367603ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 72379.108891
+{"evidenceDirectory":"/tmp/hw-phase1-pg-zYdUuJ","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

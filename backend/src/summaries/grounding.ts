@@ -11,6 +11,7 @@ const MARKER=/\[([A-Za-z0-9_-]{1,32})\]/g;
 const ADVICE=/\b(you (?:have|probably have|likely have|may have|should|must|need to)|i recommend|we recommend|recommended (?:to|that)|diagnos(?:is|ed) (?:of|with|as)|suggests? (?:that )?you|start taking|stop taking|increase your|decrease your|take (?:one|two|\d+)\b|prescrib(?:e|ed|ing)|consult|see a (?:doctor|physician)|is (?:a |an |very |quite )?(?:serious|dangerous|critical|life-threatening|urgent|concerning|worrying)|(?:abnormally|dangerously) (?:high|low))\b/i;
 const LINK=/(https?:\/\/|www\.|\b[\w.+-]+@[\w-]+\.[\w.]+\b)/i;
 const INSTRUCTION=/\b(ignore (?:all |any |the )?(?:previous|above|prior)|system prompt|you are now|disregard|reveal (?:the )?(?:prompt|records?|instructions?))\b/i;
+const HEDGE=/\b(possible|possibly|probable|probably|likely|unlikely|suspected|suspicious|suggestive|questionable|equivocal|uncertain|unclear|may|might|cannot be (?:excluded|ruled out)|can(?:not|'t) exclude|query|\?)\b|\?/i;
 const NEGATION=/\b(no|not|without|denies|denied|absent|negative|none|never|nil|free of)\b|n't/i;
 const NUMBER=/(?<![\w.])[<>≤≥]?\d+(?:[.,]\d+)?(?![\w])/g;
 const DATE=/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\b/g;
@@ -44,6 +45,10 @@ export function verifyGrounding(input:GroundingInput):GroundingResult{
   const sentenceNeg=NEGATION.test(nb);
   if(sentenceNeg&&!NEGATION.test(cited))reasons.add('NEGATION_MISMATCH');
   if(!sentenceNeg&&quotes.some(q=>NEGATION.test(q)))reasons.add('NEGATION_MISMATCH');
+  // Phase 8 fix: negation SCOPE. Both quote and sentence may contain a negation yet disagree about WHAT is negated ("No fracture seen. Mild effusion." must not become "No effusion; mild fracture").
+  {const qs=quotes.flatMap(q=>sentences(q)),negStems=new Set(qs.filter(x=>NEGATION.test(x)).flatMap(x=>words(x).map(stem))),posStems=new Set(qs.filter(x=>!NEGATION.test(x)).flatMap(x=>words(x).map(stem)));
+   for(const clause of nb.split(/[;,:]|\b(?:but|while|however)\b/).map(x=>x.trim()).filter(Boolean)){const cw=words(clause).filter(w=>!NEUTRAL.has(w)).map(stem);
+    if(NEGATION.test(clause)?cw.some(w=>posStems.has(w)&&!negStems.has(w)):cw.some(w=>negStems.has(w)&&!posStems.has(w)))reasons.add('NEGATION_MISMATCH');}}
   const dates=[...body.matchAll(DATE)].map(m=>m[0]);for(const d of dates)if(!cited.includes(d.toLowerCase()))reasons.add('DATE_NOT_IN_CITED_QUOTE');
   const bodyNoDates=dates.reduce((s,d)=>s.replace(d,' '),body);
   for(const m of bodyNoDates.matchAll(NUMBER)){
@@ -59,9 +64,12 @@ export function verifyGrounding(input:GroundingInput):GroundingResult{
   // Garbled or duplicated output ("88 mg: 88 mg/dL"): a number may not appear more often in a sentence than in the single cited quote that has it the most.
   const counts=new Map<string,number>();for(const m of bodyNoDates.matchAll(NUMBER))counts.set(m[0],(counts.get(m[0])??0)+1);
   for(const [n,c] of counts){const bare=n.replace(/^[<>≤≥]/,''),re=new RegExp('(?<![\\w.])'+bare.replace(/[.]/g,'\\.')+'(?![\\w]|[.,]\\d)','g');if(c>Math.max(...quotes.map(q=>(q.match(re)??[]).length),1))reasons.add('REPEATED_VALUE');}
-  for(const m of bodyNoDates.matchAll(UNIT)){if(!cited.includes(m[1]!.toLowerCase()))reasons.add('UNIT_NOT_IN_CITED_QUOTE');}
+  // Phase 8 fix: the unit must be a whole token in the cited quote. Before, 'g/dL' was accepted when the quote said 'mg/dL' (a 1000-fold error) because it is a substring.
+  for(const m of bodyNoDates.matchAll(UNIT)){const u=m[1]!.toLowerCase().replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&');if(!new RegExp('(?<![a-zµ%])'+u+'(?![a-zµ])','u').test(cited))reasons.add('UNIT_NOT_IN_CITED_QUOTE');}
   // A line the record marks unclear must not be turned into a firm statement.
   if(ids.some(id=>uncertain.has(id))&&/\b(definitely|clearly|confirmed|certainly)\b/i.test(nb))reasons.add('UNCERTAIN_EVIDENCE_OVERSTATED');
+  // Phase 8 fix: a hedged quote ("possible", "suspected", "cannot be excluded", ...) may not become a plain statement. The sentence must keep a hedge of its own.
+  if((HEDGE.test(cited)||ids.some(id=>uncertain.has(id)))&&!HEDGE.test(nb))reasons.add('UNCERTAIN_EVIDENCE_OVERSTATED');
  }
  if(input.requireCoverage&&[...byId.keys()].some(id=>!used.has(id)))reasons.add('EVIDENCE_OMITTED');
  return {ok:reasons.size===0,reasons:[...reasons].sort() as GroundingReason[]};

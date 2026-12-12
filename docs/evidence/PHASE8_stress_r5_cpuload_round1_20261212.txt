@@ -1,0 +1,46 @@
+
+> backend@1.0.0 r5:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --r5
+
+✔ R5-01 the shipped sandbox enforces strict message rules: shape, recipients, header injection, size and idempotency (21306.895681ms)
+✔ R5-02 every kind of email is delivered once, through the real adapter, to the right single recipient (4397.787773ms)
+✔ R5-03 templates: plain text, clear wording, no secret or foreign personal data in any message (875.494387ms)
+✔ R5-04 security mail: failures are classified, retried with the same idempotency key, and never duplicate or lose the message (5777.089853ms)
+✔ R5-05 sending is idempotent: duplicate enqueue, concurrent workers and a worker that died after sending (957.775784ms)
+✖ R5-06 mail that became unsafe to send is dropped, not delivered: revoked grant, suspended patient, removed guardian, expired code (586.489048ms)
+✔ R5-07 guardian digest and alert mail use the real adapter with stable retries and exactly-once delivery (6715.581295ms)
+✔ R5-08 delivery status is observable by the patient and by admins without exposing addresses, codes or content (2650.162369ms)
+✔ R5-09 nothing sensitive reaches logs, and the worker command and configuration fail closed without printing values (5835.538084ms)
+✔ C8-01 a real security e-mail is delivered once over SMTP: right recipient, login used, code inside, nothing left in the database (723.736966ms)
+✔ C8-02 SMTP failures are sorted correctly: a wrong login or refused address is final, a busy server is retried, a dead or silent server is a transport or timeout failure (7813.210318ms)
+✔ C8-03 the SMTP settings fail closed: the owner flag, a safe connection, a real login and no value in any error (1022.959788ms)
+✔ C8-04 the message text is built safely: no header injection, dots protected, plain ASCII subject, address checked before any connection (8.029256ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 12
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 63323.409622
+
+✖ failing tests:
+
+test at src/r5/r5.test.ts:1:32581
+✖ R5-06 mail that became unsafe to send is dropped, not delivered: revoked grant, suspended patient, removed guardian, expired code (586.489048ms)
+  AssertionError [ERR_ASSERTION]: diagnostic (Phase 8): drained {"processed":2,"delivered":1,"failed":0,"skipped":1} newest mails [["Verify your AI Health Wallet email","r5-03de8"],["Verify your AI Health Wallet email","r5-b956f"],["Verify your AI Health Wallet email","r5-d0ca2"],["Verify your AI Health Wallet email","r5-59d24"]]
+  
+  1 !== 0
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/r5/r5.test.ts:286:46)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 1,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-QSVU8V","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

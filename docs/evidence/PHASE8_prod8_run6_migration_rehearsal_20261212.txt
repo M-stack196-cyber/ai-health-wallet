@@ -1,0 +1,47 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":95,"verify_otp_ms":103,"doctor_records_ms":55,"doctor_timeline_ms":53,"doctor_history_summary_ms":316,"clinical_context_ms":50,"revoke_ms":20,"pages":1},{"records":250,"create_grant_ms":80,"verify_otp_ms":94,"doctor_records_ms":73,"doctor_timeline_ms":84,"doctor_history_summary_ms":642,"clinical_context_ms":114,"revoke_ms":11,"pages":3},{"records":500,"create_grant_ms":160,"verify_otp_ms":86,"doctor_records_ms":135,"doctor_timeline_ms":182,"doctor_history_summary_ms":1251,"clinical_context_ms":208,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (27370.284904ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (1117.637363ms)
+P8-HEADROOM [{"records":500,"records_ms":156,"records_status":200,"timeline_ms":159,"timeline_status":200,"history_summary_ms":1090,"history_summary_status":200,"clinical_context_ms":180,"clinical_context_status":200,"rag_ms":400,"rag_status":200},{"records":1000,"records_ms":337,"records_status":200,"timeline_ms":479,"timeline_status":200,"history_summary_ms":2407,"history_summary_status":200,"clinical_context_ms":508,"clinical_context_status":200,"rag_ms":998,"rag_status":200},{"records":2000,"records_ms":1159,"records_status":200,"timeline_ms":1687,"timeline_status":200,"history_summary_ms":5623,"history_summary_status":200,"clinical_context_ms":1833,"clinical_context_status":200,"rag_ms":3481,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (24114.64779ms)
+✔ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (736.963672ms)
+✖ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (25735.403313ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80240.306942
+
+✖ failing tests:
+
+test at src/prod8/prod8.test.ts:1:25844
+✖ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (25735.403313ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /check|violates/i. Input:
+  
+  'error: GRANT_SCOPE_IMMUTABLE'
+  
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/prod8/prod8.test.ts:290:3)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: error: GRANT_SCOPE_IMMUTABLE
+        at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg-pool/index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/prod8/prod8.test.ts:290:3)
+        at async Test.run (node:internal/test_runner/test:1409:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:974:7),
+    expected: /check|violates/i,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-nSmtxp","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

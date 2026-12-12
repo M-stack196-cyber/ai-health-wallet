@@ -1,5 +1,6 @@
 """Private bounded factory; accepts only Node-scoped data, not patient credentials."""
 import asyncio
+import contextlib
 import hashlib
 import hmac
 import json
@@ -15,12 +16,31 @@ def is_uuid(value):
     try:return str(UUID(value))==value
     except ValueError:return False
 
-def create_app(token,embedder=None,timeout_s=5,answer_provider=None,generator=None):
+def create_app(token,embedder=None,timeout_s=5,answer_provider=None,generator=None,queue_depth=0,queue_wait_s=30,warmup=False):
     if not isinstance(token,str) or not re.fullmatch('[a-f0-9]{64}',token):raise ValueError('INVALID_RAG_CONFIGURATION')
     # embedder=None keeps the default synthetic 32-dimension embedding. A real embedder is an explicit opt-in (C5).
     model=embedder.model if embedder else MODEL
-    app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,debug=False)
-    active=0
+    # Phase 8: one request runs at a time (a local model is not safe to share). queue_depth=0 keeps the earlier behaviour: a second request is refused at once with 503 BUSY.
+    # With queue_depth>0 up to that many requests WAIT (at most queue_wait_s seconds) instead of being refused; more than that, or a longer wait, is still 503 BUSY.
+    if type(queue_depth) is not int or not 0<=queue_depth<=16 or type(queue_wait_s) not in (int,float) or not 1<=queue_wait_s<=300:raise ValueError('INVALID_RAG_CONFIGURATION')
+    gate=asyncio.Lock();waiting=0
+    warm={'state':'ready' if not warmup else 'pending'}
+    async def warm_up():
+        # One tiny real call so the first patient request does not pay the model load. Failure is reported in /health and never stops the service.
+        async with gate:
+            try:
+                async with asyncio.timeout(timeout_s):
+                    if embedder is not None:await embedder.embed_query('warm up')
+                    if generator is not None:await generator.explain('warm up',[{'id':'C1','quote':'Warm-up line.'}])
+                warm['state']='ready'
+            except Exception:warm['state']='failed'
+    @contextlib.asynccontextmanager
+    async def lifespan(_app):
+        task=asyncio.create_task(warm_up()) if warmup else None
+        try:yield
+        finally:
+            if task is not None:task.cancel()
+    app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None,debug=False,lifespan=lifespan)
     def reply(value,status=200):return JSONResponse(value,status_code=status,headers={'Cache-Control':'no-store'})
     @app.middleware('http')
     async def authorize(request,call_next):
@@ -29,12 +49,18 @@ def create_app(token,embedder=None,timeout_s=5,answer_provider=None,generator=No
         if request.url.query:return reply({'error':'INVALID_REQUEST'},400)
         return await call_next(request)
     @app.get('/health')
-    async def health():return reply({'schema_version':1,'ready':True,'mode':'gemini' if answer_provider is not None else 'synthetic-offline','generation':generator.model if generator is not None else None,'embedding_model':model['key']})
+    async def health():return reply({'schema_version':1,'ready':True,'mode':'gemini' if answer_provider is not None else 'synthetic-offline','generation':generator.model if generator is not None else None,'embedding_model':model['key'],'busy':gate.locked(),'queued':waiting,'queue_depth':queue_depth,'warm':warm['state']})
     @app.post('/internal/v1/rag/{operation}')
     async def process(operation:str,request:Request):
-        nonlocal active
-        if active:return reply({'error':'BUSY'},503)
-        active+=1
+        nonlocal waiting
+        if gate.locked():
+            # while the start-up warm-up holds the gate, callers wait for it (bounded) instead of being refused: the service is not busy with a patient request
+            if waiting>=queue_depth and warm['state']!='pending':return reply({'error':'BUSY'},503)
+            waiting+=1
+            try:await asyncio.wait_for(gate.acquire(),queue_wait_s)
+            except (TimeoutError,asyncio.TimeoutError):return reply({'error':'BUSY'},503)
+            finally:waiting-=1
+        else:await gate.acquire()
         try:
             async with asyncio.timeout(timeout_s):
                 body=bytearray()
@@ -64,5 +90,5 @@ def create_app(token,embedder=None,timeout_s=5,answer_provider=None,generator=No
                 return reply({'schema_version':1,'request_id':data['request_id'],**result})
         except TimeoutError:return reply({'error':'TIMEOUT'},504)
         except Exception:return reply({'error':'INVALID_REQUEST'},422)
-        finally:active-=1
+        finally:gate.release()
     return app

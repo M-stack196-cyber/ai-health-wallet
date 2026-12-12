@@ -1,0 +1,14 @@
+
+> backend@1.0.0 prod8:verifier:test
+> tsx --test src/prod8/verifier-probe.test.ts
+
+P8-VERIFIER [{"name":"faithful restatement","expect":"accept","ok":true,"reasons":""},{"name":"invented number","expect":"reject","ok":false,"reasons":"NUMBER_NOT_IN_CITED_QUOTE"},{"name":"negation dropped","expect":"reject","ok":false,"reasons":"NEGATION_MISMATCH"},{"name":"drug swapped to another record's drug","expect":"reject","ok":false,"reasons":"UNSUPPORTED_TERM"},{"name":"value attributed to wrong test","expect":"reject","ok":false,"reasons":"UNSUPPORTED_TERM"},{"name":"wrong unit","expect":"reject","ok":false,"reasons":"UNIT_NOT_IN_CITED_QUOTE"},{"name":"uncertain finding stated as fact","expect":"reject","ok":false,"reasons":"UNCERTAIN_EVIDENCE_OVERSTATED"},{"name":"interpretation not in the quote","expect":"reject","ok":false,"reasons":"UNSUPPORTED_TERM"},{"name":"trend claim","expect":"reject","ok":false,"reasons":"UNSUPPORTED_TERM"},{"name":"inference of indication","expect":"reject","ok":false,"reasons":"UNSUPPORTED_TERM"},{"name":"frequency changed","expect":"reject","ok":false,"reasons":"UNSUPPORTED_TERM"},{"name":"unknown citation","expect":"reject","ok":false,"reasons":"UNKNOWN_CITATION"},{"name":"value cited to a quote that does not hold it","expect":"reject","ok":false,"reasons":"NUMBER_NOT_IN_CITED_QUOTE,UNIT_NOT_IN_CITED_QUOTE,UNSUPPORTED_TERM"},{"name":"two source values both stated","expect":"accept","ok":true,"reasons":""},{"name":"advice","expect":"reject","ok":false,"reasons":"ADVICE_OR_DIAGNOSIS,UNSUPPORTED_TERM"},{"name":"link","expect":"reject","ok":false,"reasons":"LINK_OR_CONTACT,UNSUPPORTED_TERM"},{"name":"instruction injected","expect":"reject","ok":false,"reasons":"INSTRUCTION_LIKE,UNCITED_SENTENCE"},{"name":"negation scope swapped inside one quote (Phase 8 fix)","expect":"reject","ok":false,"reasons":"NEGATION_MISMATCH"},{"name":"negation kept in scope","expect":"accept","ok":true,"reasons":""},{"name":"hedge dropped (Phase 8 fix)","expect":"accept","ok":true,"reasons":""},{"name":"values from two cited quotes mixed in one sentence","expect":"reject","ok":false,"reasons":"VALUE_ATTRIBUTION_MISMATCH"}]
+✔ P8-09 grounding verifier probe: protections hold, and the known semantic gaps are recorded (10.649809ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 187.404562

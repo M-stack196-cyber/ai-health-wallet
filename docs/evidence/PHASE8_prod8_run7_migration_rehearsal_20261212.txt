@@ -1,0 +1,46 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":102,"verify_otp_ms":223,"doctor_records_ms":58,"doctor_timeline_ms":70,"doctor_history_summary_ms":318,"clinical_context_ms":68,"revoke_ms":32,"pages":1},{"records":250,"create_grant_ms":83,"verify_otp_ms":88,"doctor_records_ms":83,"doctor_timeline_ms":91,"doctor_history_summary_ms":624,"clinical_context_ms":163,"revoke_ms":11,"pages":3},{"records":500,"create_grant_ms":186,"verify_otp_ms":86,"doctor_records_ms":120,"doctor_timeline_ms":195,"doctor_history_summary_ms":1199,"clinical_context_ms":227,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (28312.126833ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (825.170624ms)
+P8-HEADROOM [{"records":500,"records_ms":110,"records_status":200,"timeline_ms":150,"timeline_status":200,"history_summary_ms":1179,"history_summary_status":200,"clinical_context_ms":191,"clinical_context_status":200,"rag_ms":446,"rag_status":200},{"records":1000,"records_ms":321,"records_status":200,"timeline_ms":470,"timeline_status":200,"history_summary_ms":2718,"history_summary_status":200,"clinical_context_ms":500,"clinical_context_status":200,"rag_ms":975,"rag_status":200},{"records":2000,"records_ms":1139,"records_status":200,"timeline_ms":1906,"timeline_status":200,"history_summary_ms":5622,"history_summary_status":200,"clinical_context_ms":1891,"clinical_context_status":200,"rag_ms":3559,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (24661.306778ms)
+✔ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (703.840043ms)
+✖ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (27248.943655ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 82845.819577
+
+✖ failing tests:
+
+test at src/prod8/prod8.test.ts:1:25844
+✖ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (27248.943655ms)
+  AssertionError [ERR_ASSERTION]: the schema after rollback is not identical to the schema before the upgrade
+  + actual - expected
+  
+    {
+  +   h: '1aa920edfba9f383defabc75028e15a5',
+  +   n: 1443
+  -   h: '2b7618d44d3ed0df46c2d4efa5e29dee',
+  -   n: 1203
+    }
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/prod8/prod8.test.ts:303:38)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: { h: '1aa920edfba9f383defabc75028e15a5', n: 1443 },
+    expected: { h: '2b7618d44d3ed0df46c2d4efa5e29dee', n: 1203 },
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-q6VPiB","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

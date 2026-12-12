@@ -1,0 +1,19 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":115,"verify_otp_ms":107,"doctor_records_ms":47,"doctor_timeline_ms":69,"doctor_history_summary_ms":315,"clinical_context_ms":51,"revoke_ms":22,"pages":1},{"records":250,"create_grant_ms":80,"verify_otp_ms":97,"doctor_records_ms":68,"doctor_timeline_ms":77,"doctor_history_summary_ms":611,"clinical_context_ms":192,"revoke_ms":13,"pages":3},{"records":500,"create_grant_ms":161,"verify_otp_ms":92,"doctor_records_ms":123,"doctor_timeline_ms":161,"doctor_history_summary_ms":1318,"clinical_context_ms":215,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (27439.318529ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (814.072896ms)
+P8-HEADROOM [{"records":500,"records_ms":110,"records_status":200,"timeline_ms":150,"timeline_status":200,"history_summary_ms":1175,"history_summary_status":200,"clinical_context_ms":196,"clinical_context_status":200,"rag_ms":351,"rag_status":200},{"records":1000,"records_ms":532,"records_status":200,"timeline_ms":477,"timeline_status":200,"history_summary_ms":2303,"history_summary_status":200,"clinical_context_ms":542,"clinical_context_status":200,"rag_ms":984,"rag_status":200},{"records":2000,"records_ms":1131,"records_status":200,"timeline_ms":1754,"timeline_status":200,"history_summary_ms":5632,"history_summary_status":200,"clinical_context_ms":1829,"clinical_context_status":200,"rag_ms":3538,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (24570.317667ms)
+✔ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (658.103735ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 54655.39239
+{"evidenceDirectory":"/tmp/hw-phase1-pg-pJknkg","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

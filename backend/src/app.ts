@@ -17,6 +17,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import { checkDatabaseConnection, pool } from "./database/pool.js";
+import { checkReadiness } from "./ops/readiness.js";
 import { getAuthenticationConfig, type AuthenticationConfig } from "./config/auth.js";
 import { createPatientRoutes, type IdentityOptions } from "./auth/routes.js";
 import {configuredSecurityEmail} from "./auth/security-email.js";
@@ -51,6 +52,12 @@ export function createApp(options: { auth?: AuthenticationConfig; admin?: AdminA
 
   app.get("/api/v1/health", (_req, res) => {
     res.status(200).json({ success: true, message: "AI Health Wallet API is running" });
+  });
+  // Readiness for load balancers: database reachable and every shipped migration applied. The AI service is reported but never removes the API from rotation.
+  app.get("/api/v1/health/ready", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    const r = await checkReadiness(pool as never);
+    res.status(r.ready ? 200 : 503).json({ success: r.ready, database: r.database, schema: r.schema, ai: r.ai });
   });
   app.get("/api/v1/health/db", async (_req, res) => {
     try {

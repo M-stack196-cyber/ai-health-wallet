@@ -1,0 +1,45 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":107,"verify_otp_ms":115,"doctor_records_ms":41,"doctor_timeline_ms":51,"doctor_history_summary_ms":344,"clinical_context_ms":72,"revoke_ms":22,"pages":1},{"records":250,"create_grant_ms":92,"verify_otp_ms":91,"doctor_records_ms":81,"doctor_timeline_ms":87,"doctor_history_summary_ms":618,"clinical_context_ms":126,"revoke_ms":23,"pages":3},{"records":500,"create_grant_ms":172,"verify_otp_ms":93,"doctor_records_ms":125,"doctor_timeline_ms":157,"doctor_history_summary_ms":1250,"clinical_context_ms":240,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (27225.046956ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (855.538858ms)
+P8-HEADROOM [{"records":500,"records_ms":130,"records_status":200,"timeline_ms":171,"timeline_status":200,"history_summary_ms":1196,"history_summary_status":200,"clinical_context_ms":244,"clinical_context_status":200,"rag_ms":338,"rag_status":200},{"records":1000,"records_ms":369,"records_status":200,"timeline_ms":467,"timeline_status":200,"history_summary_ms":2535,"history_summary_status":200,"clinical_context_ms":493,"clinical_context_status":200,"rag_ms":967,"rag_status":200},{"records":2000,"records_ms":1180,"records_status":200,"timeline_ms":1706,"timeline_status":200,"history_summary_ms":5801,"history_summary_status":200,"clinical_context_ms":1936,"clinical_context_status":200,"rag_ms":3488,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (24639.967671ms)
+✔ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (588.820837ms)
+P8-MIGRATION-TIMINGS-MS {"0001_initial_schema.sql":3629,"0002_document_processing_lifecycle.sql":321,"0003_lease_fenced_extraction.sql":11,"0004_medical_summary_jobs.sql":1124,"0005_patient_identity_security.sql":1201,"0006_security_email_delivery.sql":434,"0007_guardian_documents.sql":511,"0008_document_access_processing_timeline.sql":523,"0009_summary_history.sql":222,"0010_patient_rag.sql":624,"0011_doctor_sharing.sql":601,"0012_guardian_notifications.sql":1646,"0013_admin_identity_rbac.sql":633,"0014_admin_audit_log.sql":289,"0015_admin_patient_accounts.sql":77,"0016_admin_processing_visibility.sql":99,"0017_admin_status_views.sql":222,"0018_admin_configuration.sql":522,"0019_admin_health_audit.sql":111,"0020_account_deletion_request.sql":567,"0021_serious_rule_approval_guard.sql":10,"0022_deletion_policy_gate.sql":133,"0023_sharing_grant_controls.sql":10,"0024_owner_decided_erasure.sql":338,"0025_support_access.sql":356,"0026_unified_digest.sql":2071,"0027_ollama_embedding_model.sql":10,"0028_patient_clinical_profile.sql":647,"0029_sharing_mode_clinical_consent.sql":43,"0030_document_index_status.sql":256,"0031_document_category_suggestions.sql":189,"0032_admin_ai_status_views.sql":132,"0033_doctor_scope_set_based.sql":11,"0034_ops_queue_metrics.sql":11,"rollback 0034":31,"rollback 0033":14,"rollback 0032":11,"rollback 0031":10,"rollback 0030":11,"rollback 0029":43,"rollback 0028":11,"again 0028_patient_clinical_profile.sql":597,"again 0029_sharing_mode_clinical_consent.sql":32,"again 0030_document_index_status.sql":245,"again 0031_document_category_suggestions.sql":255,"again 0032_admin_ai_status_views.sql":133,"again 0033_doctor_scope_set_based.sql":10,"again 0034_ops_queue_metrics.sql":10}
+✔ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (27446.078434ms)
+P8-INDEX {"documents":60,"passes":7,"embedding":"synthetic-hash-32-v1","vectors":60,"total_ms":7594,"ms_per_document":127}
+✔ P8-06 persistent indexing on a corpus of 3 patients with 20 reports each: automatic, persisted, idempotent, isolated, model-keyed, backfill-safe (8877.60137ms)
+✔ P8-07 readiness never leaks detail; queue metrics are counts and ages only; alert rules fire on stuck work (65.204295ms)
+✖ P8-08 object-level access on the new routes; guardian module cannot be activated outside the synthetic gate; no content in logs (580.327104ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91565.20645
+
+✖ failing tests:
+
+test at src/prod8/prod8.test.ts:19:7881
+✖ P8-08 object-level access on the new routes; guardian module cannot be activated outside the synthetic gate; no content in logs (580.327104ms)
+  AssertionError [ERR_ASSERTION]: ?after=not-a-uuid
+  
+  404 !== 400
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/prod8/prod8.test.ts:397:109)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 404,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-KsG34Z","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

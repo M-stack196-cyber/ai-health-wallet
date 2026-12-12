@@ -1,0 +1,33 @@
+
+> health-wallet-frontends@0.1.0 test:contracts
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase8
+
+[API request failed] { status: 401 }
+✔ P8-API-01 registration, verification/resend, login/refresh/logout and recovery against real M01 routes (18373.76783ms)
+✔ P8-API-02 guardian NONE/PENDING/ACTIVE/replace/remove and approved profile patch (499.345249ms)
+document-validation duration_ms=700 outcome=valid
+[API request failed] { status: 503 }
+[API request failed] { status: 404 }
+✔ P8-API-03 upload, metadata, processing readiness, retrieval, timeline fallback and deletion (1401.18636ms)
+[API request failed] { status: 403 }
+[API request failed] { status: 403 }
+✔ P8-API-04 selected-only doctor original/summary/timeline/history/RAG, backend bypass rejection and revocation (4121.495098ms)
+[API request failed] { status: 403 }
+[API request failed] { status: 401 }
+✔ P8-API-05 source deletion and account suspension invalidate current backend access (614.155578ms)
+R8_PERF {"patient profile":{"runs":20,"p50_ms":4.3,"p95_ms":7.9,"max_ms":17.3},"patient records list":{"runs":20,"p50_ms":3.8,"p95_ms":4.6,"max_ms":13.7},"patient timeline":{"runs":20,"p50_ms":5,"p95_ms":5.5,"max_ms":5.8},"patient summary":{"runs":20,"p50_ms":10.8,"p95_ms":12.1,"max_ms":12.8},"patient original file":{"runs":20,"p50_ms":7.5,"p95_ms":8.3,"max_ms":9.1},"patient RAG question":{"runs":20,"p50_ms":73.9,"p95_ms":135.5,"max_ms":165.5},"doctor records list":{"runs":20,"p50_ms":44.8,"p95_ms":177.4,"max_ms":249.4},"doctor original file":{"runs":20,"p50_ms":238.6,"p95_ms":424.6,"max_ms":759.5},"doctor summary":{"runs":20,"p50_ms":59.4,"p95_ms":149.5,"max_ms":156.5},"doctor RAG question":{"runs":20,"p50_ms":153.2,"p95_ms":221.3,"max_ms":242.7}}
+[API request failed] { status: 403 }
+✔ R8-PERF-01 real-backend response times for the main patient and doctor calls are measured (synthetic data, local disposable database) (15523.768912ms)
+✔ P8-API-06 real Chrome doctor flow through Vite proxy to actual backend/DB/email OTP and revocation (32578.886768ms)
+[API request failed] { status: 401 }
+✔ P8-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual backend and database: sign-in, search, suspend/reactivate, processing and retry, with audit rows (10043.605733ms)
+✔ P9-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual backend and database: menu, health, setting change, serious rule, status screens and the audit chain (7809.430983ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 92238.974948
+{"evidenceDirectory":"/tmp/hw-phase1-pg-FboGDx","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

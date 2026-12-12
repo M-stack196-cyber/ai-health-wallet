@@ -1,0 +1,24 @@
+
+> backend@1.0.0 core7:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --core7
+
+✔ C7-01 migrations 0028 to 0031 create content-free audit, row isolation and least-privilege grants (22361.879045ms)
+✔ C7-02 allergies: patient CRUD, validation, provenance label, duplicates, ownership, audit without content (404.234311ms)
+✔ C7-03 family history: closed relative list, no names, bounded age, ownership and limits (438.137996ms)
+✔ C7-04 other actors cannot use patient clinical routes; account erasure removes both record types and their audit rows (1043.976746ms)
+✔ C7-05 grants default to restricted with allergies and family history OFF; the doctor sees scope and nothing clinical (515.682929ms)
+✔ C7-06 consent flags: allergies and family history shared separately, read-only, live, labelled, never widened later (1190.484997ms)
+✔ C7-07 full mode covers exactly the records that exist at consent time; later uploads stay private on every path (1863.300442ms)
+✔ C7-08 full mode: only eligible originals, nothing to share, size cap and restricted-mode behaviour unchanged (744.875831ms)
+✔ C7-09 revoked, expired, deleted and security-version changes deny the clinical context at once (1242.703706ms)
+✔ C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency, no duplicate vectors, deleted and updated documents (2455.551547ms)
+✔ C7-11 category suggestions: evidence, uncertainty, patient decision, no automatic overwrite, manual fallback (666.61619ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 34068.731385
+{"evidenceDirectory":"/tmp/hw-phase1-pg-o0Ua3l","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

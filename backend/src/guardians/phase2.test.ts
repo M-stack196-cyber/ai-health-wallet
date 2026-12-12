@@ -40,7 +40,7 @@ before(async()=>{
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_phase2');}finally{await bootstrap.end();}
  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO health_wallet_migrator');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 498!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,32);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
  for(const file of files){
   if(file.startsWith('0010'))await admin.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -153,7 +153,7 @@ async function upload(u:Awaited<ReturnType<typeof user>>,bytes:Buffer=pdf,name='
 test('P2-13 PDF/JPG/JPEG/PNG uploads persist exact metadata, SHA256 and private owner references',async()=>{
  const u=await user(),png=await sharp({create:{width:3,height:3,channels:3,background:'white'}}).png().toBuffer(),jpeg=await sharp({create:{width:3,height:3,channels:3,background:'white'}}).jpeg().toBuffer();
  for(const [bytes,name,mime,category]of [[pdf,'report.pdf','application/pdf','lab_report'],[jpeg,'report.jpg','image/jpeg','prescription'],[jpeg,'report.jpeg','image/jpeg','other_medical_document'],[png,'report.png','image/png','other_medical_document']] as const){
-  const r=await upload(u,bytes,name,mime,{category,document_date:'2026-01-02'});assert.equal(r.status,201);const d=r.data.document;
+  const r=await upload(u,bytes,name,mime,{category,document_date:'2026-01-02'});assert.equal(r.status,201,'diagnostic (Phase 8): '+name+' '+JSON.stringify(r.data));const d=r.data.document;
   assert.equal(d.category,category);assert.equal(d.hospital_name,'Synthetic Hospital');assert.equal(d.document_date,'2026-01-02');assert.ok(Number.isFinite(Date.parse(d.uploaded_at)));assert.equal(d.original_filename,name);assert.equal(d.content_type,mime);assert.equal(Number(d.size_bytes),bytes.length);assert.equal(d.sha256,createHash('sha256').update(bytes).digest('hex'));assert.equal(d.processing_status,'processing');assert.equal('s3_object_key' in d,false);
   const stored=(await admin.query('SELECT * FROM medical_documents WHERE id=$1',[d.id])).rows[0];assert.equal(stored.patient_id,u.id);assert.deepEqual(objects.get(stored.s3_object_key),bytes);
   const download=await fetch(base+'/documents/'+d.id+'/download',{headers:{Authorization:'Bearer '+u.token}});assert.equal(download.status,200);assert.deepEqual(Buffer.from(await download.arrayBuffer()),bytes);assert.equal(download.headers.get('content-type'),mime);

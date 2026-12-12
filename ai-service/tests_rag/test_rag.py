@@ -124,3 +124,65 @@ class ScopeAndSafetyTests(unittest.IsolatedAsyncioTestCase):
             empty=await c.post(url,json=body([],[]),headers=h)
             self.assertEqual(empty.status_code,200);self.assertEqual(empty.json()['status'],'no_records')
             r=await c.post(url,json=body(records(),[DOC_A,DOC_B],'I have chest pain and a fever'),headers=h);self.assertEqual(r.json()['safety_notice'],'non_diagnostic_v1')
+
+
+class Phase8QueueAndWarmup(unittest.IsolatedAsyncioTestCase):
+    """Phase 8: bounded queue instead of an instant refusal, and the warm-up report. Synthetic embedder only; no model is loaded."""
+    async def test_default_refuses_second_request_at_once(self):
+        slow=SlowEmbedder(0.4)
+        app=create_app(TOKEN,slow,5)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://private') as c:
+            h={'Authorization':'Bearer '+TOKEN};body={'schema_version':1,'request_id':str(uuid4()),'question':'glucose'}
+            first=asyncio.create_task(c.post('/internal/v1/rag/embedding',json=body,headers=h));await asyncio.sleep(0.1)
+            second=await c.post('/internal/v1/rag/embedding',json=body,headers=h)
+            self.assertEqual(second.status_code,503);self.assertEqual(second.json(),{'error':'BUSY'})
+            self.assertEqual((await first).status_code,200)
+
+    async def test_queue_makes_the_second_request_wait_and_succeed_and_bounds_the_rest(self):
+        slow=SlowEmbedder(0.3)
+        app=create_app(TOKEN,slow,5,None,None,1,5)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://private') as c:
+            h={'Authorization':'Bearer '+TOKEN};body={'schema_version':1,'request_id':str(uuid4()),'question':'glucose'}
+            a=asyncio.create_task(c.post('/internal/v1/rag/embedding',json=body,headers=h));await asyncio.sleep(0.05)
+            b=asyncio.create_task(c.post('/internal/v1/rag/embedding',json=body,headers=h));await asyncio.sleep(0.05)
+            health=(await c.get('/health',headers=h)).json();self.assertEqual((health['busy'],health['queued'],health['queue_depth']),(True,1,1))
+            third=await c.post('/internal/v1/rag/embedding',json=body,headers=h)   # queue is full: refused at once, not waiting forever
+            self.assertEqual(third.status_code,503)
+            self.assertEqual([(await a).status_code,(await b).status_code],[200,200])
+            self.assertEqual((await c.get('/health',headers=h)).json()['queued'],0)
+
+    async def test_invalid_queue_settings_are_refused_and_warmup_is_reported(self):
+        for bad in ({'queue_depth':-1},{'queue_depth':17},{'queue_depth':'1'},{'queue_wait_s':0},{'queue_wait_s':301}):
+            with self.assertRaises(ValueError):create_app(TOKEN,None,5,None,None,**bad)
+        app=create_app(TOKEN,SlowEmbedder(0.0),5,None,None,0,30,True)
+        async with app.router.lifespan_context(app):
+            await asyncio.sleep(0.2)
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://private') as c:
+                self.assertEqual((await c.get('/health',headers={'Authorization':'Bearer '+TOKEN})).json()['warm'],'ready')
+        broken=SlowEmbedder(0.0);broken.fail=True;app=create_app(TOKEN,broken,5,None,None,0,30,True)
+        async with app.router.lifespan_context(app):
+            await asyncio.sleep(0.2)
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://private') as c:
+                r=(await c.get('/health',headers={'Authorization':'Bearer '+TOKEN})).json();self.assertEqual(r['warm'],'failed');self.assertTrue(r['ready'])   # reported, service keeps running
+
+    async def test_request_during_warmup_waits_instead_of_being_refused(self):
+        # regression found by C5-07: with the default queue (0) a request that arrived while the start-up warm-up ran got 503 BUSY
+        app=create_app(TOKEN,SlowEmbedder(0.4),5,None,None,0,30,True)
+        async with app.router.lifespan_context(app):
+            await asyncio.sleep(0.1)
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://private') as c:
+                h={'Authorization':'Bearer '+TOKEN};self.assertEqual((await c.get('/health',headers=h)).json()['warm'],'pending')
+                r=await c.post('/internal/v1/rag/embedding',json={'schema_version':1,'request_id':str(uuid4()),'question':'glucose'},headers=h)
+                self.assertEqual(r.status_code,200)
+
+
+class SlowEmbedder:
+    """Stands in for a real embedder: same interface, fixed delay, no model."""
+    model=MODEL
+    def __init__(self,delay):self.delay=delay;self.fail=False
+    async def embed_query(self,text):
+        await asyncio.sleep(self.delay)
+        if self.fail:raise RuntimeError('model unavailable')
+        return SyntheticEmbeddings().embed_query(text)
+    async def embed_documents(self,texts):
+        await asyncio.sleep(self.delay);return [SyntheticEmbeddings().embed_query(t) for t in texts]

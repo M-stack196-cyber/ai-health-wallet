@@ -66,7 +66,7 @@ before(async()=>{
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_phase4');}finally{await bootstrap.end();}
  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO health_wallet_migrator');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 498!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,32);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
  for(const file of files){
   if(file.startsWith('0010'))await admin.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -120,6 +120,8 @@ function summaries(u:Awaited<ReturnType<typeof user>>,transport=privateSummaryTr
 }
 async function queue(u:Awaited<ReturnType<typeof user>>,id:string){return request('/documents/'+id+'/summary-jobs',u.token,{});}
 
+// Phase 8: runOnce() answers 'busy' by design while the last heartbeat of the previous job is still in flight (see the B03.1 executor unit test). Back-to-back calls must wait for it. Root cause of the P4-11 first-run failure: docs/PHASE_8_INTERMITTENT_FAILURES.md.
+const runCompleted=async(p:{executor:{runOnce():Promise<string>}})=>{for(let i=0;i<100;i++){const r=await p.executor.runOnce();if(r!=='busy')return r;await new Promise(x=>setTimeout(x,20));}return 'busy';};
 test('P4-01 additive migration, extraction-ready source, fresh private HTTP summary and safe projection',async()=>{
  const u=await user(),d=await processed(u);assert.equal(d.processing_status,'processing');
  const q=await queue(u,d.id);assert.equal(q.status,202);assert.equal(q.data.job.status,'queued');
@@ -202,7 +204,7 @@ test('P4-05 multiple-record history preserves chronology, differing values and s
  const u=await user(),other=await user(),first=await processed(u,'Glucose: 90 mg/dL','2026-01-02'),second=await processed(u,'Glucose: 180 mg/dL','2026-02-03');await processed(other,'Glucose: 999 mg/dL');const unprocessed=await upload(u);const extraction=createProcessingService(createProcessingRepository(db,processingConfig,u.id)),failedJob=await extraction.claim();assert.ok(failedJob);await extraction.fail({documentId:failedJob.document_id,patientId:u.id,token:failedJob.lease_token!},'INVALID_INPUT',false);await processed(u,'Unsupported report without catalogued measurements.');
  const a=await request('/history-summary-jobs',u.token,{});assert.equal(a.status,202);assert.equal(a.data.history.source_count,2);assert.equal(a.data.history.omitted_unsupported_records,1);const id=a.data.history.id;
  assert.equal((await request('/history-summary-jobs/'+id,u.token)).data.history.status,'queued');
- const p=summaries(u);assert.equal(await p.executor.runOnce(),'completed');assert.equal(await p.executor.runOnce(),'completed');
+ const p=summaries(u);assert.equal(await runCompleted(p),'completed');assert.equal(await runCompleted(p),'completed');
  const h=await request('/history-summary-jobs/'+id,u.token);assert.equal(h.data.history.status,'completed');assert.equal(h.data.history.entries.length,2);assert.equal(h.data.history.entries[0].source_document_id,first.id);assert.equal(h.data.history.entries[1].source_document_id,second.id);assert.ok(h.data.history.history_text.includes('90 mg/dL'));assert.ok(h.data.history.history_text.includes('180 mg/dL'));assert.equal(h.data.history.history_text.includes('999'),false);
  assert.equal((await request('/history-summary-jobs/'+id,other.token)).status,404);
  assert.equal((await request('/history-summary-jobs',u.token,{})).data.history.id,id);
@@ -217,7 +219,7 @@ test('P4-11 history with more than 20 records keeps the 20 most recent, says old
  await processed(u,'Glucose: 500 mg/dL','2026-01-22');   // second report on the same date with a different value
  const a=await request('/history-summary-jobs',u.token,{});assert.equal(a.status,202);
  assert.equal(a.data.history.source_count,20);assert.equal(a.data.history.more_older_records_not_included,true);const id=a.data.history.id;
- const p=summaries(u);for(let i=0;i<20;i++)assert.equal(await p.executor.runOnce(),'completed');
+ const p=summaries(u);for(let i=0;i<20;i++)assert.equal(await runCompleted(p),'completed');
  const h=(await request('/history-summary-jobs/'+id,u.token)).data.history;assert.equal(h.status,'completed');assert.equal(h.entries.length,20);
  const included=h.entries.map((e:any)=>e.source_document_id);assert.ok(!included.includes(docs[0]!.id));assert.ok(!included.includes(docs[1]!.id));assert.ok(included.includes(docs[21]!.id));
  assert.ok(h.limitations.some((l:string)=>/20 most recent/.test(l)));

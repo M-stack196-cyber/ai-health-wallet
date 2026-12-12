@@ -1,0 +1,23 @@
+
+> backend@1.0.0 prod8:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --prod8
+
+P8-SCALE [{"records":100,"create_grant_ms":111,"verify_otp_ms":123,"doctor_records_ms":62,"doctor_timeline_ms":67,"doctor_history_summary_ms":324,"clinical_context_ms":154,"revoke_ms":22,"pages":1},{"records":250,"create_grant_ms":93,"verify_otp_ms":95,"doctor_records_ms":67,"doctor_timeline_ms":92,"doctor_history_summary_ms":609,"clinical_context_ms":112,"revoke_ms":12,"pages":3},{"records":500,"create_grant_ms":170,"verify_otp_ms":122,"doctor_records_ms":139,"doctor_timeline_ms":205,"doctor_history_summary_ms":1201,"clinical_context_ms":239,"revoke_ms":11,"pages":5}]
+✔ P8-01 full sharing at 100, 250 and 500 records: exact snapshot, bounded time, nothing omitted, paging, instant revoke (26837.747763ms)
+✔ P8-02 over the safeguard: refused whole, no partial grant is ever stored; concurrent uploads never produce a half snapshot (800.585419ms)
+P8-HEADROOM [{"records":500,"records_ms":123,"records_status":200,"timeline_ms":160,"timeline_status":200,"history_summary_ms":1267,"history_summary_status":200,"clinical_context_ms":191,"clinical_context_status":200,"rag_ms":5237,"rag_status":200},{"records":1000,"records_ms":336,"records_status":200,"timeline_ms":460,"timeline_status":200,"history_summary_ms":2843,"history_summary_status":200,"clinical_context_ms":682,"clinical_context_status":200,"rag_ms":1510,"rag_status":200},{"records":2000,"records_ms":1286,"records_status":200,"timeline_ms":1669,"timeline_status":200,"history_summary_ms":5674,"history_summary_status":200,"clinical_context_ms":1968,"clinical_context_status":200,"rag_ms":4375,"rag_status":200}]
+✔ P8-03 headroom: how the doctor read paths grow with the size of a grant (grants above the safeguard are built by SQL only to measure; the API cannot create them) (31627.04827ms)
+✔ P8-04 the set-based scope function returns exactly what the per-record check allows, in every state (migration 0033) (1117.569349ms)
+P8-MIGRATION-TIMINGS-MS {"0001_initial_schema.sql":10256,"0002_document_processing_lifecycle.sql":978,"0003_lease_fenced_extraction.sql":33,"0004_medical_summary_jobs.sql":2523,"0005_patient_identity_security.sql":1456,"0006_security_email_delivery.sql":766,"0007_guardian_documents.sql":922,"0008_document_access_processing_timeline.sql":1135,"0009_summary_history.sql":711,"0010_patient_rag.sql":1123,"0011_doctor_sharing.sql":1201,"0012_guardian_notifications.sql":4279,"0013_admin_identity_rbac.sql":1767,"0014_admin_audit_log.sql":788,"0015_admin_patient_accounts.sql":155,"0016_admin_processing_visibility.sql":243,"0017_admin_status_views.sql":533,"0018_admin_configuration.sql":1145,"0019_admin_health_audit.sql":344,"0020_account_deletion_request.sql":1300,"0021_serious_rule_approval_guard.sql":77,"0022_deletion_policy_gate.sql":488,"0023_sharing_grant_controls.sql":66,"0024_owner_decided_erasure.sql":2030,"0025_support_access.sql":2255,"0026_unified_digest.sql":4413,"0027_ollama_embedding_model.sql":11,"0028_patient_clinical_profile.sql":763,"0029_sharing_mode_clinical_consent.sql":226,"0030_document_index_status.sql":811,"0031_document_category_suggestions.sql":311,"0032_admin_ai_status_views.sql":133,"0033_doctor_scope_set_based.sql":10,"rollback 0033":12,"rollback 0032":11,"rollback 0031":11,"rollback 0030":11,"rollback 0029":54,"rollback 0028":12,"again 0028_patient_clinical_profile.sql":2154,"again 0029_sharing_mode_clinical_consent.sql":77,"again 0030_document_index_status.sql":556,"again 0031_document_category_suggestions.sql":511,"again 0032_admin_ai_status_views.sql":188,"again 0033_doctor_scope_set_based.sql":44}
+✔ P8-05 upgrade 0023 -> 0033 on a disposable database keeps data, then rollback 0033 -> 0028 restores the old schema, then forward again (61373.3809ms)
+P8-INDEX {"documents":60,"passes":7,"embedding":"ollama-nomic-embed-text-768-v1","vectors":60,"total_ms":44667,"ms_per_document":744}
+✔ P8-06 persistent indexing on a corpus of 3 patients with 20 reports each: automatic, persisted, idempotent, isolated, model-keyed, backfill-safe (47270.814443ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 170278.145511
+{"evidenceDirectory":"/tmp/hw-phase1-pg-jI1UEK","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}
