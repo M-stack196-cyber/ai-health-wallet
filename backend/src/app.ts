@@ -10,6 +10,8 @@ import {ragClientFromEnvironment} from './rag/client.js';
 import {trustProxyHops} from './config/proxy.js';
 import type {RagDatabase} from './rag/repository.js';
 import {createGuardianRoutes} from "./guardians/routes.js";
+import {createClinicalRoutes} from "./clinical/routes.js";
+import {createCategorizationRoutes} from "./categorization/routes.js";
 import {createTimelineRoutes} from "./timeline/routes.js";
 import express from "express";
 import cors from "cors";
@@ -76,6 +78,8 @@ export function createApp(options: { auth?: AuthenticationConfig; admin?: AdminA
   app.use("/api/v1/documents", documents);
   app.use("/api/v1/timeline",createTimelineRoutes(options.documentDatabase ?? options.database ?? pool,auth));
   app.use("/api/v1",createGuardianRoutes(options.database ?? pool,auth,identity));
+  app.use("/api/v1",createClinicalRoutes(options.database ?? pool,auth));
+  app.use("/api/v1",createCategorizationRoutes(options.documentDatabase ?? options.database ?? pool,auth));
   app.use((_req, _res, next) => next(new ApiError(404, "NOT_FOUND", "Endpoint not found.")));
   app.use(errorHandler);
   return app;

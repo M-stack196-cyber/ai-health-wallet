@@ -1,0 +1,75 @@
+
+> backend@1.0.0 documents:closure:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --m03-only
+
+document-validation duration_ms=589 outcome=valid
+document-validation duration_ms=185 outcome=valid
+document-validation duration_ms=186 outcome=valid
+document-validation duration_ms=176 outcome=valid
+✔ M03-13 PDF/JPG/JPEG/PNG uploads persist exact metadata, SHA256 and private owner references (23342.951481ms)
+document-validation duration_ms=163 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=165 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+✔ M03-14 unsupported, mismatched MIME, signatures, malformed, empty and oversized files reject before storage (414.311527ms)
+document-validation duration_ms=386 outcome=valid
+✔ M03-15 categories/hospital/date validated; filename sanitized; confirmed values editable only by owner (831.192334ms)
+document-validation duration_ms=371 outcome=valid
+✔ M03-16 identifier/reference/query cannot bypass private owner/session checks; no signed URL response (579.658802ms)
+document-validation duration_ms=378 outcome=valid
+✔ M03-17 persisted digest catches same-size object tampering before response bytes (432.125838ms)
+document-validation duration_ms=391 outcome=valid
+✔ M03-18 failure/retry preserves owner, immutable original and metadata; unsafe retries denied (570.405455ms)
+document-validation duration_ms=369 outcome=valid
+✔ M03-19 extraction evidence completion does not mark aggregate OCR/AI work complete (647.374893ms)
+document-validation duration_ms=164 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=343 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+document-validation duration_ms=349 outcome=worker_rejected
+document-validation-failed cause=worker_rejected
+✔ M03-22 configured decoder quotas and active PDF content reject before storage (999.858866ms)
+document-validation duration_ms=373 outcome=valid
+✔ M03-24 owner retry API admits one transition under races without canary approval or processor activation (998.484712ms)
+document-validation duration_ms=375 outcome=valid
+document-validation duration_ms=380 outcome=valid
+document-validation duration_ms=379 outcome=valid
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=380 outcome=valid
+✔ M03-25 current account/session state denies every document operation for restricted/deleted/invalid accounts (4094.538812ms)
+document-validation duration_ms=394 outcome=valid
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=373 outcome=valid
+document-validation duration_ms=370 outcome=valid
+✔ M03-26 simulated OCR/category/embedding/summary failures preserve source through the real generic failure repository (2276.500771ms)
+document-validation duration_ms=388 outcome=valid
+document-validation duration_ms=370 outcome=valid
+document-validation duration_ms=365 outcome=valid
+✔ M03-27 unsafe retry states and budgets are denied; readiness is owner isolated and truthful (1536.079447ms)
+document-validation duration_ms=373 outcome=valid
+✔ M03-28 account restriction during original acquisition denies content before streaming (447.915669ms)
+document-validation duration_ms=373 outcome=valid
+✔ M03-30 revoking only the session during original acquisition denies content before streaming (453.360762ms)
+document-validation duration_ms=383 outcome=valid
+✔ M03-29 retry rate budget is bounded and unknown legacy source integrity cannot be queued (548.069612ms)
+▶ Phase 2.1 AWS SDK adapter with no AWS network calls
+  ✔ encrypted conditional PutObject is confined to expected owner/bucket/prefix (9.847746ms)
+  ✔ unsafe public access, ownership or encryption fail before any write (1.867318ms)
+  ✔ a bucket with no policy remains allowed when other private controls pass (6.848331ms)
+  ✔ presigned GET uses attachment, cache controls, exact version and bounded expiry (1.547627ms)
+  ✔ missing objects and unsafe storage conditions never yield a URL (0.669158ms)
+  ✔ reference traversal/foreign prefixes are denied before any SDK call (0.826911ms)
+  ✔ conditional write conflicts never authorize cleanup of existing keys (4.743081ms)
+  ✔ cleanup uses exact returned version and handles lost upload acknowledgements (0.927514ms)
+  ✔ approved SSE-KMS settings flow into private checks and upload encryption (2.704186ms)
+✔ Phase 2.1 AWS SDK adapter with no AWS network calls (48.19722ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 25
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39489.622106
+{"evidenceDirectory":"/tmp/hw-phase1-pg-8VWlJj","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

@@ -84,3 +84,41 @@ The test environment depends on `/tmp/hw-phase5-pg` and `/tmp/hw-phase3-python`,
 ## H8. Legacy test hygiene (RESOLVED in the acceptance check, with one open item)
 
 `documents.test.ts` used the development database when run bare; now guarded. One leftover synthetic patient row remains in the development database pending the owner's approval to delete (see closure report).
+
+## H9. Phase 7 update (2026-12-12): AI hardening backlog, preserved and extended
+
+Nothing here is closed by Phase 7. No row below was upgraded. CFG-01, CFG-02, CFG-06 and CFG-10 are not approved.
+
+### H9.1 New intermittent failures (full first-run logs kept, cause unknown for both)
+
+| Test | What happened | Log |
+|---|---|---|
+| P4-11 (`phase4:test`) | Phase 6, first regression run: got `busy` instead of `completed` (139/140). Rerun 140/140. | `evidence/PHASE6_regression_phase4_first_run_20261212.txt` |
+| C7-10 (`core7:test`) | Phase 7, first run of the final regression chain: the two-worker concurrency check saw 0 documents indexed (it expects 1 or 2). Earlier core7 runs (11/11 twice, and 11/11 with real nomic embeddings) passed. See the Phase 7 closure report for the reruns. | `evidence/PHASE7_reg_core7_20261212.txt` |
+
+The earlier entries (P4-01, P5-01, C4-05, R4-05, C5-07, phase5 2026-12-09) stay open in H3. Both new failures and most old ones look like timing problems when the machine is busy; this is a guess, not a finding.
+
+### H9.2 Open AI items (carried, with the Phase 7 status)
+
+| Item | Status after Phase 7 |
+|---|---|
+| H1 upload validation timeout under load | Open. Not touched. |
+| H4 latency tail | Open. Not touched. |
+| H7 local AI-service call failure | Open, undiagnosed. |
+| Real-model clinical evaluation | **Open.** No clinician has reviewed any generated text. 13/16 is a verifier acceptance rate only. |
+| Real-model usefulness evaluation | **Open.** |
+| Model warm-up and readiness | Open. q01 to q03 got HTTP 503 while `qwen3:4b` was loading (19.9 s warm-up). Needs a readiness check before traffic. |
+| Inference latency | Open. Median 17 s, 95th percentile 66 s on a CPU laptop. Not acceptable as a product target without hardware or a smaller model decision (CFG-01). |
+| Large-corpus real-embedding indexing | Open. Real nomic embeddings were run for 4 synthetic documents (core7) and 17 (Phase 6). The service takes one request at a time. A large corpus was not tried. |
+| Resource management | Open. Local Ollama holds one model in memory; no queue, no memory cap, no concurrency limit beyond one request. |
+| Reports with more than 32 facts | Open (summary fact cap). |
+| Histories with more than 20 reports | Open (history summary cap). |
+| Page-level citations | Open. Citations point to a document and a quoted sentence, not a page number. |
+| Generic labels read as measurements | Open. |
+| 3 questions with no evidence found (q05, q06, q23) | Open (retrieval). |
+
+### H9.3 New Phase 7 items that are not AI but are open
+- Full-sharing cap of 100 documents is an engineering safety limit, not an approved policy.
+- Category suggestions use simple rules (`rules-v1`); they only understand lab reports and prescriptions with clear words. No real-document accuracy was measured.
+- Persisted indexing is behind `RAG_INDEX_STATUS=true`; the default is off. Backfill of old documents is not run.
+- Rollback SQL for 0028 to 0032 was written, not rehearsed.

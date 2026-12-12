@@ -4,6 +4,8 @@ import { cursorTime, encodeCursor, invalid, oneOf, parseListQuery, uuid, uuidVal
 export const guardianStatuses = ["PENDING", "ACTIVE", "REVOKED", "EXPIRED"] as const;
 export const shareStatuses = ["active", "expired", "revoked"] as const;
 export const shareMethods = ["qr_code", "unique_link"] as const;
+export const indexStates = ["pending", "processing", "indexed", "retry_scheduled", "failed", "stale"] as const;
+export const summaryJobStates = ["pending", "running", "retry_wait", "completed", "failed", "cancelled", "superseded"] as const;
 export const deliveryChannels = ["security_email", "guardian_notification"] as const;
 export const emailPurposes = ["verify_email", "reset_password", "guardian_invitation", "doctor_share_otp"] as const;
 export const deliveryStates = ["pending", "sending", "running", "retry_wait", "transient_failed", "permanent_failed", "delivered", "expired", "superseded", "cancelled"] as const;
@@ -14,6 +16,8 @@ export function statusIdParameter(value: unknown): string {
 }
 export const guardianQuery = (query: Record<string, unknown>) => parseListQuery(query, { status: oneOf(guardianStatuses), patient_id: uuidValue });
 export const shareQuery = (query: Record<string, unknown>) => parseListQuery(query, { status: oneOf(shareStatuses), method: oneOf(shareMethods), patient_id: uuidValue });
+export const indexingQuery = (query: Record<string, unknown>) => parseListQuery(query, { state: oneOf(indexStates), patient_id: uuidValue });
+export const summaryJobQuery = (query: Record<string, unknown>) => parseListQuery(query, { state: oneOf(summaryJobStates), patient_id: uuidValue });
 export const deliveryQuery = (query: Record<string, unknown>) =>
   parseListQuery(query, { channel: oneOf(deliveryChannels), state: oneOf(deliveryStates), purpose: oneOf(emailPurposes), patient_id: uuidValue });
 type Parsed = { filters: Record<string, string | undefined>; limit: number; cursor?: { createdAt: string; id: string } };
@@ -44,6 +48,9 @@ const shareSql = `SELECT g.id,g.patient_id,g.sharing_method,g.recipient_bound,
   g.created_at,g.expires_at,g.revoked_at,
   (SELECT count(*)::int FROM public.doctor_share_sessions s WHERE s.grant_id=g.id AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()) AS active_session_count
   FROM public.doctor_sharing_grants g`;
+// Phase 7: metadata views from migration 0032 (never the underlying tables).
+const indexSql = `SELECT id,patient_id,model_key,state,attempts,last_error_code,next_attempt_at,created_at,updated_at,indexed_at FROM public.admin_index_status`;
+const summaryJobSql = `SELECT id,patient_id,state,attempt_count,max_attempts,last_error_code,next_attempt_at,created_at,started_at,finished_at FROM public.admin_summary_job_status`;
 const deliverySql = `SELECT 'security_email'::text AS channel,id,patient_id,purpose,state,attempts,NULL::int AS max_attempts,failure_category AS failure_reason,next_attempt_at,created_at,delivered_at
   FROM public.patient_security_email_deliveries
   UNION ALL SELECT 'guardian_notification'::text,id,patient_id,NULL::text,state,attempts,max_attempts,failure_code,next_attempt_at,created_at,delivered_at
@@ -76,6 +83,22 @@ export function createAdminStatusViews(db: PatientDatabase) {
         const rows = (await db.query<{ status: (typeof shareStatuses)[number]; method: (typeof shareMethods)[number]; n: number }>(`SELECT status,sharing_method AS method,count(*)::int AS n FROM (${shareSql}) x GROUP BY 1,2`, [])).rows;
         const by = counts(shareStatuses, rows.map(row => ({ name: row.status, n: row.n }))), method = counts(shareMethods, rows.map(row => ({ name: row.method, n: row.n })));
         return { by_status: by, by_method: method, total: Object.values(by).reduce((a, b) => a + b, 0) };
+      },
+    },
+    indexing: {
+      list: (parsed: Parsed) => page(db, indexSql, parsed, { state: "state", patient_id: "patient_id" }),
+      async get(id: string) { return (await db.query(`SELECT * FROM (${indexSql}) x WHERE id=$1 ORDER BY model_key`, [id])).rows[0]; },
+      async summary() {
+        const by = counts(indexStates, (await db.query<{ name: (typeof indexStates)[number]; n: number }>(`SELECT state AS name,count(*)::int AS n FROM (${indexSql}) x GROUP BY 1`, [])).rows);
+        return { by_state: by, total: Object.values(by).reduce((a, b) => a + b, 0) };
+      },
+    },
+    summaries: {
+      list: (parsed: Parsed) => page(db, summaryJobSql, parsed, { state: "state", patient_id: "patient_id" }),
+      async get(id: string) { return (await db.query(`SELECT * FROM (${summaryJobSql}) x WHERE id=$1`, [id])).rows[0]; },
+      async summary() {
+        const by = counts(summaryJobStates, (await db.query<{ name: (typeof summaryJobStates)[number]; n: number }>(`SELECT state AS name,count(*)::int AS n FROM (${summaryJobSql}) x GROUP BY 1`, [])).rows);
+        return { by_state: by, total: Object.values(by).reduce((a, b) => a + b, 0) };
       },
     },
     deliveries: {

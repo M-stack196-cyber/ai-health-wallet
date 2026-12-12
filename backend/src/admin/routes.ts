@@ -15,7 +15,7 @@ import { adminIdentity, requireAdmin } from "./middleware.js";
 import { mountConfigRoutes } from "./config-routes.js";
 import { mountOpsRoutes } from "./ops-routes.js";
 import type { HealthOptions } from "./health.js";
-import { createAdminStatusViews, deliveryQuery, guardianQuery, shareQuery, statusIdParameter } from "./status-views.js";
+import { createAdminStatusViews, deliveryQuery, guardianQuery, indexingQuery, shareQuery, summaryJobQuery, statusIdParameter } from "./status-views.js";
 import { createAdminProcessingJobs, jobIdParameter, validateJobListQuery } from "./processing-jobs.js";
 import { createAdminLegalHolds, holdIdParameter, holdNotFound, validateHoldInput } from "./legal-holds.js";
 import { createSupportAccess, validateSupportInput } from "../support-access/repository.js";
@@ -146,6 +146,8 @@ export function createAdminRoutes(database: PatientDatabase, auth: Authenticatio
   const statusRoutes = [
     { name: "guardians", permission: "admin.guardians.read", target: "guardian_relationship", parse: guardianQuery, view: status.guardians, key: "guardians" },
     { name: "shares", permission: "admin.shares.read", target: "share_grant", parse: shareQuery, view: status.shares, key: "shares" },
+    { name: "indexing", permission: "admin.indexing.read", target: "index_status", parse: indexingQuery, view: status.indexing, key: "index_states" },
+    { name: "summary-jobs", permission: "admin.summary_jobs.read", target: "summary_job", parse: summaryJobQuery, view: status.summaries, key: "summary_jobs" },
   ] as const;
   const statusAudit = (admin: ReturnType<typeof adminIdentity>, permission: string, target: string, scope: Record<string, unknown>, targetId?: string, outcome: "success" | "failure" = "success") =>
     repository.audit({ actorAdminId: admin.adminId, actorRole: admin.role, action: permission, targetType: target, targetId, scope, outcome, requestId: admin.requestId });

@@ -37,7 +37,7 @@ const erasure = createErasureService(pool as never, storage);
 
 // Automatic indexing after extraction. Off unless the AI service is configured, so the worker never starts a model by itself.
 const ragClient = ragClientFromEnvironment();
-const indexer = ragClient && process.env.RAG_AUTO_INDEX === "true" ? createRagIndexer(pool as never, ragClient) : null;
+const indexer = ragClient && process.env.RAG_AUTO_INDEX === "true" ? createRagIndexer(pool as never, ragClient, { persistStatus: process.env.RAG_INDEX_STATUS === "true" }) : null;
 let lastIndexAt = 0;
 
 const stop = new AbortController();

@@ -1,0 +1,42 @@
+
+> backend@1.0.0 r2:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --r2
+
+✔ R2-01 the request needs a current session, the current password, the exact confirmation and no extra fields (19164.231012ms)
+✔ R2-02 a successful request ends every old session, refresh token, login, reset link and share, and records policy_pending (1047.830328ms)
+✔ R2-03 nothing is physically deleted: records stay in place but are no longer accessible (542.314385ms)
+✔ R2-04 a second request cannot be made, and a parallel pair produces exactly one request (675.777351ms)
+✔ R2-05 an active legal hold blocks deletion (deletion_restricted) while access is still ended; a released hold does not (920.587253ms)
+✔ R2-06 another patient is not affected by a deletion request (807.582812ms)
+✔ R2-07 a suspended or unverified account cannot start a request (561.382403ms)
+✔ R2-08 neither an admin nor the database can bring a deletion-pending account back (815.991896ms)
+✔ R2-09 an admin token cannot call the patient deletion route, and a patient token cannot call admin routes (583.630975ms)
+✔ R2-10 the migration is additive, uses public names and grants the application role only what it needs (7.444511ms)
+✔ R2-11 the database refuses physical deletion while the policy is pending, for the application role and the owner role (9.707321ms)
+✔ R2-12 nobody can approve the policy through the application: no write rights, and the table itself forbids an approved state (40.291468ms)
+✔ R2-13 the physical-deletion code path cannot run while the policy is pending, and it fails closed (14.258666ms)
+✔ R2-14 a deletion request leaves the gate closed and no source code deletes patient records (497.68263ms)
+✔ R2-15 a deletion request ends guardian links and cancels waiting guardian jobs; another patient guardian is untouched (799.035466ms)
+✔ R2-16 migration 0022 is additive, keeps the policy table read-only for the application role and records the 30-day value as a placeholder (8.033219ms)
+✔ C6-01 erasure is off by default and cannot be switched on by the application role; the old CFG-12/18 gate still blocks (45.776188ms)
+✔ C6-02 an account is erased after the wait: files removed, every personal row gone, profile kept only as an empty marker, other patients untouched (1470.601456ms)
+✔ C6-03 a deleted document is erased after the wait; active and not-yet-due documents are never touched (733.378177ms)
+✔ C6-04 a legal hold blocks erasure of the account and of a document until it is released, and is placed and released by an audited admin (1167.493848ms)
+✔ C6-05 a hold placed after the request but before the erase still blocks it, and a document hold blocks a document erase (1244.083163ms)
+✔ C6-06 a failed file removal rolls everything back; the next run finishes the job (1551.773845ms)
+✔ C6-07 erase functions only act on the named owner, and the legal-hold routes reject wrong callers, bad input and unknown ids with an audit row (1383.375629ms)
+✔ C7-01 support access is refused without the patient's approval, for the wrong role, and every refusal is audited (856.428454ms)
+✔ C7-02 once the patient allows it, support sees status counts only, the patient sees every look, and the audit row names the reason (1201.685474ms)
+✔ C7-03 the patient can end it at once; an expired grant stops working; the window cannot be longer than one hour (981.4095ms)
+✔ C7-04 bad requests are refused and audited; neither the application role nor the owner can stretch a grant or edit the patient-visible trail (737.399401ms)
+✔ C7-05 a suspended or deletion-pending patient cannot be viewed even with an open grant, and no support route offers medical content (701.494735ms)
+✔ C7-06 a grant is made from one database clock reading: exactly one hour, never refused at the boundary, never extended, never usable once ended, never shared with another patient (4707.233678ms)
+ℹ tests 29
+ℹ suites 0
+ℹ pass 29
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 43921.750337
+{"evidenceDirectory":"/tmp/hw-phase1-pg-j8xyKc","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

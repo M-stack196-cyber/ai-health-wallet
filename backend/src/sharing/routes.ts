@@ -35,13 +35,19 @@ export function createSharingRoutes(db:RagDatabase,auth:AuthenticationConfig,doc
  const token=(value:any)=>{if(typeof value!=='string'||value.length>160)throw shareDenied();return value;};
  async function rate(req:Request,kind:string,subject:string,max:number,windowSeconds=3600){for(const [i,key] of [rateHash(auth.jwtKey,kind+':ip',req.ip??'unknown'),rateHash(auth.jwtKey,kind+':subject',subject)].entries())if(!await security.rate(key,i===0?Math.max(max,100):max,windowSeconds))throw new ApiError(429,'SHARING_RATE_LIMITED','Too many sharing attempts. Try again later.');}
  r.post('/sharing/grants',patient,ready,rejectQueryParameters,requireJson,async(req,res)=>{
-  const b=fields(req.body,['document_ids','share_type','doctor_email','expires_in_seconds','label']);if(!Array.isArray(b.document_ids)||!b.document_ids.length||b.document_ids.length>20||new Set(b.document_ids).size!==b.document_ids.length||!['qr_code','unique_link'].includes(b.share_type))throw new ApiError(400,'INVALID_SHARE_SELECTION','Select exact records and a sharing type.');
+  const b=fields(req.body,['document_ids','share_type','doctor_email','expires_in_seconds','label','mode','include_allergies','include_family_history']);
+  // Phase 7 (PROPOSED FR-059, FR-061): mode defaults to restricted. Full mode takes no list: the server fixes the eligible records at this moment.
+  const mode=b.mode===undefined?'restricted':b.mode;if(mode!=='restricted'&&mode!=='full')throw new ApiError(400,'INVALID_SHARE_INPUT','Sharing mode is invalid.');
+  for(const flag of ['include_allergies','include_family_history'])if(b[flag]!==undefined&&typeof b[flag]!=='boolean')throw new ApiError(400,'INVALID_SHARE_INPUT','Consent choices must be true or false.');
+  if(!['qr_code','unique_link'].includes(b.share_type))throw new ApiError(400,'INVALID_SHARE_SELECTION','Select exact records and a sharing type.');
+  if(mode==='full'){if(b.document_ids!==undefined)throw new ApiError(400,'INVALID_SHARE_SELECTION','Full sharing does not take a record list.');b.document_ids=[];}
+  else if(!Array.isArray(b.document_ids)||!b.document_ids.length||b.document_ids.length>20||new Set(b.document_ids).size!==b.document_ids.length)throw new ApiError(400,'INVALID_SHARE_SELECTION','Select exact records and a sharing type.');
   if(b.expires_in_seconds!==undefined&&(!Number.isSafeInteger(b.expires_in_seconds)||b.expires_in_seconds<3600||b.expires_in_seconds>604800))throw new ApiError(400,'INVALID_SHARE_INPUT','Share expiry must be between 1 hour and 7 days.');
   if(b.label!==undefined&&b.label!==null&&(typeof b.label!=='string'||b.label.length>120||/[\u0000-\u001f\u007f]/.test(b.label)))throw new ApiError(400,'INVALID_SHARE_INPUT','Share note is invalid.');
   const ids=b.document_ids.map((id:any)=>documentId(id)),recipient=b.doctor_email===undefined?undefined:email(b.doctor_email),ttl=b.expires_in_seconds,note=typeof b.label==='string'&&b.label.trim()?b.label.trim():undefined;
-  await rate(req,'grant_create',patientIdentity(req),60);const created=await repo!.create(patientIdentity(req),req.auth!.sessionId!,ids,b.share_type,recipient,ttl,note);await assertCurrentPatient(req,db);
+  await rate(req,'grant_create',patientIdentity(req),60);const created=await repo!.create(patientIdentity(req),req.auth!.sessionId!,ids,b.share_type,recipient,ttl,note,{mode,includeAllergies:b.include_allergies===true,includeFamilyHistory:b.include_family_history===true});await assertCurrentPatient(req,db);
   const url=options.config!.origin+'/#/share/'+created.token;
-  res.status(201).json({success:true,grant:created.grant,selected_document_ids:ids,share_url:url,qr_svg:b.share_type==='qr_code'?await QRCode.toString(url,{type:'svg',errorCorrectionLevel:'M'}):undefined});
+  res.status(201).json({success:true,grant:created.grant,selected_document_ids:mode==='full'?undefined:ids,share_url:url,qr_svg:b.share_type==='qr_code'?await QRCode.toString(url,{type:'svg',errorCorrectionLevel:'M'}):undefined});
  });
  r.get('/sharing/grants',patient,ready,rejectQueryParameters,rejectRequestBody,async(req,res)=>{res.json({success:true,grants:await repo!.list(patientIdentity(req))});});
  r.post('/sharing/grants/:id/revoke',patient,ready,rejectQueryParameters,requireJson,empty,async(req,res)=>{await assertCurrentPatient(req,db);if(!await repo!.revoke(documentId(req.params.id),patientIdentity(req)))throw notFound();res.json({success:true,revoked:true});});
@@ -67,6 +73,12 @@ export function createSharingRoutes(db:RagDatabase,auth:AuthenticationConfig,doc
    const id=documentId(req.params.id),s=await selected(res,id);await shareEvent(db,'download',s.grantId);await deliver(id,s.patientId,req,res);
   });
  }
+ // Phase 7 (PROPOSED FR-060, FR-063): consent scope and, only if the grant includes them, patient-reported allergies and family history (read-only, not verified, no AI).
+ doctor.get('/clinical-context',rejectQueryParameters,rejectRequestBody,async(_req,res)=>{
+  const s=await resolve(res)(),c=await repo!.clinicalContext(s.sessionHash);await resolve(res)();
+  res.json({success:true,provenance:'patient_reported_not_verified',consent:{mode:c.mode,record_count:c.record_count,include_allergies:c.include_allergies,include_family_history:c.include_family_history,expires_at:c.expires_at,seconds_remaining:c.seconds_remaining,state:'active'},
+   allergies:c.include_allergies?{shared:true,items:c.allergies}:{shared:false},family_history:c.include_family_history?{shared:true,items:c.family_history}:{shared:false}});
+ });
  doctor.get('/timeline',rejectRequestBody,async(req,res)=>{const result=await createTimelineService(db,resolve(res)).list(filters(req.query));res.json({success:true,...result});});
  doctor.get('/records/:id/summary',rejectQueryParameters,rejectRequestBody,async(req,res)=>{const id=documentId(req.params.id),s=await selected(res,id),row=(await createSummaryJobRepository(db,s.patientId).summaries(id))[0];await selected(res,id);if(!row)throw notFound();res.json({success:true,summary:publicAcceptedSummary(row)});});
  doctor.get('/history-summary',rejectQueryParameters,rejectRequestBody,async(_req,res)=>{

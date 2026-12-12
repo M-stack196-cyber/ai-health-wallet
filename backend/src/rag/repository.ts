@@ -30,6 +30,11 @@ export function createRagRepository(db:RagDatabase,patient:string,doctor?:Doctor
   // Runs inside the patient-scoped transaction: the embedding table is row-level protected, and without the scope every document looked unindexed.
   return (await tx(c=>c.query<{id:string}>(UNINDEXED_SQL,[patient,category??null,doctor?[...doctor.permittedDocumentIds]:null,model.key,model.dimensions]))).rows.map(r=>r.id);
  },
+ /** Phase 7: true only if a current embedding exists for this document under this model (same test as UNINDEXED_SQL). Used for the patient-visible state. */
+ async hasCurrentEmbedding(id:string){
+  return (await tx(c=>c.query<{n:number}>(`SELECT 1 AS n FROM rag_chunk_embeddings r JOIN summary_source_snapshots s ON s.id=r.snapshot_id AND s.document_id=r.document_id AND s.patient_id=r.patient_id
+   WHERE r.document_id=$1 AND r.patient_id=$2 AND r.model_key=$3 AND r.dimensions=$4 AND public.summary_source_current(s) LIMIT 1`,[id,patient,model.key,model.dimensions]))).rows.length>0;
+ },
  async pages(s:SummarySnapshot){
   const r=(await db.query('SELECT structured_content FROM document_processing_results WHERE document_id=$1 AND patient_id=$2 AND attempt=$3 AND lease_token=$4',[s.document_id,patient,s.processing_attempt,s.processing_claim_token])).rows[0];
   const pages=r?.structured_content?.pages?.map((p:any)=>({page:p.page,text:p.text}));

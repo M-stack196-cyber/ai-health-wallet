@@ -1,0 +1,53 @@
+
+> backend@1.0.0 core7:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --core7
+
+✔ C7-01 migrations 0028 to 0031 create content-free audit, row isolation and least-privilege grants (23755.998879ms)
+✔ C7-02 allergies: patient CRUD, validation, provenance label, duplicates, ownership, audit without content (405.555231ms)
+✔ C7-03 family history: closed relative list, no names, bounded age, ownership and limits (250.260852ms)
+✔ C7-04 other actors cannot use patient clinical routes; account erasure removes both record types and their audit rows (798.262964ms)
+✔ C7-05 grants default to restricted with allergies and family history OFF; the doctor sees scope and nothing clinical (564.897833ms)
+✔ C7-06 consent flags: allergies and family history shared separately, read-only, live, labelled, never widened later (1343.336649ms)
+✔ C7-07 full mode covers exactly the records that exist at consent time; later uploads stay private on every path (2211.344935ms)
+✔ C7-08 full mode: only eligible originals, nothing to share, size cap and restricted-mode behaviour unchanged (700.084178ms)
+✔ C7-09 revoked, expired, deleted and security-version changes deny the clinical context at once (1939.713766ms)
+✖ C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency, no duplicate vectors, deleted and updated documents (2201.110644ms)
+✔ C7-11 category suggestions: evidence, uncertainty, patient decision, no automatic overwrite, manual fallback (794.928949ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 36170.234802
+
+✖ failing tests:
+
+test at src/core7/core7.test.ts:2:1883
+✖ C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency, no duplicate vectors, deleted and updated documents (2201.110644ms)
+  error: Extraction claim is no longer valid
+      at /home/m-tayyab-aslam/Music/ai-health-wallet/backend/node_modules/pg-pool/index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:332:2)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    length: 158,
+    severity: 'ERROR',
+    code: '23514',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: 'PL/pgSQL function fence_extraction_write() line 19 at RAISE',
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'pl_exec.c',
+    line: '3913',
+    routine: 'exec_stmt_raise'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-78fhwF","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

@@ -1,5 +1,7 @@
 # Migration 0028 design: persisted indexing status and backoff (DESIGN ONLY, NOT APPLIED)
 
+> **Update (Phase 7, 2026-12-12):** this draft planned the indexing table as migration 0028. Number 0028 went to the clinical profile, so the table was built as **0030** (`document_index_status`). Where this draft differs from `0030_document_index_status.sql`, the migration file is correct.
+
 Date: 2026-12-11. Next free number is 0028 (migrations 0001 to 0027 exist). Nothing here was run on any database. It needs the owner's review before a migration file is written.
 
 ## Why

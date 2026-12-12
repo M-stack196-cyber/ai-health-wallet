@@ -1,0 +1,83 @@
+
+> backend@1.0.0 core7:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --core7
+
+✔ C7-01 migrations 0028 to 0031 create content-free audit, row isolation and least-privilege grants (54357.469589ms)
+✔ C7-02 allergies: patient CRUD, validation, provenance label, duplicates, ownership, audit without content (2954.857727ms)
+✔ C7-03 family history: closed relative list, no names, bounded age, ownership and limits (1114.368589ms)
+✔ C7-04 other actors cannot use patient clinical routes; account erasure removes both record types and their audit rows (1647.185652ms)
+✔ C7-05 grants default to restricted with allergies and family history OFF; the doctor sees scope and nothing clinical (1700.821992ms)
+✔ C7-06 consent flags: allergies and family history shared separately, read-only, live, labelled, never widened later (5088.249469ms)
+✖ C7-07 full mode covers exactly the records that exist at consent time; later uploads stay private on every path (2569.648368ms)
+✔ C7-08 full mode: only eligible originals, nothing to share, size cap and restricted-mode behaviour unchanged (2359.201481ms)
+✖ C7-09 revoked, expired, deleted and security-version changes deny the clinical context at once (4528.927666ms)
+✖ C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency, no duplicate vectors, deleted and updated documents (9835.194382ms)
+✔ C7-11 category suggestions: evidence, uncertainty, patient decision, no automatic overwrite, manual fallback (2450.79836ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 8
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 89754.996911
+
+✖ failing tests:
+
+test at src/core7/core7.test.ts:1:28400
+✖ C7-07 full mode covers exactly the records that exist at consent time; later uploads stay private on every path (2569.648368ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + 'failed'
+  - 'completed'
+  
+      at summary (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:158:134)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:266:94)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'failed',
+    expected: 'completed',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/core7/core7.test.ts:2:514
+✖ C7-09 revoked, expired, deleted and security-version changes deny the clinical context at once (4528.927666ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  403 !== 400
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:297:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at src/core7/core7.test.ts:2:1824
+✖ C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency, no duplicate vectors, deleted and updated documents (9835.194382ms)
+  AssertionError [ERR_ASSERTION]: each document indexed exactly once across two concurrent workers
+  
+  5 !== 2
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:317:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 5,
+    expected: 2,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+{"evidenceDirectory":"/tmp/hw-phase1-pg-NKqGZk","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

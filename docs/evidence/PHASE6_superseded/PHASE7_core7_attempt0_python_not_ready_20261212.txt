@@ -1,0 +1,103 @@
+
+> backend@1.0.0 core7:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --core7
+
+✖ C7-01 migrations 0028 to 0031 create content-free audit, row isolation and least-privilege grants (116536.844217ms)
+✖ C7-02 allergies: patient CRUD, validation, provenance label, duplicates, ownership, audit without content (9.96149ms)
+✖ C7-03 family history: closed relative list, no names, bounded age, ownership and limits (0.247565ms)
+✖ C7-04 other actors cannot use patient clinical routes; account erasure removes both record types and their audit rows (0.12421ms)
+✖ C7-05 grants default to restricted with allergies and family history OFF; the doctor sees scope and nothing clinical (0.143261ms)
+✖ C7-06 consent flags: allergies and family history shared separately, read-only, live, labelled, never widened later (0.115595ms)
+✖ C7-07 full mode covers exactly the records that exist at consent time; later uploads stay private on every path (0.10351ms)
+✖ C7-08 full mode: only eligible originals, nothing to share, size cap and restricted-mode behaviour unchanged (0.179842ms)
+✖ C7-09 revoked, expired, deleted and security-version changes deny the clinical context at once (0.186097ms)
+✖ C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency, no duplicate vectors, deleted and updated documents (0.184918ms)
+✖ C7-11 category suggestions: evidence, uncertainty, patient decision, no automatic overwrite, manual fallback (0.133058ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 0
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 164434.027869
+
+✖ failing tests:
+
+test at src/core7/core7.test.ts:1:16659
+✖ C7-01 migrations 0028 to 0031 create content-free audit, row isolation and least-privilege grants (116536.844217ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:1:17989
+✖ C7-02 allergies: patient CRUD, validation, provenance label, duplicates, ownership, audit without content (9.96149ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:1:21668
+✖ C7-03 family history: closed relative list, no names, bounded age, ownership and limits (0.247565ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:1:23574
+✖ C7-04 other actors cannot use patient clinical routes; account erasure removes both record types and their audit rows (0.12421ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:1:24602
+✖ C7-05 grants default to restricted with allergies and family history OFF; the doctor sees scope and nothing clinical (0.143261ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:1:25780
+✖ C7-06 consent flags: allergies and family history shared separately, read-only, live, labelled, never widened later (0.115595ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:1:28343
+✖ C7-07 full mode covers exactly the records that exist at consent time; later uploads stay private on every path (0.10351ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:1:30589
+✖ C7-08 full mode: only eligible originals, nothing to share, size cap and restricted-mode behaviour unchanged (0.179842ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:2:514
+✖ C7-09 revoked, expired, deleted and security-version changes deny the clinical context at once (0.186097ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:2:1824
+✖ C7-10 persisted indexing: state, restart-safe backoff, leases, concurrency, no duplicate vectors, deleted and updated documents (0.184918ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+
+test at src/core7/core7.test.ts:2:6582
+✖ C7-11 category suggestions: evidence, uncertainty, patient decision, no automatic overwrite, manual fallback (0.133058ms)
+  Error: Synthetic Python service did not become ready.
+      at startPython (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:62:8)
+      at async TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/backend/src/core7/core7.test.ts:108:2)
+      at async TestHook.run (node:internal/test_runner/test:1409:7)
+{"evidenceDirectory":"/tmp/hw-phase1-pg-U22aQP","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

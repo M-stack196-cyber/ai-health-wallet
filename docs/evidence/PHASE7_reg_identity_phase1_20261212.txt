@@ -1,0 +1,53 @@
+
+> backend@1.0.0 identity:phase1:test
+> node ../infrastructure/identity/run.mjs --execute-isolated
+
+✔ registration is unverified, profile fields are scoped and no guardian relationship is activated (32125.717637ms)
+✔ email verification is hashed, purpose-bound, single-use and rejects expiry/unknown tokens (1667.16363ms)
+✔ resend is generic, cooldown bounded, invalidates old challenge and enforces persisted rates (1095.334334ms)
+✔ unverified/unknown/verified recovery has the same response; only verified active email receives reset (1134.952144ms)
+✔ login preserves generic errors, emits bounded access/session tokens and denies expired/malformed/legacy JWTs (864.707153ms)
+✔ refresh rotates once, has a fixed absolute bound and replay commits family revocation (801.113598ms)
+✔ random invalid refresh secret cannot revoke a valid session (783.925532ms)
+✔ simultaneous refresh has one rotation and reuse permanently denies resulting credentials (911.332329ms)
+✔ logout revokes the current session immediately without revoking another login (800.018792ms)
+✔ absolute and idle expired sessions deny protected requests and refresh (1672.411204ms)
+✔ reset token is expiring/one-use, changes credential and invalidates every prior session (3256.24048ms)
+✔ reset racing refresh never permits pre-reset credentials to regain access (1858.520575ms)
+✔ authenticated password change rejects wrong/weak inputs and invalidates all prior sessions (2861.416491ms)
+✔ suspended/deleted/restricted/revoked accounts deny login/access/refresh; reactivation does not resurrect sessions (6935.150713ms)
+✔ cross-patient profile/document isolation and current authorization cover file, processing and summary paths (1918.887564ms)
+✔ revocation during original acquisition denies bytes before streaming (1174.889329ms)
+✔ tokens never persist plaintext; audit is minimized and append-only for runtime role (1295.715991ms)
+✔ resend/recovery endpoints apply persistent limits and generic errors (1218.683275ms)
+✔ login endpoint bounds repeated attempts including unknown identities (1124.508247ms)
+✔ missing email transport fails closed uniformly without creating an account (20.616418ms)
+✔ simultaneous verification consumes a challenge once and database rate admission is atomic (2128.33395ms)
+✔ refresh response reflects remaining absolute expiry rather than extending it (1473.019136ms)
+✔ reset rolls back credential, challenge and sessions when required audit persistence fails (2571.30362ms)
+✔ equal idle and absolute lifetime configuration creates a valid bounded session (1048.854275ms)
+✔ 1B verification dispatch crosses HTTP sandbox with purpose-specific code; API does not wait for provider (1613.07734ms)
+✔ 1B reset dispatch uses verified email, generic recovery response and a different purpose (1890.529482ms)
+✔ 1B transient relay failure records safe metadata and retries with one stable idempotency key (1366.599163ms)
+✔ 1B permanent failure is terminal without retry or account activation (887.868565ms)
+✔ 1B transient retries exhaust at three and cannot become an unbounded duplicate-send loop (1789.980826ms)
+✔ 1B expired queued challenge is not sent and expired code never verifies (1388.065136ms)
+✔ 1B resend supersedes old queued mail and invalidates old code without duplicate sends (1847.216325ms)
+✔ 1B concurrent enqueue/drain and repeated sends dispatch the same challenge once (894.453688ms)
+✔ 1B metadata omits secrets/email bodies; ciphertext is authenticated and removed after success (959.943246ms)
+✔ 1B wrong encryption key fails closed without logging raw provider/token details (843.457943ms)
+✔ 1B timeout is bounded and retries remain observable (1565.821737ms)
+✔ 1B disabled/sandbox/production configuration fails closed without leaking config values (2.043858ms)
+✔ 1B account/email security version changes supersede outstanding queued verification and reset (2164.496623ms)
+✔ 1B enqueue failure rolls back issuance and cannot enumerate recovery accounts (1341.901472ms)
+✔ 1B shipped local sandbox provides memory-only review and idempotent actual HTTP delivery (969.301013ms)
+﹣ 1B original development checkpoint restores into an isolated database with all original rows intact (1.121432ms) # Requires explicit development checkpoint qualification mode.
+ℹ tests 40
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 91280.229137
+{"evidenceDirectory":"/tmp/hw-phase1-pg-iTRsdq","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

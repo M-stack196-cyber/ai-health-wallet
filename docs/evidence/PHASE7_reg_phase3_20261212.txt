@@ -1,0 +1,75 @@
+
+> backend@1.0.0 phase3:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase3
+
+▶ Phase 2.1 AWS SDK adapter with no AWS network calls
+  ✔ encrypted conditional PutObject is confined to expected owner/bucket/prefix (9.035772ms)
+  ✔ unsafe public access, ownership or encryption fail before any write (1.72052ms)
+  ✔ a bucket with no policy remains allowed when other private controls pass (5.716773ms)
+  ✔ presigned GET uses attachment, cache controls, exact version and bounded expiry (1.622947ms)
+  ✔ missing objects and unsafe storage conditions never yield a URL (0.660723ms)
+  ✔ reference traversal/foreign prefixes are denied before any SDK call (0.744854ms)
+  ✔ conditional write conflicts never authorize cleanup of existing keys (5.374849ms)
+  ✔ cleanup uses exact returned version and handles lost upload acknowledgements (0.990398ms)
+  ✔ approved SSE-KMS settings flow into private checks and upload encryption (2.867216ms)
+✔ Phase 2.1 AWS SDK adapter with no AWS network calls (49.957077ms)
+✔ P3-01 schema/roles enforce retained original identity, artifact access policies and append-only audit (24004.531696ms)
+document-validation duration_ms=588 outcome=valid
+document-validation duration_ms=418 outcome=valid
+document-validation duration_ms=386 outcome=valid
+✔ P3-02 library only supports approved hospital/upload-date/category filters and owner metadata edits (2004.66447ms)
+document-validation duration_ms=369 outcome=valid
+document-validation duration_ms=379 outcome=valid
+document-validation duration_ms=383 outcome=valid
+✔ P3-03 patient timeline uses confirmed date, labelled upload fallback, stable source identity and trusted future intersections (1467.102966ms)
+document-validation duration_ms=372 outcome=valid
+document-validation duration_ms=367 outcome=valid
+✔ P3-04 policy-safe deletion is idempotent, owner-only, auditable and hides library/file/readiness/retry/timeline (1014.259736ms)
+document-validation duration_ms=371 outcome=valid
+✔ P3-05 deletion during acquisition prevents bytes; revoked account cannot delete or view a timeline (544.56433ms)
+✔ P3-06 private Python health/auth, malformed request and structured failure expose no content (16.557475ms)
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=365 outcome=valid
+document-validation duration_ms=429 outcome=valid
+document-validation duration_ms=481 outcome=valid
+document-validation duration_ms=430 outcome=valid
+document-validation duration_ms=437 outcome=valid
+document-validation duration_ms=211 outcome=valid
+document-validation duration_ms=215 outcome=valid
+document-validation duration_ms=224 outcome=valid
+document-validation duration_ms=231 outcome=valid
+document-validation duration_ms=264 outcome=valid
+document-validation duration_ms=252 outcome=valid
+✔ P3-07 actual Node→Python native/scanned PDF and JPG/JPEG/PNG persist structured source/run/page provenance (12920.309171ms)
+document-validation duration_ms=373 outcome=valid
+document-validation duration_ms=361 outcome=valid
+✔ P3-08 uncertain OCR date is a separate suggestion; patient confirmation remains authoritative (922.452984ms)
+document-validation duration_ms=374 outcome=valid
+document-validation duration_ms=369 outcome=valid
+document-validation duration_ms=369 outcome=valid
+✔ P3-09 Python service authorization failure fails safely, original survives, owner retry succeeds and duplicate/stale result cannot publish (1392.123452ms)
+document-validation duration_ms=369 outcome=valid
+document-validation duration_ms=383 outcome=valid
+document-validation duration_ms=376 outcome=valid
+✔ P3-10 deletion revokes sharing/notifications, hides retained derived records and fences an in-flight result (1640.000112ms)
+document-validation duration_ms=368 outcome=valid
+document-validation duration_ms=383 outcome=valid
+✔ P3-11 actual Python result arriving after deletion cannot publish or resurrect its source (927.857247ms)
+document-validation duration_ms=372 outcome=valid
+document-validation duration_ms=371 outcome=valid
+✔ P3-12 expired prior attempt cannot overwrite a newer genuine Python completion; cross-owner claim is rejected (1268.339735ms)
+document-validation duration_ms=357 outcome=valid
+document-validation duration_ms=375 outcome=valid
+✔ P3-13 valid blank PDF produces structured OCR failure, truthful failed state and retained original (1837.967855ms)
+document-validation duration_ms=399 outcome=valid
+document-validation duration_ms=394 outcome=valid
+✔ P3-14 OCR contract binds the patient owner across Node and Python before publishing extraction (1300.509864ms)
+ℹ tests 24
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52951.687709
+{"evidenceDirectory":"/tmp/hw-phase1-pg-otDsZB","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

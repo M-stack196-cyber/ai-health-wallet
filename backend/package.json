@@ -81,6 +81,7 @@
     "r3:test": "node ../infrastructure/identity/run.mjs --execute-isolated --phase6 && cd ../ai-service && \"$PHASE3_PYTHON\" -m unittest tests_rag.test_rag",
     "phase9:test": "node ../infrastructure/identity/run.mjs --execute-isolated --phase9",
     "guardian-notifications:synthetic:once": "node --import tsx src/guardian-notifications/entry.ts --owned-synthetic-once",
+    "core7:test": "node ../infrastructure/identity/run.mjs --execute-isolated --core7",
     "c6e:test": "node ../infrastructure/identity/run.mjs --execute-isolated --c6e"
   },
   "keywords": [],

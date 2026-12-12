@@ -10,7 +10,9 @@ import {createDocumentRepository} from '../documents/repository.js';
 import {notFound} from '../documents/service.js';
 import {SummaryJobError} from '../summaries/jobs.js';
 import type {RagDatabase} from './repository.js';
-import {type RagClient,ragUnavailable} from './client.js';
+import {type RagClient,ragUnavailable,modelOf} from './client.js';
+import {createRagRepository} from './repository.js';
+import {createIndexStatusRepository} from './index-status.js';
 import {createRagService} from './service.js';
 export interface RagOptions {client?:RagClient;}
 export function createRagRoutes(db:RagDatabase,auth:AuthenticationConfig,options:RagOptions={}){
@@ -30,6 +32,14 @@ export function createRagRoutes(db:RagDatabase,auth:AuthenticationConfig,options
   if(!req.body||Array.isArray(req.body)||typeof req.body!=='object'||Object.keys(req.body).length)throw input();const id=documentId(req.params.id);
   if(!await createDocumentRepository(db).reference(id,patientIdentity(req)))throw notFound();return service(req).index(id,signal);
  }));
+ // Phase 7 (FR-066, PROPOSED M08-023): state and time only. No error text, no counts of failures, no content. Owner only (patient token audience).
+ r.get('/documents/:id/indexing-status',patient,rejectQueryParameters,rejectRequestBody,async(req,res)=>{
+  if(!options.client)throw ragUnavailable();const id=documentId(req.params.id),pid=patientIdentity(req);
+  if(!await createDocumentRepository(db).reference(id,pid))throw notFound();
+  const model=modelOf(options.client),has=await createRagRepository(db,pid,undefined,model).hasCurrentEmbedding(id);
+  const view=await createIndexStatusRepository(db).patientView(id,pid,has,model.key).catch(()=>({state:has?'indexed':'pending',indexed_at:null}));
+  res.json({success:true,indexing:{state:view.state,indexed_at:view.indexed_at}});
+ });
  r.post('/rag/queries',patient,rejectQueryParameters,requireJson,limit,wrap(async(req,signal)=>{
   const b=req.body;if(!b||typeof b!=='object'||Array.isArray(b)||Object.keys(b).some(k=>!['question','category'].includes(k))||typeof b.question!=='string'||!b.question.trim()||Buffer.byteLength(b.question)>1000||/[\u0000-\u001f\u007f\ud800-\udfff]/u.test(b.question)||b.category!==undefined&&!['lab_report','prescription','other_medical_document'].includes(b.category))throw input();
   return service(req).query(b.question,b.category,signal);

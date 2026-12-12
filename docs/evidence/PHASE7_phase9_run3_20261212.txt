@@ -1,0 +1,65 @@
+
+> backend@1.0.0 phase9:test
+> node ../infrastructure/identity/run.mjs --execute-isolated --phase9
+
+✔ P9-01 admin configuration is disabled by default and cannot share patient secrets or audience (19411.963481ms)
+✔ P9-02 roles, permissions and privileges: the API role cannot create or alter admin identity (220.045886ms)
+✔ P9-03 bootstrap creates a hashed admin with an audit event and rejects unsafe input (235.777478ms)
+✔ P9-04 admin login issues an admin-audience session token and audits success and known-account failures (805.028652ms)
+✔ P9-05 GET /admin/me returns only the caller profile and stores an audit event first (339.55358ms)
+✔ P9-06 patient, doctor, forged and stale credentials are rejected with no audit noise (626.982975ms)
+✔ P9-07 sessions end when revoked, expired, or the admin is disabled or changes role or password (1203.396689ms)
+✔ P9-08 a role without the required permission is denied and the denial is audited (375.218431ms)
+✔ P9-09 audit events are append-only for the API role and the table owner (184.219483ms)
+✔ P9-10 the audit hash chain is linear under concurrency and detects tampering (649.487745ms)
+✔ P9-11 repeated login attempts are rate limited per account without revealing which accounts exist (547.272181ms)
+✔ P9-12 admin tokens verify only through the admin service and cannot be reused for another actor (159.6832ms)
+✔ P9-13 the three roles hold the new patient-account permissions and nothing reaches medical content (3.468206ms)
+✔ P9-14 account list searches, filters and pages by keyset and shows only identity and status fields (769.04987ms)
+✔ P9-15 account detail shows status and verification, audits the read, and rejects bad identifiers (343.923439ms)
+✔ P9-16 suspend revokes sessions and audits in one transaction; reactivate restores access only through a new login (1532.736829ms)
+✔ P9-17 only valid transitions run: unknown, unverified, deleted and unverifiable accounts are refused with an audit row (615.584373ms)
+✔ P9-18 a failed audit write rolls the whole status change back (728.856363ms)
+✔ P9-19 patient, doctor and unauthenticated callers are rejected, and each permission is enforced separately (777.0605ms)
+✔ P9-20 two admins suspending the same account at once produce one change and one refusal (702.579886ms)
+✔ P9-21 admins have no way to edit medical facts: no edit routes, no extra fields, and the code touches only status (686.941439ms)
+✔ P9-22 the job list filters by state, reason and owner, pages newest first, and exposes only job metadata (699.158571ms)
+✔ P9-23 no medical field can leak: names, hospitals, storage keys, OCR text, summaries and lease tokens never appear (953.710026ms)
+✔ P9-24 retry moves a failed job to retry_wait through the existing owner path, audits it, and changes nothing else (433.659603ms)
+✔ P9-25 retry is refused and audited for every wrong state, and the job, lease and document stay byte-for-byte unchanged (1158.647463ms)
+✔ P9-26 a failed audit write rolls the retry back, and two admins retrying together produce one change (668.378769ms)
+✔ P9-27 only authorised admins can view or retry, each permission is separate, and viewing never changes data (842.747812ms)
+✔ P9-28 guardian relationship status: filters, paging, detail and counts show status only, never the guardian email (976.531302ms)
+✔ P9-29 doctor share-grant status: computed state, session counts and event counts without link secrets, OTPs or doctor identity (512.966807ms)
+✔ P9-30 delivery status: email and guardian-notification states, reasons and counts, with no recipient, payload or kind of notification (1089.481168ms)
+✔ P9-31 no medical field or secret can leak into any status response or audit row (640.221294ms)
+✔ P9-32 unauthenticated, patient, doctor and forged callers are rejected; each permission is separate; views never change data (1204.865914ms)
+✔ P9-33 the allowlist matches the SRS gates and every bound and default matches the runtime validator it feeds (6.867671ms)
+✔ P9-34 the settings list shows every approved key with its default, effective value, bounds and visible release gate (475.344662ms)
+✔ P9-35 an ungated change takes effect at once, is versioned and audited in the same transaction, and history is never overwritten (719.543541ms)
+✔ P9-36 keys outside the allowlist and invalid values are refused and audited, and nothing is stored (1257.752063ms)
+✔ P9-37 a gated setting cannot change without a recorded approval from a different admin (961.562042ms)
+✔ P9-38 serious-rule versions are append-only records that an admin can create and view but never mark clinically approved (991.954812ms)
+✔ P9-39 configuration endpoints reject non-admin callers, enforce each permission, and no response or audit row contains a secret (1077.908696ms)
+✔ P9-40 health reports each failed or degraded component correctly and every report is free of secrets, addresses and patient content (5825.079219ms)
+✔ P9-41 the health probe only ever uses the origin of a configured address, and only http(s) addresses (0.810669ms)
+✔ P9-42 audit search filters, pages newest first, runs the chain check and records only the shape of each search (1061.990296ms)
+✔ P9-43 audit responses redact anything that looks like a secret and never carry medical content (678.969896ms)
+✔ P9-44 a tampered audit chain is reported by the audit search, and the report clears once the record is restored (694.459054ms)
+✔ P9-45 health and audit review reject non-admin and forged callers, enforce their own permissions, and change nothing (852.400435ms)
+✔ P9-46 an admin token, even with every permission, gets nothing from any patient, record, summary, timeline, RAG, doctor-share or doctor-session route (846.35616ms)
+✔ P9-47 the admin routes are a fixed reviewed list: no medical path, no record-writing verb, and every one demands an admin credential (1179.855075ms)
+✔ P9-48 medical content is denied to admins by default: no permission, table or setting offers a way in, and no exceptional access exists yet (715.236428ms)
+✔ P9-49 suspending a patient cuts off their doctor shares at once, and reactivation brings back no old session, link or code (7873.956575ms)
+✔ P9-50 the admin code never reaches a medical-content table, medical function, storage object or content-serving module (21.162621ms)
+✔ P9-51 a password-reset link issued before an admin suspension is dead after reactivation, and the password does not change (2044.852122ms)
+✔ P9-52 indexing and summary-job status views: metadata only, separate permissions, audited, read-only, unusable by patients or doctors (779.134672ms)
+ℹ tests 52
+ℹ suites 0
+ℹ pass 52
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 69347.039787
+{"evidenceDirectory":"/tmp/hw-phase1-pg-LhdJKU","disposablePostgresStopped":true,"network":"unix-socket-only","developmentDatabaseAccessed":false}

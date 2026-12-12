@@ -2,18 +2,20 @@ import type {RagDatabase} from './repository.js';
 import {createRagRepository} from './repository.js';
 import {createRagService} from './service.js';
 import {modelOf,ragUnavailable,type RagClient} from './client.js';
+import {createIndexStatusRepository,classifyIndexError} from './index-status.js';
 
 // Automatic indexing (Phase 5 / Task 4). Runs from the production worker, never in a patient request.
 // It only calls the existing, already-tested index path (createRagService.index): same authorization, same exact-byte chunk checks,
 // same replace-in-place storage (no duplicate vectors), same embedding model key and dimensions as the running AI service.
 // No new table: "indexed" means a current embedding exists for the document under the configured model (UNINDEXED_SQL).
 // Failed documents back off in memory (30 s, doubling, at most 1 hour) so a broken document or a down AI service is not hammered.
-export interface IndexerOptions {maxPatients?:number;maxDocuments?:number;now?:()=>number;}
+// persistStatus (Phase 7, needs migration 0030): backoff, lease and state live in the database, so a restart forgets nothing and two workers never index the same document.
+export interface IndexerOptions {maxPatients?:number;maxDocuments?:number;now?:()=>number;persistStatus?:boolean;}
 export interface IndexerReport {patients:number;indexed:number;failed:number;backed_off:number;}
 const BASE_MS=30_000,CAP_MS=3_600_000;
 export function createRagIndexer(db:RagDatabase,client:RagClient,options:IndexerOptions={}){
  const maxPatients=options.maxPatients??10,maxDocuments=options.maxDocuments??3,now=options.now??Date.now;
- const failures=new Map<string,{attempts:number;nextAt:number}>();
+ const failures=new Map<string,{attempts:number;nextAt:number}>(),ledger=options.persistStatus?createIndexStatusRepository(db):undefined;
  let cursor='00000000-0000-0000-0000-000000000000';
  // Only a current, active owner may have documents indexed.
  const authorizeFor=(patient:string)=>async()=>{
@@ -37,7 +39,17 @@ export function createRagIndexer(db:RagDatabase,client:RagClient,options:Indexer
     try{pending=await createRagRepository(db,patient,undefined,modelOf(client)).unindexedDocumentIds();}catch{report.failed++;continue;}
     for(const id of pending){
      if(budget<=0||signal?.aborted)break;
-     const f=failures.get(id);if(f&&f.nextAt>now()){report.backed_off++;continue;}
+     const f=failures.get(id),model=modelOf(client);
+     if(ledger){
+      // Persisted path: the database decides whether this document may be tried now (backoff and lease).
+      let claimed=false;try{claimed=await ledger.claim(id,patient,model);}catch{report.failed++;continue;}
+      if(!claimed){report.backed_off++;continue;}
+      budget--;
+      try{await service.index(id,signal);await ledger.markIndexed(id,model.key);report.indexed++;}
+      catch(e){try{await ledger.markFailure(id,model.key,classifyIndexError(e));}catch{/* the lease expires on its own */}report.failed++;}
+      continue;
+     }
+     if(f&&f.nextAt>now()){report.backed_off++;continue;}
      budget--;
      try{await service.index(id,signal);failures.delete(id);report.indexed++;}
      catch{const attempts=(f?.attempts??0)+1;failures.set(id,{attempts,nextAt:now()+Math.min(BASE_MS*2**(attempts-1),CAP_MS)});report.failed++;}
