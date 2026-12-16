@@ -1,0 +1,16 @@
+✔ SD-01 dashboard shows the real sections and real record status, with one page-level h1-style greeting (3682.15181ms)
+✔ SD-02 theme button cycles Match device, Light, Dark and changes the page colours (3704.030508ms)
+✔ SD-03 no horizontal overflow and no tiny controls from 320 to 2560 wide, in both themes (13902.227898ms)
+a11y light {"checked":{"fields":1,"buttons":37,"textElements":135,"focusable":38},"lowestContrast":4.84,"issues":[]}
+a11y dark {"checked":{"fields":1,"buttons":37,"textElements":135,"focusable":38},"lowestContrast":6.17,"issues":[]}
+✔ SD-04 accessibility scan: labels, names, contrast reference (light and dark) (6041.072143ms)
+✔ SD-05 keyboard: Tab reaches the primary actions and shows a visible focus ring (2953.465573ms)
+✔ SD-06 quick action opens Upload and the browser tab keeps working (no script errors) (2970.689834ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 35356.113086

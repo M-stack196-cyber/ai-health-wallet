@@ -1,0 +1,77 @@
+
+> health-wallet-frontends@0.1.0 test:mobile
+> npm run test -w @health-wallet/patient
+
+
+> @health-wallet/patient@0.1.0 test
+> jest --runInBand
+
+  console.warn
+    An error occurred in the <RecordDetail> component.
+    
+    Consider adding an error boundary to your tree to customize error handling behavior.
+    Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+      at defaultOnUncaughtError (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6675:15)
+      at logUncaughtError (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6735:11)
+      at runWithFiberInDEV (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2506:13)
+      at lane.callback (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6765:9)
+      at callCallback (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:4878:16)
+      at commitCallbacks (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:4898:11)
+      at runWithFiberInDEV (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2506:13)
+      at commitLayoutEffectOnFiber (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:10825:15)
+      at flushLayoutEffects (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14735:15)
+      at completeRoot (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14636:38)
+      at completeRootWhenReady (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13350:7)
+      at performWorkOnRoot (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13296:15)
+      at performWorkOnRootViaSchedulerTask (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:3124:7)
+      at Immediate.performWorkUntilDeadline [as _onImmediate] (../../node_modules/react-test-renderer/node_modules/scheduler/cjs/scheduler.native.development.js:45:48)
+
+  console.log
+    R8_MOBILE_A11Y screens=sign in,Verify email,library,upload,timeline,rag,sharing,profile controls=15
+
+      at Object.log (src/workflows.test.tsx:769:11)
+
+FAIL src/workflows.test.tsx (13.58 s)
+  ● processing status synchronization › WorkspaceDataProvider does not poll or infer document completion from extraction
+
+    TypeError: Cannot read properties of undefined (reading 'status')
+
+      169 |         newest.map(async (d) => {
+      170 |           const [e, i] = await Promise.all([
+    > 171 |             api.processing(d.id).then((r) => r.processing.status, () => null),
+          |                                                           ^
+      172 |             api.indexingStatus(d.id).then((r) => r.indexing.state, () => null),
+      173 |           ]);
+      174 |           return [d.id, { extraction: e, indexing: i }] as const;
+
+      at status (src/WorkspaceData.tsx:171:59)
+          at async Promise.all (index 0)
+
+  ● processing status synchronization › WorkspaceDataProvider stops polling immediately on sign-out
+
+    TypeError: Cannot read properties of undefined (reading 'status')
+
+      169 |         newest.map(async (d) => {
+      170 |           const [e, i] = await Promise.all([
+    > 171 |             api.processing(d.id).then((r) => r.processing.status, () => null),
+          |                                                           ^
+      172 |             api.indexingStatus(d.id).then((r) => r.indexing.state, () => null),
+      173 |           ]);
+      174 |           return [d.id, { extraction: e, indexing: i }] as const;
+
+      at status (src/WorkspaceData.tsx:171:59)
+          at async Promise.all (index 0)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 33 passed, 35 total
+Snapshots:   0 total
+Time:        14.912 s, estimated 30 s
+Ran all test suites.
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/m-tayyab-aslam/Music/ai-health-wallet/frontend/apps/patient
+npm error workspace @health-wallet/patient@0.1.0
+npm error location /home/m-tayyab-aslam/Music/ai-health-wallet/frontend/apps/patient
+npm error command failed
+npm error command sh -c jest --runInBand

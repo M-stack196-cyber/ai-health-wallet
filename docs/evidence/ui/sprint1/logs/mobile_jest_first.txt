@@ -1,0 +1,1549 @@
+
+> health-wallet-frontends@0.1.0 test:mobile
+> npm run test -w @health-wallet/patient
+
+
+> @health-wallet/patient@0.1.0 test
+> jest --runInBand
+
+  console.warn
+    An error occurred in the <RecordDetail> component.
+    
+    Consider adding an error boundary to your tree to customize error handling behavior.
+    Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+      at defaultOnUncaughtError (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6675:15)
+      at logUncaughtError (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6735:11)
+      at runWithFiberInDEV (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2506:13)
+      at lane.callback (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6765:9)
+      at callCallback (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:4878:16)
+      at commitCallbacks (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:4898:11)
+      at runWithFiberInDEV (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2506:13)
+      at commitLayoutEffectOnFiber (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:10825:15)
+      at flushLayoutEffects (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14735:15)
+      at completeRoot (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14636:38)
+      at completeRootWhenReady (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13350:7)
+      at performWorkOnRoot (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13296:15)
+      at performWorkOnRootViaSchedulerTask (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:3124:7)
+      at Immediate.performWorkUntilDeadline [as _onImmediate] (../../node_modules/react-test-renderer/node_modules/scheduler/cjs/scheduler.native.development.js:45:48)
+
+  console.log
+    R8_MOBILE_A11Y screens=sign in,Verify email,library,upload,timeline,rag,sharing,profile controls=15
+
+      at Object.log (src/workflows.test.tsx:769:11)
+
+FAIL src/workflows.test.tsx (29.623 s)
+  ● processing status synchronization › WorkspaceDataProvider does not poll or infer document completion from extraction
+
+    Unable to find an element with text: /^(No completed documents yet|No fully processed documents yet)$/
+
+    [
+      [36m<View>[39m
+        [36m<View>[39m
+          [36m<Text>[39m
+            [0mWednesday, 16 December 2026[0m
+          [36m</Text>[39m
+          [36m<Text[39m
+            [33maccessibilityRole[39m=[32m"header"[39m
+          [36m>[39m
+            [0mGood afternoon[0m
+          [36m</Text>[39m
+          [36m<Text>[39m
+            [0m1 record saved privately · 0 active shares[0m
+          [36m</Text>[39m
+        [36m</View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maccessibilityLabel[39m=[32m"Upload a record"[39m
+              [33maccessibilityRole[39m=[32m"button"[39m
+              [33maccessibilityState[39m=[32m{
+                {
+                  "disabled": false,
+                }
+              }[39m
+              [33maccessible[39m=[32m{true}[39m
+            [36m>[39m
+              [36m<View[39m
+                [33maria-hidden[39m=[32m{true}[39m
+                [33mpointerEvents[39m=[32m"none"[39m
+              [36m/>[39m
+              [36m<Text>[39m
+                [0mUpload a record[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maccessibilityLabel[39m=[32m"Ask your records"[39m
+              [33maccessibilityRole[39m=[32m"button"[39m
+              [33maccessibilityState[39m=[32m{
+                {
+                  "disabled": false,
+                }
+              }[39m
+              [33maccessible[39m=[32m{true}[39m
+            [36m>[39m
+              [36m<View[39m
+                [33maria-hidden[39m=[32m{true}[39m
+                [33mpointerEvents[39m=[32m"none"[39m
+              [36m/>[39m
+              [36m<Text>[39m
+                [0mAsk your records[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+      [36m<View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+            [36m/>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+              [36m</View>[39m
+              [36m<Text>[39m
+                [0mRecords assistant[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mAsk a question. Get an answer you can check.[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mThe assistant reads only your own uploaded records. Each answer points to the exact passage it came from, and it tells you when your records do not contain the answer.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+                [36m<Text>[39m
+                  [36m<Text>[39m
+                    [0mGrounded in your reports[0m
+                    [0m. [0m
+                  [36m</Text>[39m
+                  [0mNever from other patients or general guesses.[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+                [36m<Text>[39m
+                  [36m<Text>[39m
+                    [0mEvery answer cites its source[0m
+                    [0m. [0m
+                  [36m</Text>[39m
+                  [0mOpen the original record from the citation.[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+                [36m<Text>[39m
+                  [36m<Text>[39m
+                    [0mClear limits[0m
+                    [0m. [0m
+                  [36m</Text>[39m
+                  [0mSays “not enough evidence” instead of inventing an answer. Not diagnosis or treatment advice.[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View[39m
+                  [33maccessibilityLabel[39m=[32m"Ask your records"[39m
+                  [33maccessibilityRole[39m=[32m"button"[39m
+                  [33maccessibilityState[39m=[32m{
+                    {
+                      "disabled": false,
+                    }
+                  }[39m
+                  [33maccessible[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                  [36m<Text>[39m
+                    [0mAsk your records[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text>[39m
+                  [0mChecking which records are searchable…[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<Text>[39m
+              [0mDevelopment / synthetic evidence. Summaries and answers are informational, not diagnosis or treatment advice.[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View>[39m
+                      [36m<View[39m
+                        [33maria-hidden[39m=[32m{true}[39m
+                        [33mpointerEvents[39m=[32m"none"[39m
+                      [36m/>[39m
+                    [36m</View>[39m
+                    [36m<Text[39m
+                      [33maccessibilityRole[39m=[32m"header"[39m
+                    [36m>[39m
+                      [0mYour vault[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<Text>[39m
+                    [0mWhat you have stored, by type.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+                [36m<View[39m
+                  [33maccessibilityLabel[39m=[32m"Open records"[39m
+                  [33maccessibilityRole[39m=[32m"button"[39m
+                  [33maccessible[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<Text>[39m
+                    [0mOpen records[0m
+                  [36m</Text>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text>[39m
+                  [0m1[0m
+                [36m</Text>[39m
+                [36m<Text>[39m
+                  [0mrecord[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"1 lab reports, 0 prescriptions, 0 other documents"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<View />[39m
+                [36m</View>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<View>[39m
+                    [36m<View />[39m
+                    [36m<Text>[39m
+                      [0mLab reports[0m
+                      [0m [0m
+                      [36m<Text>[39m
+                        [0m1[0m
+                      [36m</Text>[39m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<View>[39m
+                    [36m<View />[39m
+                    [36m<Text>[39m
+                      [0mPrescriptions[0m
+                      [0m [0m
+                      [36m<Text>[39m
+                        [0m0[0m
+                      [36m</Text>[39m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<View>[39m
+                    [36m<View />[39m
+                    [36m<Text>[39m
+                      [0mOther[0m
+                      [0m [0m
+                      [36m<Text>[39m
+                        [0m0[0m
+                      [36m</Text>[39m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View[39m
+                      [33maria-hidden[39m=[32m{true}[39m
+                      [33mpointerEvents[39m=[32m"none"[39m
+                    [36m/>[39m
+                  [36m</View>[39m
+                  [36m<View>[39m
+                    [36m<Text>[39m
+                      [0mHospitals and labs[0m
+                    [36m</Text>[39m
+                    [36m<Text>[39m
+                      [0m1[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                [36m</View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View[39m
+                      [33maria-hidden[39m=[32m{true}[39m
+                      [33mpointerEvents[39m=[32m"none"[39m
+                    [36m/>[39m
+                  [36m</View>[39m
+                  [36m<View>[39m
+                    [36m<Text>[39m
+                      [0mLatest record[0m
+                    [36m</Text>[39m
+                    [36m<Text>[39m
+                      [0m1 Jan 2026[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View>[39m
+                      [36m<View[39m
+                        [33maria-hidden[39m=[32m{true}[39m
+                        [33mpointerEvents[39m=[32m"none"[39m
+                      [36m/>[39m
+                    [36m</View>[39m
+                    [36m<Text[39m
+                      [33maccessibilityRole[39m=[32m"header"[39m
+                    [36m>[39m
+                      [0mSecure sharing[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<Text>[39m
+                    [0mDoctors see only what you choose, only until it expires.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+                [36m<View[39m
+                  [33maccessibilityLabel[39m=[32m"Manage"[39m
+                  [33maccessibilityRole[39m=[32m"button"[39m
+                  [33maccessible[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<Text>[39m
+                    [0mManage[0m
+                  [36m</Text>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text>[39m
+                  [0m0[0m
+                [36m</Text>[39m
+                [36m<Text>[39m
+                  [0mactive [0m
+                  [0mshares[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<Text>[39m
+                [0mNothing is shared. No doctor can see any of your records.[0m
+              [36m</Text>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Share records"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessibilityState[39m=[32m{
+                  {
+                    "disabled": false,
+                  }
+                }[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+                [36m<Text>[39m
+                  [0mShare records[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+      [36m<View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Upload. Add a report"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mUpload[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mAdd a report[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Records. Browse files"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mRecords[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mBrowse files[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Ask AI. Ask a question"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mAsk AI[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mAsk a question[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Timeline. By date"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mTimeline[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mBy date[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Summaries. Reports"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mSummaries[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mReports[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Share. Control access"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mShare[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mControl access[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+      [36m<View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View>[39m
+                      [36m<View[39m
+                        [33maria-hidden[39m=[32m{true}[39m
+                        [33mpointerEvents[39m=[32m"none"[39m
+                      [36m/>[39m
+                    [36m</View>[39m
+                    [36m<Text[39m
+                      [33maccessibilityRole[39m=[32m"header"[39m
+                    [36m>[39m
+                      [0mRecent records[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<Text>[39m
+                    [0mNewest uploads and how far each has got. Stages are read from the server, not estimated.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+                [36m<View[39m
+                  [33maccessibilityLabel[39m=[32m"Refresh status"[39m
+                  [33maccessibilityRole[39m=[32m"button"[39m
+                  [33maccessible[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<Text>[39m
+                    [0mRefresh status[0m
+                  [36m</Text>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View[39m
+              [33maccessibilityLabel[39m=[32m"Open selected.pdf"[39m
+              [33maccessibilityRole[39m=[32m"button"[39m
+              [33maccessible[39m=[32m{true}[39m
+            [36m>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mselected.pdf[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mSynthetic Hospital[0m
+                    [0m · [0m
+                    [0m1 Jan 2026[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                  [36m<Text>[39m
+                    [0mChecking…[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View[39m
+                      [33maria-hidden[39m=[32m{true}[39m
+                      [33mpointerEvents[39m=[32m"none"[39m
+                    [36m/>[39m
+                  [36m</View>[39m
+                  [36m<Text[39m
+                    [33maccessibilityRole[39m=[32m"header"[39m
+                  [36m>[39m
+                    [0mTimeline[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+                [36m<Text>[39m
+                  [0mYour records in date order.[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Open timeline"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mOpen timeline[0m
+                [36m</Text>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Open selected.pdf, 1 Jan 2026"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<View>[39m
+                  [36m<View />[39m
+                [36m</View>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0m1 Jan 2026[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mselected.pdf[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mLab Report[0m
+                    [0m · [0m
+                    [0mSynthetic Hospital[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+      [36m<View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maria-hidden[39m=[32m{true}[39m
+                [33mpointerEvents[39m=[32m"none"[39m
+              [36m/>[39m
+              [36m<Text>[39m
+                [0mSummary from your records[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<Text[39m
+                    [33maccessibilityRole[39m=[32m"header"[39m
+                  [36m>[39m
+                    [0mLatest history summary[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text>[39m
+                [0mNo summary opened yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mOpen Summaries to review information from your uploaded records.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+            [36m<View[39m
+              [33maccessibilityLabel[39m=[32m"Open full summary"[39m
+              [33maccessibilityRole[39m=[32m"button"[39m
+              [33maccessibilityState[39m=[32m{
+                {
+                  "disabled": false,
+                }
+              }[39m
+              [33maccessible[39m=[32m{true}[39m
+            [36m>[39m
+              [36m<View[39m
+                [33maria-hidden[39m=[32m{true}[39m
+                [33mpointerEvents[39m=[32m"none"[39m
+              [36m/>[39m
+              [36m<Text>[39m
+                [0mOpen full summary[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View[39m
+                      [33maria-hidden[39m=[32m{true}[39m
+                      [33mpointerEvents[39m=[32m"none"[39m
+                    [36m/>[39m
+                  [36m</View>[39m
+                  [36m<Text[39m
+                    [33maccessibilityRole[39m=[32m"header"[39m
+                  [36m>[39m
+                    [0mAccess and activity[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Sharing"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mSharing[0m
+                [36m</Text>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text>[39m
+                  [0mselected.pdf[0m
+                [36m</Text>[39m
+                [36m<Text>[39m
+                  [0mUploaded · Document processing[0m
+                  [0m · [0m
+                  [0m1 Jan 2026, 17:00[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+    ]
+
+      836 |
+      837 |     await act(async () => {});
+    > 838 |     expect(screen.getByText(/^(No completed documents yet|No fully processed documents yet)$/)).toBeTruthy();
+          |                   ^
+      839 |     expect(screen.getByText(/Uploaded · Document processing/)).toBeTruthy();
+      840 |
+      841 |     const callsAfterMount = fetchMock.mock.calls.filter(([u]) =>
+
+      at Object.getByText (src/workflows.test.tsx:838:19)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● processing status synchronization › WorkspaceDataProvider does not poll or infer document completion from extraction
+
+    TypeError: Cannot read properties of undefined (reading 'status')
+
+      169 |         newest.map(async (d) => {
+      170 |           const [e, i] = await Promise.all([
+    > 171 |             api.processing(d.id).then((r) => r.processing.status, () => null),
+          |                                                           ^
+      172 |             api.indexingStatus(d.id).then((r) => r.indexing.state, () => null),
+      173 |           ]);
+      174 |           return [d.id, { extraction: e, indexing: i }] as const;
+
+      at status (src/WorkspaceData.tsx:171:59)
+          at async Promise.all (index 0)
+
+  ● processing status synchronization › WorkspaceDataProvider stops polling immediately on sign-out
+
+    Unable to find an element with text: /^(No completed documents yet|No fully processed documents yet)$/
+
+    [
+      [36m<View>[39m
+        [36m<View>[39m
+          [36m<Text>[39m
+            [0mWednesday, 16 December 2026[0m
+          [36m</Text>[39m
+          [36m<Text[39m
+            [33maccessibilityRole[39m=[32m"header"[39m
+          [36m>[39m
+            [0mGood afternoon[0m
+          [36m</Text>[39m
+          [36m<Text>[39m
+            [0m1 record saved privately · 0 active shares[0m
+          [36m</Text>[39m
+        [36m</View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maccessibilityLabel[39m=[32m"Upload a record"[39m
+              [33maccessibilityRole[39m=[32m"button"[39m
+              [33maccessibilityState[39m=[32m{
+                {
+                  "disabled": false,
+                }
+              }[39m
+              [33maccessible[39m=[32m{true}[39m
+            [36m>[39m
+              [36m<View[39m
+                [33maria-hidden[39m=[32m{true}[39m
+                [33mpointerEvents[39m=[32m"none"[39m
+              [36m/>[39m
+              [36m<Text>[39m
+                [0mUpload a record[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maccessibilityLabel[39m=[32m"Ask your records"[39m
+              [33maccessibilityRole[39m=[32m"button"[39m
+              [33maccessibilityState[39m=[32m{
+                {
+                  "disabled": false,
+                }
+              }[39m
+              [33maccessible[39m=[32m{true}[39m
+            [36m>[39m
+              [36m<View[39m
+                [33maria-hidden[39m=[32m{true}[39m
+                [33mpointerEvents[39m=[32m"none"[39m
+              [36m/>[39m
+              [36m<Text>[39m
+                [0mAsk your records[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+      [36m<View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+            [36m/>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+              [36m</View>[39m
+              [36m<Text>[39m
+                [0mRecords assistant[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text[39m
+                [33maccessibilityRole[39m=[32m"header"[39m
+              [36m>[39m
+                [0mAsk a question. Get an answer you can check.[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mThe assistant reads only your own uploaded records. Each answer points to the exact passage it came from, and it tells you when your records do not contain the answer.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+                [36m<Text>[39m
+                  [36m<Text>[39m
+                    [0mGrounded in your reports[0m
+                    [0m. [0m
+                  [36m</Text>[39m
+                  [0mNever from other patients or general guesses.[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+                [36m<Text>[39m
+                  [36m<Text>[39m
+                    [0mEvery answer cites its source[0m
+                    [0m. [0m
+                  [36m</Text>[39m
+                  [0mOpen the original record from the citation.[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+                [36m<Text>[39m
+                  [36m<Text>[39m
+                    [0mClear limits[0m
+                    [0m. [0m
+                  [36m</Text>[39m
+                  [0mSays “not enough evidence” instead of inventing an answer. Not diagnosis or treatment advice.[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View[39m
+                  [33maccessibilityLabel[39m=[32m"Ask your records"[39m
+                  [33maccessibilityRole[39m=[32m"button"[39m
+                  [33maccessibilityState[39m=[32m{
+                    {
+                      "disabled": false,
+                    }
+                  }[39m
+                  [33maccessible[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                  [36m<Text>[39m
+                    [0mAsk your records[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text>[39m
+                  [0mChecking which records are searchable…[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<Text>[39m
+              [0mDevelopment / synthetic evidence. Summaries and answers are informational, not diagnosis or treatment advice.[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View>[39m
+                      [36m<View[39m
+                        [33maria-hidden[39m=[32m{true}[39m
+                        [33mpointerEvents[39m=[32m"none"[39m
+                      [36m/>[39m
+                    [36m</View>[39m
+                    [36m<Text[39m
+                      [33maccessibilityRole[39m=[32m"header"[39m
+                    [36m>[39m
+                      [0mYour vault[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<Text>[39m
+                    [0mWhat you have stored, by type.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+                [36m<View[39m
+                  [33maccessibilityLabel[39m=[32m"Open records"[39m
+                  [33maccessibilityRole[39m=[32m"button"[39m
+                  [33maccessible[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<Text>[39m
+                    [0mOpen records[0m
+                  [36m</Text>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text>[39m
+                  [0m1[0m
+                [36m</Text>[39m
+                [36m<Text>[39m
+                  [0mrecord[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"1 lab reports, 0 prescriptions, 0 other documents"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<View />[39m
+                [36m</View>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<View>[39m
+                    [36m<View />[39m
+                    [36m<Text>[39m
+                      [0mLab reports[0m
+                      [0m [0m
+                      [36m<Text>[39m
+                        [0m1[0m
+                      [36m</Text>[39m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<View>[39m
+                    [36m<View />[39m
+                    [36m<Text>[39m
+                      [0mPrescriptions[0m
+                      [0m [0m
+                      [36m<Text>[39m
+                        [0m0[0m
+                      [36m</Text>[39m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<View>[39m
+                    [36m<View />[39m
+                    [36m<Text>[39m
+                      [0mOther[0m
+                      [0m [0m
+                      [36m<Text>[39m
+                        [0m0[0m
+                      [36m</Text>[39m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View[39m
+                      [33maria-hidden[39m=[32m{true}[39m
+                      [33mpointerEvents[39m=[32m"none"[39m
+                    [36m/>[39m
+                  [36m</View>[39m
+                  [36m<View>[39m
+                    [36m<Text>[39m
+                      [0mHospitals and labs[0m
+                    [36m</Text>[39m
+                    [36m<Text>[39m
+                      [0m1[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                [36m</View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View[39m
+                      [33maria-hidden[39m=[32m{true}[39m
+                      [33mpointerEvents[39m=[32m"none"[39m
+                    [36m/>[39m
+                  [36m</View>[39m
+                  [36m<View>[39m
+                    [36m<Text>[39m
+                      [0mLatest record[0m
+                    [36m</Text>[39m
+                    [36m<Text>[39m
+                      [0m1 Jan 2026[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View>[39m
+                      [36m<View[39m
+                        [33maria-hidden[39m=[32m{true}[39m
+                        [33mpointerEvents[39m=[32m"none"[39m
+                      [36m/>[39m
+                    [36m</View>[39m
+                    [36m<Text[39m
+                      [33maccessibilityRole[39m=[32m"header"[39m
+                    [36m>[39m
+                      [0mSecure sharing[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<Text>[39m
+                    [0mDoctors see only what you choose, only until it expires.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+                [36m<View[39m
+                  [33maccessibilityLabel[39m=[32m"Manage"[39m
+                  [33maccessibilityRole[39m=[32m"button"[39m
+                  [33maccessible[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<Text>[39m
+                    [0mManage[0m
+                  [36m</Text>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text>[39m
+                  [0m0[0m
+                [36m</Text>[39m
+                [36m<Text>[39m
+                  [0mactive [0m
+                  [0mshares[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<Text>[39m
+                [0mNothing is shared. No doctor can see any of your records.[0m
+              [36m</Text>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Share records"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessibilityState[39m=[32m{
+                  {
+                    "disabled": false,
+                  }
+                }[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+                [36m<Text>[39m
+                  [0mShare records[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+      [36m<View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Upload. Add a report"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mUpload[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mAdd a report[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Records. Browse files"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mRecords[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mBrowse files[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Ask AI. Ask a question"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mAsk AI[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mAsk a question[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Timeline. By date"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mTimeline[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mBy date[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Summaries. Reports"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mSummaries[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mReports[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View[39m
+          [33maccessibilityLabel[39m=[32m"Share. Control access"[39m
+          [33maccessibilityRole[39m=[32m"button"[39m
+          [33maccessible[39m=[32m{true}[39m
+        [36m>[39m
+          [36m<View>[39m
+            [36m<View[39m
+              [33maria-hidden[39m=[32m{true}[39m
+              [33mpointerEvents[39m=[32m"none"[39m
+            [36m/>[39m
+          [36m</View>[39m
+          [36m<View>[39m
+            [36m<Text>[39m
+              [0mShare[0m
+            [36m</Text>[39m
+            [36m<Text>[39m
+              [0mControl access[0m
+            [36m</Text>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+      [36m<View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View>[39m
+                      [36m<View[39m
+                        [33maria-hidden[39m=[32m{true}[39m
+                        [33mpointerEvents[39m=[32m"none"[39m
+                      [36m/>[39m
+                    [36m</View>[39m
+                    [36m<Text[39m
+                      [33maccessibilityRole[39m=[32m"header"[39m
+                    [36m>[39m
+                      [0mRecent records[0m
+                    [36m</Text>[39m
+                  [36m</View>[39m
+                  [36m<Text>[39m
+                    [0mNewest uploads and how far each has got. Stages are read from the server, not estimated.[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+                [36m<View[39m
+                  [33maccessibilityLabel[39m=[32m"Refresh status"[39m
+                  [33maccessibilityRole[39m=[32m"button"[39m
+                  [33maccessible[39m=[32m{true}[39m
+                [36m>[39m
+                  [36m<Text>[39m
+                    [0mRefresh status[0m
+                  [36m</Text>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View[39m
+              [33maccessibilityLabel[39m=[32m"Open selected.pdf"[39m
+              [33maccessibilityRole[39m=[32m"button"[39m
+              [33maccessible[39m=[32m{true}[39m
+            [36m>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                [36m</View>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0mselected.pdf[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mSynthetic Hospital[0m
+                    [0m · [0m
+                    [0m1 Jan 2026[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View[39m
+                    [33maria-hidden[39m=[32m{true}[39m
+                    [33mpointerEvents[39m=[32m"none"[39m
+                  [36m/>[39m
+                  [36m<Text>[39m
+                    [0mChecking…[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View[39m
+                      [33maria-hidden[39m=[32m{true}[39m
+                      [33mpointerEvents[39m=[32m"none"[39m
+                    [36m/>[39m
+                  [36m</View>[39m
+                  [36m<Text[39m
+                    [33maccessibilityRole[39m=[32m"header"[39m
+                  [36m>[39m
+                    [0mTimeline[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+                [36m<Text>[39m
+                  [0mYour records in date order.[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Open timeline"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mOpen timeline[0m
+                [36m</Text>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Open selected.pdf, 1 Jan 2026"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<View>[39m
+                  [36m<View />[39m
+                [36m</View>[39m
+                [36m<View>[39m
+                  [36m<Text>[39m
+                    [0m1 Jan 2026[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mselected.pdf[0m
+                  [36m</Text>[39m
+                  [36m<Text>[39m
+                    [0mLab Report[0m
+                    [0m · [0m
+                    [0mSynthetic Hospital[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+      [36m<View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View[39m
+                [33maria-hidden[39m=[32m{true}[39m
+                [33mpointerEvents[39m=[32m"none"[39m
+              [36m/>[39m
+              [36m<Text>[39m
+                [0mSummary from your records[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<Text[39m
+                    [33maccessibilityRole[39m=[32m"header"[39m
+                  [36m>[39m
+                    [0mLatest history summary[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<Text>[39m
+                [0mNo summary opened yet[0m
+              [36m</Text>[39m
+              [36m<Text>[39m
+                [0mOpen Summaries to review information from your uploaded records.[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+            [36m<View[39m
+              [33maccessibilityLabel[39m=[32m"Open full summary"[39m
+              [33maccessibilityRole[39m=[32m"button"[39m
+              [33maccessibilityState[39m=[32m{
+                {
+                  "disabled": false,
+                }
+              }[39m
+              [33maccessible[39m=[32m{true}[39m
+            [36m>[39m
+              [36m<View[39m
+                [33maria-hidden[39m=[32m{true}[39m
+                [33mpointerEvents[39m=[32m"none"[39m
+              [36m/>[39m
+              [36m<Text>[39m
+                [0mOpen full summary[0m
+              [36m</Text>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+        [36m<View>[39m
+          [36m<View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View>[39m
+                  [36m<View>[39m
+                    [36m<View[39m
+                      [33maria-hidden[39m=[32m{true}[39m
+                      [33mpointerEvents[39m=[32m"none"[39m
+                    [36m/>[39m
+                  [36m</View>[39m
+                  [36m<Text[39m
+                    [33maccessibilityRole[39m=[32m"header"[39m
+                  [36m>[39m
+                    [0mAccess and activity[0m
+                  [36m</Text>[39m
+                [36m</View>[39m
+              [36m</View>[39m
+              [36m<View[39m
+                [33maccessibilityLabel[39m=[32m"Sharing"[39m
+                [33maccessibilityRole[39m=[32m"button"[39m
+                [33maccessible[39m=[32m{true}[39m
+              [36m>[39m
+                [36m<Text>[39m
+                  [0mSharing[0m
+                [36m</Text>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+            [36m<View>[39m
+              [36m<View>[39m
+                [36m<View[39m
+                  [33maria-hidden[39m=[32m{true}[39m
+                  [33mpointerEvents[39m=[32m"none"[39m
+                [36m/>[39m
+              [36m</View>[39m
+              [36m<View>[39m
+                [36m<Text>[39m
+                  [0mselected.pdf[0m
+                [36m</Text>[39m
+                [36m<Text>[39m
+                  [0mUploaded · Document processing[0m
+                  [0m · [0m
+                  [0m1 Jan 2026, 17:00[0m
+                [36m</Text>[39m
+              [36m</View>[39m
+            [36m</View>[39m
+          [36m</View>[39m
+        [36m</View>[39m
+      [36m</View>[39m,
+    ]
+
+      920 |     );
+      921 |     await act(async () => {});
+    > 922 |     expect(screen.getByText(/^(No completed documents yet|No fully processed documents yet)$/)).toBeTruthy();
+          |                   ^
+      923 |
+      924 |     const callsBeforeLogout = fetchMock.mock.calls.filter(([u]) =>
+      925 |       String(u).includes("/api/v1/documents"),
+
+      at Object.getByText (src/workflows.test.tsx:922:19)
+      at asyncGeneratorStep (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:3:17)
+      at _next (../../node_modules/@babel/runtime/helpers/asyncToGenerator.js:17:9)
+
+  ● processing status synchronization › WorkspaceDataProvider stops polling immediately on sign-out
+
+    TypeError: Cannot read properties of undefined (reading 'status')
+
+      169 |         newest.map(async (d) => {
+      170 |           const [e, i] = await Promise.all([
+    > 171 |             api.processing(d.id).then((r) => r.processing.status, () => null),
+          |                                                           ^
+      172 |             api.indexingStatus(d.id).then((r) => r.indexing.state, () => null),
+      173 |           ]);
+      174 |           return [d.id, { extraction: e, indexing: i }] as const;
+
+      at status (src/WorkspaceData.tsx:171:59)
+          at async Promise.all (index 0)
+
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 33 passed, 35 total
+Snapshots:   0 total
+Time:        31.141 s
+Ran all test suites.
+npm error Lifecycle script `test` failed with error:
+npm error code 1
+npm error path /home/m-tayyab-aslam/Music/ai-health-wallet/frontend/apps/patient
+npm error workspace @health-wallet/patient@0.1.0
+npm error location /home/m-tayyab-aslam/Music/ai-health-wallet/frontend/apps/patient
+npm error command failed
+npm error command sh -c jest --runInBand

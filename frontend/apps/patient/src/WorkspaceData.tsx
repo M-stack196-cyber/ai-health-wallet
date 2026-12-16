@@ -37,6 +37,15 @@ export interface SessionUpload {
   size?: number;
   at: string;
 }
+/**
+ * Per-record background status, read from the two existing owner-only endpoints:
+ * GET /documents/:id/processing (text extraction) and GET /documents/:id/indexing-status (AI search index).
+ * `null` means the endpoint did not answer (service off or an error); the screen then says "Unavailable", never a guess.
+ */
+export interface RecordStatus {
+  extraction: string | null;
+  indexing: string | null;
+}
 export interface WorkspaceData {
   profile?: Profile;
   /** The first page (up to 100) of the patient's documents. */
@@ -50,6 +59,10 @@ export interface WorkspaceData {
   summaries: SessionSummary[];
   /** Newest first. */
   uploads: SessionUpload[];
+  /** Status of the newest records only (at most STATUS_LIMIT). Loaded once per record and again when `refreshStatuses` is called. No polling. */
+  recordStatus: Record<string, RecordStatus>;
+  statusReady: boolean;
+  refreshStatuses: () => void;
   /** Loads the three lists again, for example after an upload, a delete or a share change. */
   refresh: () => void;
   /** Re-fetches document status from the authoritative documents API. */
@@ -57,6 +70,8 @@ export interface WorkspaceData {
   saveSummary: (summary: { id: string; data: History; sourceCount?: number }) => void;
   addUpload: (upload: { name: string; size?: number }) => void;
 }
+/** How many of the newest records get a status lookup (two small requests each). */
+export const STATUS_LIMIT = 8;
 const empty: WorkspaceData = {
   documents: [],
   documentsMore: false,
@@ -65,6 +80,9 @@ const empty: WorkspaceData = {
   grantsReady: false,
   summaries: [],
   uploads: [],
+  recordStatus: {},
+  statusReady: false,
+  refreshStatuses() { },
   refresh() { },
   refreshDocuments() { },
   saveSummary() { },
@@ -88,6 +106,10 @@ export function WorkspaceDataProvider({
   const [grantsReady, setGrantsReady] = useState(false);
   const [summaries, setSummaries] = useState<SessionSummary[]>([]);
   const [uploads, setUploads] = useState<SessionUpload[]>([]);
+  const [recordStatus, setRecordStatus] = useState<Record<string, RecordStatus>>({});
+  const [statusReady, setStatusReady] = useState(false);
+  const statusKey = useRef("");
+  const statusEpoch = useRef(0);
   const mounted = useRef(true);
   const docsInFlight = useRef(false);
   const docsEpoch = useRef(0);
@@ -125,6 +147,44 @@ export function WorkspaceDataProvider({
         if (epoch === docsEpoch.current) docsInFlight.current = false;
       });
   }, [session, isSessionActive]);
+
+  const loadStatuses = useCallback(
+    (list: MedicalDocument[], force: boolean) => {
+      if (!isSessionActive()) return;
+      const newest = [...list]
+        .sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at))
+        .slice(0, STATUS_LIMIT)
+        .filter((d) => d.processing_status !== "failed");
+      const key = newest.map((d) => d.id).join(",");
+      if (!force && key === statusKey.current) return;
+      statusKey.current = key;
+      const epoch = ++statusEpoch.current;
+      if (!newest.length) {
+        setRecordStatus({});
+        setStatusReady(true);
+        return;
+      }
+      const api = patientApi(session);
+      void Promise.all(
+        newest.map(async (d) => {
+          const [e, i] = await Promise.all([
+            api.processing(d.id).then((r) => r?.processing?.status ?? null).catch(() => null),
+            api.indexingStatus(d.id).then((r) => r?.indexing?.state ?? null).catch(() => null),
+          ]);
+          return [d.id, { extraction: e, indexing: i }] as const;
+        }),
+      ).then((pairs) => {
+        if (!isSessionActive() || epoch !== statusEpoch.current) return;
+        setRecordStatus(Object.fromEntries(pairs));
+        setStatusReady(true);
+      });
+    },
+    [session, isSessionActive],
+  );
+  useEffect(() => {
+    if (documentsReady) loadStatuses(documents, false);
+  }, [documents, documentsReady, loadStatuses]);
+  const refreshStatuses = useCallback(() => loadStatuses(documents, true), [documents, loadStatuses]);
 
   const refresh = useCallback(() => {
     if (!isSessionActive()) return;
@@ -186,6 +246,9 @@ export function WorkspaceDataProvider({
       grantsReady,
       summaries,
       uploads,
+      recordStatus,
+      statusReady,
+      refreshStatuses,
       refresh,
       refreshDocuments,
       saveSummary,
@@ -200,6 +263,9 @@ export function WorkspaceDataProvider({
       grantsReady,
       summaries,
       uploads,
+      recordStatus,
+      statusReady,
+      refreshStatuses,
       refresh,
       refreshDocuments,
       saveSummary,

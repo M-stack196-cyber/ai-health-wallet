@@ -1,0 +1,4 @@
+
+> health-wallet-frontends@0.1.0 typecheck
+> tsc --noEmit -p packages/api && tsc --noEmit -p apps/doctor && tsc --noEmit -p apps/admin && tsc --noEmit -p apps/patient
+

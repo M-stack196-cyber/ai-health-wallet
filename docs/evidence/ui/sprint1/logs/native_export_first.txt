@@ -1,0 +1,18 @@
+env: load .env.local .env
+env: export EXPO_PUBLIC_API_BASE_URL EXPO_PUBLIC_API_URL
+Expo Autolinking module resolution enabled
+Starting Metro Bundler
+
+iOS Bundled 12450ms apps/patient/index.ts (792 modules)
+Android Bundled 18705ms apps/patient/index.ts (791 modules)
+
+› ios bundles (1):
+_expo/static/js/ios/index-d65278df2109d7e1ab77732ef0e5d44c.hbc (2.1MB)
+
+› android bundles (1):
+_expo/static/js/android/index-f621692cbc6e06aaacfa71846f9b7071.hbc (2.1MB)
+
+› Files (1):
+metadata.json (244B)
+
+Exported: /tmp/claude-1000/s/984274914343/scratchpad/native-export

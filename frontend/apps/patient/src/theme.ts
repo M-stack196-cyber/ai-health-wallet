@@ -1,7 +1,7 @@
 // Design tokens for the patient app. Values come from the HealthWallet reference design (light and dark palettes).
 // Everything here is plain React Native: no CSS files and no web-only libraries. The theme follows the system
 // setting through React Native's useColorScheme, on web and on phones.
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Platform, useColorScheme } from "react-native";
 
 export interface Theme {
@@ -20,6 +20,8 @@ export interface Theme {
   brandInk: string;
   brandSoft: string;
   brandText: string;
+  /** Jade highlight used sparingly: AI entry points, active indicators, chart emphasis. */
+  accent: string;
   panelBg: string;
   panelInk: string;
   panelInk2: string;
@@ -39,24 +41,25 @@ export interface Theme {
 
 export const light: Theme = {
   dark: false,
-  bg: "#F2F6F4",
+  bg: "#F5F8F6",
   surface: "#FFFFFF",
-  surface2: "#E9F0EC",
+  surface2: "#EBF1EE",
   surface3: "#DDE8E2",
   ink: "#10241D",
   ink2: "#465A53",
   ink3: "#5F716A",
   line: "#DAE4DF",
   lineStrong: "#BFCFC7",
-  brand: "#1C6A55",
-  brandHover: "#155744",
+  brand: "#196C5C",
+  brandHover: "#125649",
   brandInk: "#FFFFFF",
-  brandSoft: "#E0EEE8",
-  brandText: "#155744",
-  panelBg: "#0F3A2F",
+  brandSoft: "#DDF3E7",
+  brandText: "#125649",
+  accent: "#4DBE97",
+  panelBg: "#0F3028",
   panelInk: "#EAF5F0",
   panelInk2: "#A9C9BC",
-  panelCard: "#16493C",
+  panelCard: "#17463A",
   panelLine: "#25594A",
   ok: "#17704A",
   okSoft: "#E2F2E9",
@@ -86,6 +89,7 @@ export const dark: Theme = {
   brandInk: "#04211A",
   brandSoft: "#173A31",
   brandText: "#73D3B0",
+  accent: "#4DBE97",
   panelBg: "#0A2A22",
   panelInk: "#EAF5F0",
   panelInk2: "#9DC1B3",
@@ -103,10 +107,46 @@ export const dark: Theme = {
   scrim: "rgba(0,0,0,0.6)",
 };
 
+// Theme preference. "system" follows the device; "light" and "dark" are chosen by the person with the header button.
+// It is kept in memory only (this app writes nothing to browser storage), so a reload returns to "system".
+export type ThemePreference = "system" | "light" | "dark";
+let preference: ThemePreference = "system";
+const listeners = new Set<() => void>();
+export function setThemePreference(next: ThemePreference) {
+  preference = next;
+  listeners.forEach((l) => l());
+}
+export function useThemePreference(): ThemePreference {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => preference,
+    () => "system" as ThemePreference,
+  );
+}
+
 /** The active palette. Works without a provider, so every component and every test can call it. */
 export function useTheme(): Theme {
-  return useColorScheme() === "dark" ? dark : light;
+  const system = useColorScheme();
+  const chosen = useThemePreference();
+  const isDark = chosen === "system" ? system === "dark" : chosen === "dark";
+  return isDark ? dark : light;
 }
+
+/** Spacing scale (4-point grid). Use these instead of loose numbers in new screens. */
+export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
+/** Type scale. Sizes in px with their line heights; display uses the display font, the rest the body font. */
+export const typeScale = {
+  display: { fontSize: 36, lineHeight: 42, letterSpacing: -0.9 },
+  h1: { fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
+  h2: { fontSize: 22, lineHeight: 28, letterSpacing: -0.3 },
+  h3: { fontSize: 17, lineHeight: 24, letterSpacing: -0.1 },
+  body: { fontSize: 15, lineHeight: 22, letterSpacing: 0 },
+  small: { fontSize: 13, lineHeight: 19, letterSpacing: 0 },
+  micro: { fontSize: 11, lineHeight: 16, letterSpacing: 0.6 },
+} as const;
 
 export const radius = { sm: 8, md: 12, lg: 16, xl: 22 } as const;
 

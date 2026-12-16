@@ -1,0 +1,98 @@
+{
+ "label": "before",
+ "when": "2026-12-16T10:55:14.104Z",
+ "widths": [
+  {
+   "width": 320,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 360,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 375,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 390,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 414,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 430,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 600,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 768,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 1
+  },
+  {
+   "width": 820,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 1
+  },
+  {
+   "width": 1024,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 1280,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 1366,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 1440,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 1920,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  },
+  {
+   "width": 2560,
+   "overflowX": 0,
+   "bodyOverflowX": 0,
+   "controlsUnder24px": 0
+  }
+ ],
+ "pageErrors_light": [],
+ "pageErrors_dark": []
+}

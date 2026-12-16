@@ -16,15 +16,18 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { grantState } from "@health-wallet/api";
 import { Icon, type IconName } from "./Icon";
 import { Field, Pill, useStyles } from "./ui";
-import { formatBytes, initialsOf } from "./format";
+import { initialsOf } from "./format";
 import { useWorkspaceData } from "./WorkspaceData";
 import {
   focusRing,
   fonts,
   radius,
+  setThemePreference,
   shadow,
   useTheme,
+  useThemePreference,
   type Theme,
+  type ThemePreference,
 } from "./theme";
 
 export interface NavItem {
@@ -207,7 +210,6 @@ function Navigation({
     Records: records,
     Sharing: shares,
   };
-  const bytes = data.documents.reduce((sum, d) => sum + d.size_bytes, 0);
   const name = data.profile?.full_name;
   return (
     <View style={{ flex: 1 }}>
@@ -272,43 +274,27 @@ function Navigation({
         ))}
       </ScrollView>
       <View style={{ gap: 12, paddingTop: 12 }}>
-        {/* How many files the app has loaded and their size. There is no storage limit to measure against, so the line is decoration. */}
+        {/* Privacy note. States only what the backend design provides: originals are stored privately and shared only by the patient's choice. */}
         {!collapsed && (
           <View
             style={{
-              gap: 8,
+              gap: 6,
               padding: 14,
               borderRadius: radius.md,
-              backgroundColor: t.surface2,
+              backgroundColor: t.brandSoft,
             }}
           >
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <Icon name="shield" size={18} color={t.brandText} />
-              <Text
-                style={{
-                  fontFamily: fonts.body,
-                  fontSize: 14,
-                  fontWeight: "700",
-                  color: t.ink,
-                }}
-              >
-                Originals kept private
+              <Text style={{ fontFamily: fonts.body, fontSize: 14, fontWeight: "700", color: t.brandText }}>
+                Private by design
               </Text>
             </View>
-            <Text style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}>
+            <Text style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: t.ink2 }}>
               {data.documentsReady
-                ? `${data.documents.length}${data.documentsMore ? "+" : ""} files · ${formatBytes(bytes)} loaded`
-                : "Loading your files…"}
+                ? `${data.documents.length}${data.documentsMore ? "+" : ""} ${data.documents.length === 1 && !data.documentsMore ? "record" : "records"}. Only you decide who sees them.`
+                : "Only you decide who sees your records."}
             </Text>
-            <View
-              aria-hidden
-              style={{
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: t.brand,
-                opacity: 0.85,
-              }}
-            />
           </View>
         )}
         <View
@@ -427,6 +413,41 @@ function IconButton({
       ]}
     >
       <Icon name={name} size={22} color={t.ink} />
+    </Pressable>
+  );
+}
+
+const NEXT_THEME: Record<ThemePreference, ThemePreference> = { system: "light", light: "dark", dark: "system" };
+const THEME_NAME: Record<ThemePreference, string> = { system: "Match device", light: "Light", dark: "Dark" };
+const THEME_ICON: Record<ThemePreference, IconName> = { system: "monitor", light: "sun", dark: "moon" };
+/** One button that steps through Match device, Light and Dark. Memory only: a reload returns to Match device. */
+function ThemeButton() {
+  const t = useTheme();
+  const pref = useThemePreference();
+  const next = NEXT_THEME[pref];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`Theme: ${THEME_NAME[pref]}. Switch to ${THEME_NAME[next]}`}
+      onPress={() => setThemePreference(next)}
+      style={(state) => {
+        const s = state as { hovered?: boolean; focused?: boolean };
+        return [
+          {
+            width: 44,
+            height: 44,
+            borderRadius: radius.md,
+            borderWidth: 1,
+            borderColor: t.line,
+            backgroundColor: s.hovered ? t.surface2 : t.surface,
+            alignItems: "center" as const,
+            justifyContent: "center" as const,
+          },
+          s.focused && focusRing(t),
+        ];
+      }}
+    >
+      <Icon name={THEME_ICON[pref]} size={20} color={t.ink} />
     </Pressable>
   );
 }
@@ -675,6 +696,7 @@ export function AppShell({
             </View>
             <View style={{ flex: 1 }} />
             {wide && <SearchBar onSearch={onSearch} />}
+            <ThemeButton />
             <View style={{ alignSelf: "center", flexShrink: 0 }}>
               <Pill tone="high">Development</Pill>
             </View>
@@ -689,6 +711,7 @@ export function AppShell({
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{
             padding: wide ? (width >= 1024 ? 28 : 20) : 16,
+            paddingTop: wide ? 20 : 14,
             paddingBottom: wide ? 40 : 24,
           }}
         >
@@ -696,7 +719,7 @@ export function AppShell({
             role="main"
             style={{
               width: "100%",
-              maxWidth: 1240,
+              maxWidth: 1360,
               alignSelf: "center",
               gap: 18,
             }}

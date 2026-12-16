@@ -1,0 +1,43 @@
+✖ SD-01 dashboard shows the real sections and real record status, with one page-level h1-style greeting (4920.836489ms)
+✔ SD-02 theme button cycles Match device, Light, Dark and changes the page colours (3362.812001ms)
+✔ SD-03 no horizontal overflow and no tiny controls from 320 to 2560 wide, in both themes (14110.055283ms)
+a11y light {"checked":{"fields":1,"buttons":37,"textElements":135,"focusable":38},"lowestContrast":4.84,"issues":[]}
+a11y dark {"checked":{"fields":1,"buttons":37,"textElements":135,"focusable":38},"lowestContrast":6.17,"issues":[]}
+✔ SD-04 accessibility scan: labels, names, contrast reference (light and dark) (6062.135233ms)
+✔ SD-05 keyboard: Tab reaches the primary actions and shows a visible focus ring (3045.684846ms)
+✖ SD-06 quick action opens Upload and the browser tab keeps working (no script errors) (33131.885475ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 4
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 66271.06119
+
+✖ failing tests:
+
+test at tests/patient.dashboard.browser.ts:1:1376
+✖ SD-01 dashboard shows the real sections and real record status, with one page-level h1-style greeting (4920.836489ms)
+  AssertionError [ERR_ASSERTION]: dashboard has: Records assistant
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/patient.dashboard.browser.ts:33:14)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests/patient.dashboard.browser.ts:1:4240
+✖ SD-06 quick action opens Upload and the browser tab keeps working (no script errors) (33131.885475ms)
+  locator.waitFor: Timeout 30000ms exceeded.
+  Call log:
+    - waiting for getByText('Choose PDF, JPG, JPEG or PNG').first() to be visible
+  
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/patient.dashboard.browser.ts:88:66) {
+    name: 'TimeoutError',
+    log: [ "  - waiting for getByText('Choose PDF, JPG, JPEG or PNG').first() to be visible" ]
+  }

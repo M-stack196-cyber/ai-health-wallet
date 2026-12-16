@@ -1,0 +1,39 @@
+
+> health-wallet-frontends@0.1.0 test
+> node --import tsx tests/client.test.ts
+
+✔ patient login stores only refresh credential; restored session rotates and logout clears secure storage (48.939448ms)
+✔ patient concurrent renewal is single-flight and rejected refresh clears credentials (20.87351ms)
+[API request failed] { status: 401 }
+✔ restoration cannot retain invalid/revoked refresh and reset invalidates the local session (10.449286ms)
+[API request failed] { status: 403 }
+[API request failed] { status: 401 }
+✔ doctor denial clears token, aborts in-flight work, and stale response cannot resurrect data (3.389923ms)
+✔ doctor expiry clears session without another request (45.815528ms)
+[API request failed] { status: 403 }
+[API request failed] { status: 0 }
+✔ public OTP failure does not grant access; timeout/network failure normalized (6.016343ms)
+✔ safe QR/link references, category/filter encoding, exact selected scope and upload validation (3.433558ms)
+✔ account deletion request posts only the password and the exact confirmation to the patient route (1.359011ms)
+✔ central API contracts cover auth, guardian, document lifecycle, summaries, timeline, RAG and grants (5.374211ms)
+✔ display helpers preserve truthful grant status and search only supplied scope (0.548916ms)
+✔ Expo CLI patched Zod preserves plugin parsing and MCP command schema contract (1839.190924ms)
+✔ unknown native/server exception details are never presented to users (0.702564ms)
+✔ API failure logs exclude server, transport, and uploaded-file details (2.741502ms)
+✔ secure storage failure prevents a retained patient session (2.1891ms)
+[API request failed] { status: 401 }
+[API request failed] { status: 403 }
+[API request failed] { status: 401 }
+[API request failed] { status: 401 }
+✔ admin session keeps the token in memory only, ends with a stated reason at expiry, and a role denial does not sign the admin out (1157.99246ms)
+✔ admin client builds only reviewed admin paths, sends no body on actions, and turns failures into plain messages (4.600477ms)
+✔ admin client builds only reviewed paths for status, settings, rules, health and audit; rule requests carry no approval field (11.235019ms)
+✔ admin form checks explain problems in plain words before anything is sent, and backend refusals have their own messages (4.333116ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60153.963498

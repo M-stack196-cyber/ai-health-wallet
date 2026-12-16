@@ -168,6 +168,11 @@ export function patientApi(client: ApiClient) {
         "POST",
         {},
       ),
+    /** State and time only (backend contract M08-023, PROPOSED): pending, processing, indexed, retry_scheduled, failed or stale. */
+    indexingStatus: (documentId: string) =>
+      client.request<{ indexing: { state: string; indexed_at: string | null } }>(
+        root + "/documents/" + id(documentId) + "/indexing-status",
+      ),
     summary: (documentId: string) =>
       client.request<{ summary: Summary }>(
         root + "/documents/" + id(documentId) + "/summary",

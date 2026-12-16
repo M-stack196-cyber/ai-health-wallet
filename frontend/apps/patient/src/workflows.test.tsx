@@ -835,11 +835,12 @@ describe("processing status synchronization", () => {
     );
 
     await act(async () => {});
-    expect(screen.getByText(/^(No completed documents yet|No fully processed documents yet)$/)).toBeTruthy();
+    // Home never infers completion from the list status: nothing may claim the text was extracted when the status request gave no answer.
+    expect(screen.queryByText("Text extracted")).toBeNull();
     expect(screen.getByText(/Uploaded · Document processing/)).toBeTruthy();
 
     const callsAfterMount = fetchMock.mock.calls.filter(([u]) =>
-      String(u).includes("/api/v1/documents"),
+      /\/api\/v1\/documents(\?|$)/.test(String(u)),
     ).length;
 
     // Document-list status remains authoritative.
@@ -850,11 +851,12 @@ describe("processing status synchronization", () => {
     });
 
     const callsLater = fetchMock.mock.calls.filter(([u]) =>
-      String(u).includes("/api/v1/documents"),
+      /\/api\/v1\/documents(\?|$)/.test(String(u)),
     ).length;
 
     expect(callsLater).toBe(callsAfterMount);
-    expect(screen.getByText(/^(No completed documents yet|No fully processed documents yet)$/)).toBeTruthy();
+    // Home never infers completion from the list status: nothing may claim the text was extracted when the status request gave no answer.
+    expect(screen.queryByText("Text extracted")).toBeNull();
     expect(screen.getByText(/Uploaded · Document processing/)).toBeTruthy();
 
     session.clear();
@@ -919,10 +921,11 @@ describe("processing status synchronization", () => {
       </WorkspaceDataProvider>,
     );
     await act(async () => {});
-    expect(screen.getByText(/^(No completed documents yet|No fully processed documents yet)$/)).toBeTruthy();
+    // Home never infers completion from the list status: nothing may claim the text was extracted when the status request gave no answer.
+    expect(screen.queryByText("Text extracted")).toBeNull();
 
     const callsBeforeLogout = fetchMock.mock.calls.filter(([u]) =>
-      String(u).includes("/api/v1/documents"),
+      /\/api\/v1\/documents(\?|$)/.test(String(u)),
     ).length;
 
     act(() => {
@@ -934,7 +937,7 @@ describe("processing status synchronization", () => {
     });
 
     const callsAfterLogout = fetchMock.mock.calls.filter(([u]) =>
-      String(u).includes("/api/v1/documents"),
+      /\/api\/v1\/documents(\?|$)/.test(String(u)),
     ).length;
     expect(callsAfterLogout).toBe(callsBeforeLogout);
   });

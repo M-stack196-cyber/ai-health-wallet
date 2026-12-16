@@ -1,0 +1,39 @@
+
+> health-wallet-frontends@0.1.0 test:mobile
+> npm run test -w @health-wallet/patient
+
+
+> @health-wallet/patient@0.1.0 test
+> jest --runInBand
+
+  console.warn
+    An error occurred in the <RecordDetail> component.
+    
+    Consider adding an error boundary to your tree to customize error handling behavior.
+    Visit https://react.dev/link/error-boundaries to learn more about error boundaries.
+
+      at defaultOnUncaughtError (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6675:15)
+      at logUncaughtError (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6735:11)
+      at runWithFiberInDEV (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2506:13)
+      at lane.callback (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:6765:9)
+      at callCallback (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:4878:16)
+      at commitCallbacks (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:4898:11)
+      at runWithFiberInDEV (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:2506:13)
+      at commitLayoutEffectOnFiber (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:10825:15)
+      at flushLayoutEffects (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14735:15)
+      at completeRoot (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:14636:38)
+      at completeRootWhenReady (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13350:7)
+      at performWorkOnRoot (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:13296:15)
+      at performWorkOnRootViaSchedulerTask (../../node_modules/react-test-renderer/cjs/react-test-renderer.development.js:3124:7)
+      at Immediate.performWorkUntilDeadline [as _onImmediate] (../../node_modules/react-test-renderer/node_modules/scheduler/cjs/scheduler.native.development.js:45:48)
+
+  console.log
+    R8_MOBILE_A11Y screens=sign in,Verify email,library,upload,timeline,rag,sharing,profile controls=15
+
+      at Object.log (src/workflows.test.tsx:769:11)
+
+Test Suites: 1 passed, 1 total
+Tests:       35 passed, 35 total
+Snapshots:   0 total
+Time:        7.251 s, estimated 14 s
+Ran all test suites.

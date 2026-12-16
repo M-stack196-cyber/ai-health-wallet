@@ -14,24 +14,20 @@ import {
   Button,
   Card,
   EmptyState,
-  Eyebrow,
   Pill,
-  RecordBadge,
   Skeleton,
-  Title,
 } from "./ui";
+import { medicalNotice } from "@health-wallet/api";
 import {
   categoryLook,
-  fileKind,
-  formatBytes,
   formatDateTime,
   formatDisplayDate,
-  formatDocSubtitle,
   greeting,
   longDate,
 } from "./format";
-import { focusRing, fonts, radius, shadow, useTheme } from "./theme";
-import { useWorkspaceData } from "./WorkspaceData";
+import { focusRing, fonts, radius, shadow, typeScale, useTheme } from "./theme";
+import { STATUS_LIMIT, useWorkspaceData } from "./WorkspaceData";
+import { Fact, Meter, StatusChip, extractionChip, indexingChip } from "./design";
 
 type Preset = { category?: Category; search?: string };
 
@@ -138,305 +134,6 @@ function LinkButton({
 }
 
 /** Rich Stat/Metric Card component for clinical KPI metrics. Preserves exact accessibility labels for tests. */
-function StatCard({
-  value,
-  label,
-  subtitle,
-  icon,
-  tone = "brand",
-  basis,
-  onPress,
-}: {
-  value: string;
-  label: string;
-  subtitle?: string;
-  icon: IconName;
-  tone?: "brand" | "ok" | "high" | "low";
-  basis?: string;
-  onPress: () => void;
-}) {
-  const t = useTheme();
-  const toneBg =
-    tone === "ok" ? t.okSoft : tone === "high" ? t.highSoft : tone === "low" ? t.lowSoft : t.brandSoft;
-  const toneFg =
-    tone === "ok" ? t.ok : tone === "high" ? t.high : tone === "low" ? t.low : t.brandText;
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${value} ${label}`}
-      onPress={onPress}
-      style={(state) => {
-        const h = state as { hovered?: boolean; focused?: boolean; pressed?: boolean };
-        return [
-          {
-            flexGrow: 1,
-            flexShrink: 1,
-            flexBasis: basis ?? "46%",
-            minWidth: 130,
-            minHeight: 130,
-            padding: 16,
-            borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: h.hovered ? t.brand : t.line,
-            backgroundColor: h.hovered ? t.surface2 : t.surface,
-            gap: 12,
-            justifyContent: "space-between",
-            transform: [{ scale: h.pressed ? 0.98 : 1 }],
-          },
-          shadow(t, "sm"),
-          h.focused && focusRing(t),
-        ];
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View
-          style={{
-            width: 36,
-            height: 36,
-            borderRadius: 11,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: toneBg,
-          }}
-        >
-          <Icon name={icon} size={16} color={toneFg} />
-        </View>
-        <Icon name="arrowUpRight" size={14} color={t.ink3} />
-      </View>
-      <View style={{ gap: 2 }}>
-        <Text
-          style={{
-            fontFamily: fonts.display,
-            fontSize: 28,
-            lineHeight: 34,
-            fontWeight: "700",
-            color: t.ink,
-            letterSpacing: -0.5,
-          }}
-        >
-          {value}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={{
-            fontFamily: fonts.body,
-            fontSize: 13,
-            fontWeight: "600",
-            color: t.ink2,
-          }}
-        >
-          {label}
-        </Text>
-        {!!subtitle && (
-          <Text
-            numberOfLines={1}
-            style={{
-              fontFamily: fonts.body,
-              fontSize: 11.5,
-              color: t.ink3,
-            }}
-          >
-            {subtitle}
-          </Text>
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
-function DocRow({
-  d,
-  first,
-  onOpen,
-}: {
-  d: MedicalDocument;
-  first: boolean;
-  onOpen: () => void;
-}) {
-  const t = useTheme();
-  const wide = useWindowDimensions().width >= 1060;
-  const look = categoryLook(t, d.category);
-  const formattedDate = formatDisplayDate(d.document_date ?? d.uploaded_at);
-  const isCompleted = d.processing_status === "completed";
-  const isFailed = d.processing_status === "failed";
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={"Open " + d.original_filename}
-      onPress={onOpen}
-      style={(state) => {
-        const h = state as { hovered?: boolean; focused?: boolean; pressed?: boolean };
-        return [
-          {
-            flexDirection: "row" as const,
-            alignItems: "center" as const,
-            gap: 16,
-            paddingVertical: 14,
-            paddingHorizontal: 20,
-            borderTopWidth: first ? 0 : 1,
-            borderColor: t.line,
-            backgroundColor: h.hovered ? t.surface2 : "transparent",
-            transform: [{ scale: h.pressed ? 0.995 : 1 }],
-          },
-          h.focused && focusRing(t, -3),
-        ];
-      }}
-    >
-      {wide ? (
-        <>
-          {/* 1: Category Icon + Title & file metadata */}
-          <View
-            style={{
-              flex: 1.5,
-              minWidth: 0,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 14,
-            }}
-          >
-            <View
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 12,
-                alignItems: "center",
-                justifyContent: "center",
-                backgroundColor: look.box,
-                flexShrink: 0,
-              }}
-            >
-              <Icon name={look.icon} size={20} color={look.ink} />
-            </View>
-            <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-              <Text
-                numberOfLines={1}
-                style={{
-                  fontFamily: fonts.body,
-                  fontSize: 15,
-                  fontWeight: "700",
-                  color: t.ink,
-                }}
-              >
-                {d.original_filename}
-              </Text>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Text
-                  numberOfLines={1}
-                  style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
-                >
-                  {formatDocSubtitle(d.content_type, d.size_bytes)}
-                </Text>
-                {isCompleted ? (
-                  <Pill tone="ok" icon="checkCircle">Processed</Pill>
-                ) : isFailed ? (
-                  <Pill tone="danger" icon="alertCircle">Needs review</Pill>
-                ) : (
-                  <Pill tone="high" icon="clock">Processing</Pill>
-                )}
-              </View>
-            </View>
-          </View>
-
-          {/* 2: Hospital / Lab name */}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              numberOfLines={1}
-              style={{ fontFamily: fonts.body, fontSize: 13.5, color: t.ink2 }}
-            >
-              {d.hospital_name}
-            </Text>
-          </View>
-
-          {/* 3 & 4: Category badge pill + Formatted Date + Chevron */}
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 14,
-              flexShrink: 0,
-            }}
-          >
-            <RecordBadge category={d.category} />
-            <Text
-              style={{
-                fontFamily: fonts.body,
-                fontSize: 13,
-                color: t.ink2,
-                minWidth: 85,
-                textAlign: "right",
-              }}
-            >
-              {formattedDate}
-            </Text>
-            <Icon name="chevron" size={16} color={t.ink3} />
-          </View>
-        </>
-      ) : (
-        <>
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: look.box,
-            }}
-          >
-            <Icon name={look.icon} size={20} color={look.ink} />
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-            <Text
-              numberOfLines={1}
-              style={{
-                fontFamily: fonts.body,
-                fontSize: 15,
-                fontWeight: "700",
-                color: t.ink,
-              }}
-            >
-              {d.original_filename}
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
-            >
-              {[formatDocSubtitle(d.content_type, d.size_bytes), d.hospital_name]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                gap: 6,
-                alignItems: "center",
-              }}
-            >
-              <RecordBadge category={d.category} />
-              {isCompleted ? (
-                <Pill tone="ok" icon="checkCircle">Processed</Pill>
-              ) : isFailed ? (
-                <Pill tone="danger" icon="alertCircle">Needs review</Pill>
-              ) : (
-                <Pill tone="high" icon="clock">Processing</Pill>
-              )}
-              <Text
-                style={{ fontFamily: fonts.body, fontSize: 13, color: t.ink2 }}
-              >
-                {formattedDate}
-              </Text>
-            </View>
-          </View>
-          <Icon name="chevron" size={18} color={t.ink3} />
-        </>
-      )}
-    </Pressable>
-  );
-}
-
 export function HomePanel({
   onNavigate,
   onOpenRecord,
@@ -448,42 +145,38 @@ export function HomePanel({
   const t = useTheme();
   const viewportWidth = useWindowDimensions().width;
   const wide = viewportWidth >= 1180;
+  const mid = viewportWidth >= 760;
   const compactPhone = viewportWidth < 360;
-  const phoneGrid = viewportWidth >= 360 && viewportWidth < 900;
-  const statBasis = wide
-    ? "18%"
-    : phoneGrid
-      ? "47%"
-      : compactPhone
-        ? "100%"
-        : "30%";
   const data = useWorkspaceData();
   const docs = data.documents;
   const ready = data.documentsReady;
   const plus = data.documentsMore ? "+" : "";
-  // Counts are based on the currently loaded document set.
-  // Mark every category as potentially incomplete when more pages exist.
-  const count = (n: number) =>
-    ready ? String(n) + plus : "–";
+  const count = (n: number) => (ready ? String(n) + plus : "–");
   const labs = docs.filter((d) => d.category === "lab_report").length;
-  const prescriptions = docs.filter(
-    (d) => d.category === "prescription",
-  ).length;
+  const prescriptions = docs.filter((d) => d.category === "prescription").length;
   const others = docs.length - labs - prescriptions;
   const hospitals = new Set(docs.map((d) => d.hospital_name)).size;
-  const activeShares = data.grants.filter(
-    (g) => grantState(g) === "Active",
-  ).length;
+  const activeGrants = data.grants.filter((g) => grantState(g) === "Active");
+  const activeShares = activeGrants.length;
   const firstName = data.profile?.full_name.split(/\s+/)[0];
-  const newest = [...docs].sort((a, b) =>
-    b.uploaded_at.localeCompare(a.uploaded_at),
-  );
+  const newest = [...docs].sort((a, b) => b.uploaded_at.localeCompare(a.uploaded_at));
   const summary = data.summaries[0];
-  const highlightFor = (id: string) =>
-    summary?.data.entries.find((e) => e.source_document_id === id)?.text;
-  const processed = newest
-    .filter((d) => d.processing_status === "completed")
-    .slice(0, 3);
+  const dated = [...docs].sort((a, b) =>
+    (b.document_date ?? b.uploaded_at).localeCompare(a.document_date ?? a.uploaded_at),
+  );
+  const failed = docs.filter((d) => d.processing_status === "failed").length;
+
+  // Real per-record status for the newest records (see WorkspaceData). No value here is guessed.
+  const checked = newest.slice(0, STATUS_LIMIT).filter((d) => data.recordStatus[d.id]);
+  const indexedCount = checked.filter((d) => data.recordStatus[d.id]?.indexing === "indexed").length;
+  const indexingBusy = checked.filter((d) =>
+    ["processing", "retry_scheduled"].includes(data.recordStatus[d.id]?.indexing ?? ""),
+  ).length;
+  const indexingUnknown = checked.filter((d) => data.recordStatus[d.id]?.indexing === null).length;
+  const indexingProblem = checked.filter((d) =>
+    ["failed", "stale"].includes(data.recordStatus[d.id]?.indexing ?? ""),
+  ).length;
+  const indexingWaiting = checked.length - indexedCount - indexingBusy - indexingUnknown - indexingProblem;
 
   // One merged, newest-first feed from real timestamps: uploads, summaries opened this session, share events.
   type Activity = { at: string; icon: IconName; title: string; detail: string; tone: "brand" | "ok" | "high" | "danger" };
@@ -498,475 +191,385 @@ export function HomePanel({
       tone: d.processing_status === "completed" ? "ok" : d.processing_status === "failed" ? "danger" : "high",
     });
   for (const s of data.summaries)
-    feed.push({
-      at: s.at,
-      icon: "summaries",
-      title: "History summary",
-      detail: "Opened in this session",
-      tone: "brand",
-    });
+    feed.push({ at: s.at, icon: "summaries", title: "History summary", detail: "Opened in this session", tone: "brand" });
   for (const g of data.grants) {
     const kind = g.sharing_method === "qr_code" ? "QR share" : "Link share";
-    feed.push({
-      at: g.created_at,
-      icon: "share",
-      title: kind + " created",
-      detail: "Expires " + formatDisplayDate(g.expires_at),
-      tone: "brand",
-    });
+    feed.push({ at: g.created_at, icon: "share", title: kind + " created", detail: "Expires " + formatDisplayDate(g.expires_at), tone: "brand" });
     if (g.revoked_at)
-      feed.push({
-        at: g.revoked_at,
-        icon: "x",
-        title: kind + " revoked",
-        detail: "Access ended",
-        tone: "danger",
-      });
+      feed.push({ at: g.revoked_at, icon: "x", title: kind + " revoked", detail: "Access ended", tone: "danger" });
     else if (Date.parse(g.expires_at) <= now)
-      feed.push({
-        at: g.expires_at,
-        icon: "clock2",
-        title: kind + " expired",
-        detail: "Access ended",
-        tone: "high",
-      });
+      feed.push({ at: g.expires_at, icon: "clock2", title: kind + " expired", detail: "Access ended", tone: "high" });
   }
   feed.sort((a, b) => b.at.localeCompare(a.at));
 
-  const row = (left: ReactNode, right: ReactNode) => (
-    <View
-      style={{
-        flexDirection: wide ? "row" : "column",
-        gap: 16,
-        alignItems: "flex-start",
-      }}
-    >
-      <View
-        style={{
-          flex: wide ? 7 : undefined,
-          width: wide ? undefined : "100%",
-          minWidth: 0,
-        }}
-      >
-        {left}
-      </View>
-      <View
-        style={{
-          flex: wide ? 5 : undefined,
-          width: wide ? undefined : "100%",
-          minWidth: 0,
-        }}
-      >
-        {right}
-      </View>
+  const columns = (left: ReactNode, right: ReactNode, leftFlex = 7, rightFlex = 5) => (
+    <View style={{ flexDirection: wide ? "row" : "column", gap: 16, alignItems: "stretch" }}>
+      <View style={{ flex: wide ? leftFlex : undefined, width: wide ? undefined : "100%", minWidth: 0 }}>{left}</View>
+      <View style={{ flex: wide ? rightFlex : undefined, width: wide ? undefined : "100%", minWidth: 0 }}>{right}</View>
     </View>
   );
 
+  const statusSentence = !ready
+    ? "Loading your records…"
+    : !docs.length
+      ? "Your vault is empty. Upload a report to get started."
+      : [
+          `${docs.length}${plus} ${docs.length === 1 && !plus ? "record" : "records"} saved privately`,
+          data.statusReady && checked.length
+            ? `${indexedCount} of ${checked.length} newest searchable by AI`
+            : "",
+          data.grantsReady ? `${activeShares} active ${activeShares === 1 ? "share" : "shares"}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
+
+  const quick: [IconName, string, string, string, Preset?][] = [
+    ["upload", "Upload", "Add a report", "Upload"],
+    ["records", "Records", "Browse files", "Records"],
+    ["ask", "Ask AI", "Ask a question", "Ask records"],
+    ["timeline", "Timeline", "By date", "Timeline"],
+    ["summaries", "Summaries", "Reports", "Summaries"],
+    ["share", "Share", "Control access", "Sharing"],
+  ];
+  const quickBasis = wide ? "15.5%" : mid ? "31%" : compactPhone ? "100%" : "47%";
+
   return (
     <>
-      {/* 1. HERO & GREETING HEADER */}
+      {/* 1. COMMAND HEADER: who, when, one honest status sentence, and the two most common actions */}
       <View
-        style={[
-          {
-            borderRadius: radius.xl,
-            borderWidth: 1,
-            borderColor: t.lineStrong,
-            backgroundColor: t.panelBg,
-            padding: wide ? 28 : compactPhone ? 14 : viewportWidth < 900 ? 16 : 20,
-            gap: viewportWidth < 900 ? 14 : 20,
-            overflow: "hidden",
-            position: "relative",
-          },
-          shadow(t, "lg"),
-        ]}
+        style={{
+          flexDirection: mid ? "row" : "column",
+          alignItems: mid ? "flex-end" : "stretch",
+          justifyContent: "space-between",
+          gap: 16,
+          paddingTop: 4,
+        }}
       >
-        {/* Subtle decorative glow element */}
-        <View
-          aria-hidden
-          style={{
-            position: "absolute",
-            top: -40,
-            right: -40,
-            width: 180,
-            height: 180,
-            borderRadius: 90,
-            backgroundColor: t.brand,
-            opacity: t.dark ? 0.12 : 0.08,
-          }}
-        />
-
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
-          <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-              <View
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: t.ok,
-                }}
-              />
-              <Text
-                style={{
-                  fontFamily: fonts.mono,
-                  fontSize: 12,
-                  fontWeight: "600",
-                  color: t.panelInk2,
-                  letterSpacing: 0.5,
-                  textTransform: "uppercase",
-                }}
-              >
-                {longDate()}
-              </Text>
-              <Pill tone="ok" icon="shield">Encrypted Vault</Pill>
-            </View>
-            <Text
-              accessibilityRole="header"
-              style={{
-                fontFamily: fonts.display,
-                fontSize: wide ? 32 : compactPhone ? 22 : 26,
-                lineHeight: wide ? 38 : compactPhone ? 28 : 32,
-                fontWeight: "700",
-                color: t.panelInk,
-                letterSpacing: -0.6,
-              }}
-            >
-              {firstName ? `${greeting()}, ${firstName}` : greeting()}
-            </Text>
-            <Text
-              style={{
-                fontFamily: fonts.body,
-                fontSize: 14.5,
-                lineHeight: 22,
-                color: t.panelInk2,
-                maxWidth: 620,
-              }}
-            >
-              Keep your health records organized and choose exactly what to share.
-            </Text>
-          </View>
-          <View
+        <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+          <Text
             style={{
-              flexDirection: compactPhone ? "column" : "row",
-              flexWrap: "wrap",
-              gap: 10,
-              width: wide ? undefined : "100%",
-              alignSelf: wide ? "flex-start" : "stretch",
+              fontFamily: fonts.mono,
+              fontSize: typeScale.micro.fontSize + 1,
+              fontWeight: "600",
+              color: t.ink3,
+              letterSpacing: 0.6,
+              textTransform: "uppercase",
             }}
           >
-            <View style={{ flexGrow: wide ? 0 : 1, minWidth: compactPhone ? undefined : 148 }}>
-              <Button
-                title="Ask your records"
-                variant="secondary"
-                icon="ask"
-                onPress={() => onNavigate("Ask records")}
-              />
-            </View>
-            <View style={{ flexGrow: wide ? 0 : 1, minWidth: compactPhone ? undefined : 148 }}>
-              <Button
-                title="Upload a record"
-                icon="upload"
-                onPress={() => onNavigate("Upload")}
-              />
-            </View>
-          </View>
-        </View>
-
-        {/* 2. STATS & METRICS GRID */}
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 12,
-            marginTop: 4,
-          }}
-        >
-          <StatCard
-            value={count(docs.length)}
-            label={docs.length === 1 && !data.documentsMore ? "record" : "records"}
-            subtitle="Originals saved"
-            icon="records"
-            tone="brand"
-            basis={statBasis}
-            onPress={() => onNavigate("Records")}
-          />
-          <StatCard
-            value={count(labs)}
-            label={labs === 1 ? "lab report" : "lab reports"}
-            subtitle="Diagnostics & labs"
-            icon="test-tube"
-            tone="ok"
-            basis={statBasis}
-            onPress={() => onNavigate("Records", { category: "lab_report" })}
-          />
-          <StatCard
-            value={count(prescriptions)}
-            label={prescriptions === 1 ? "prescription" : "prescriptions"}
-            subtitle="Medication slips"
-            icon="pill"
-            tone="high"
-            basis={statBasis}
-            onPress={() => onNavigate("Records", { category: "prescription" })}
-          />
-          <StatCard
-            value={count(hospitals)}
-            label={hospitals === 1 ? "hospital or lab" : "hospitals and labs"}
-            subtitle="Healthcare entities"
-            icon="hospital"
-            tone="low"
-            basis={statBasis}
-            onPress={() => onNavigate("Records")}
-          />
-          <StatCard
-            value={data.grantsReady ? String(activeShares) : "–"}
-            label={activeShares === 1 ? "active share" : "active shares"}
-            subtitle="Doctor consult links"
-            icon="share"
-            tone={activeShares > 0 ? "ok" : "brand"}
-            basis={phoneGrid ? "100%" : statBasis}
-            onPress={() => onNavigate("Sharing")}
-          />
-        </View>
-      </View>
-
-      {/* DOCUMENT PROCESSING OVERVIEW: loaded backend records only */}
-      <Card>
-        <CardHead
-          title="Document processing"
-          subtitle="Track the processing status of your uploaded records."
-          icon="records"
-        />
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          {([
-            ["queued", "Queued", "clock", t.ink2],
-            ["processing", "Processing", "clock", t.high],
-            ["completed", "Completed", "checkCircle", t.ok],
-            ["failed", "Failed", "alertCircle", t.danger],
-          ] as const).map(([status, label, icon, color]) => (
-            <View
-              key={status}
-              style={{
-                flexGrow: 1,
-                flexShrink: 1,
-                flexBasis: viewportWidth < 900 ? "45%" : "20%",
-                minWidth: 120,
-                padding: 14,
-                gap: 8,
-                borderRadius: radius.md,
-                backgroundColor: t.surface2,
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 7,
-                }}
-              >
-                <Icon name={icon} size={16} color={color} />
-                <BodyText muted>{label}</BodyText>
-              </View>
-              <Text
-                style={{
-                  fontFamily: fonts.display,
-                  fontSize: 25,
-                  fontWeight: "700",
-                  color: t.ink,
-                }}
-              >
-                {ready
-                  ? docs.filter((d) => d.processing_status === status).length
-                  : "–"}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <BodyText muted>
-          These counts reflect loaded records only.
-          {data.documentsMore
-            ? " More records exist beyond the currently loaded list."
-            : ""}
-          {" "}Completion refers to overall document processing, not
-          necessarily text extraction or AI summary readiness.
-        </BodyText>
-      </Card>
-
-      {/* 5. RECENTLY ADDED ALL RECORDS CARD */}
-      <Card flush>
-        <View style={{ padding: 20, paddingBottom: 14 }}>
-          <CardHead
-            title="Recently added"
-            icon="records"
-            subtitle="Latest uploads across all categories with direct inspection links"
-            link={
-              <LinkButton
-                title={
-                  ready
-                    ? `All ${docs.length}${plus} ${docs.length === 1 && !plus ? "record" : "records"}`
-                    : "All records"
-                }
-                onPress={() => onNavigate("Records")}
-              />
-            }
-          />
-        </View>
-        {!ready && (
-          <View style={{ padding: 20 }}>
-            <Skeleton lines={3} />
-          </View>
-        )}
-        {ready && !docs.length && (
-          <EmptyState title="No records yet">
-            Upload your first record to see it here.
-          </EmptyState>
-        )}
-        {newest.slice(0, 5).map((d, i) => (
-          <DocRow
-            key={d.id}
-            d={d}
-            first={i === 0}
-            onOpen={() => onOpenRecord(d.id)}
-          />
-        ))}
-      </Card>
-      {/* Patient quick actions: uses existing navigation and no new endpoints. */}
-      <Card>
-        <View style={{ gap: 6 }}>
-          <Eyebrow>YOUR HEALTH WORKSPACE</Eyebrow>
+            {longDate()}
+          </Text>
           <Text
             accessibilityRole="header"
             style={{
               fontFamily: fonts.display,
-              fontSize: wide ? 22 : 19,
+              fontSize: wide ? typeScale.display.fontSize : compactPhone ? 26 : typeScale.h1.fontSize,
+              lineHeight: wide ? typeScale.display.lineHeight : compactPhone ? 32 : typeScale.h1.lineHeight,
               fontWeight: "700",
+              letterSpacing: wide ? typeScale.display.letterSpacing : typeScale.h1.letterSpacing,
               color: t.ink,
             }}
           >
-            What would you like to do?
+            {firstName ? `${greeting()}, ${firstName}` : greeting()}
           </Text>
-          <BodyText muted>
-            Your health records, organized around what matters to you.
-          </BodyText>
+          <Text style={{ fontFamily: fonts.body, fontSize: typeScale.body.fontSize, lineHeight: typeScale.body.lineHeight, color: t.ink2 }}>
+            {statusSentence}
+          </Text>
         </View>
-        <View
-          style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 12,
-          }}
-        >
-          {([
-            ["upload", "Upload a record", "Add a new medical report", "Upload"],
-            ["records", "My records", "Browse your saved files", "Records"],
-            ["ask", "Ask records", "Explore information in your reports", "Ask records"],
-            ["share", "Share securely", "Manage record access", "Sharing"],
-          ] as [IconName, string, string, string][]).map(
-            ([icon, title, description, destination]) => (
-              <Pressable
-                key={destination}
-                accessibilityRole="button"
-                accessibilityLabel={title}
-                onPress={() => onNavigate(destination)}
-                style={(state) => {
-                  const h = state as {
-                    hovered?: boolean;
-                    focused?: boolean;
-                    pressed?: boolean;
-                  };
-                  return [
-                    {
-                      flexGrow: 1,
-                      flexShrink: 1,
-                      flexBasis: wide ? "22%" : viewportWidth < 360 ? "100%" : viewportWidth < 900 ? "46%" : "45%",
-                      minWidth: 0,
-                      minHeight: viewportWidth < 900 ? 96 : 112,
-                      padding: viewportWidth < 900 ? 12 : 16,
-                      gap: viewportWidth < 900 ? 6 : 8,
-                      borderRadius: radius.lg,
-                      borderWidth: 1,
-                      borderColor: h.hovered ? t.brand : t.line,
-                      backgroundColor: h.hovered ? t.brandSoft : t.surface2,
-                      transform: [{ scale: h.pressed ? 0.99 : 1 }],
-                    },
-                    h.focused && focusRing(t),
-                  ];
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <Icon name={icon} size={20} color={t.brandText} />
-                  <Icon name="arrowUpRight" size={14} color={t.ink3} />
-                </View>
-                <Text style={{ fontFamily: fonts.body, fontWeight: "700", fontSize: 14, color: t.ink }}>
-                  {title}
-                </Text>
-                <Text style={{ fontFamily: fonts.body, fontSize: 12, color: t.ink2 }}>
-                  {description}
-                </Text>
-              </Pressable>
-            ),
-          )}
+        <View style={{ flexDirection: compactPhone ? "column" : "row", gap: 10, width: mid ? undefined : "100%" }}>
+          <View style={{ flexGrow: mid ? 0 : 1, minWidth: compactPhone ? undefined : 150 }}>
+            <Button title="Upload a record" icon="upload" onPress={() => onNavigate("Upload")} />
+          </View>
+          <View style={{ flexGrow: mid ? 0 : 1, minWidth: compactPhone ? undefined : 150 }}>
+            <Button title="Ask your records" variant="soft" icon="ask" onPress={() => onNavigate("Ask records")} />
+          </View>
         </View>
-      </Card>
+      </View>
 
-      {/* 3. RECENT REPORTS (LEFT) & LATEST HISTORY SUMMARY (RIGHT) */}
-      {row(
+      {/* 2. AI ASSISTANT SPOTLIGHT + VAULT COMPOSITION */}
+      {columns(
+        <View
+          style={[
+            {
+              flex: 1,
+              borderRadius: radius.xl,
+              backgroundColor: t.panelBg,
+              borderWidth: 1,
+              borderColor: t.panelLine,
+              padding: wide ? 28 : 20,
+              gap: 18,
+              justifyContent: "space-between",
+              overflow: "hidden",
+            },
+            shadow(t, "lg"),
+          ]}
+        >
+          <View
+            aria-hidden
+            style={{
+              position: "absolute",
+              right: -60,
+              top: -60,
+              width: 220,
+              height: 220,
+              borderRadius: 110,
+              backgroundColor: t.accent,
+              opacity: 0.1,
+            }}
+          />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <View
+              style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: t.accent, alignItems: "center", justifyContent: "center" }}
+            >
+              <Icon name="sparkles" size={20} color={t.panelBg} />
+            </View>
+            <Text
+              style={{
+                fontFamily: fonts.mono,
+                fontSize: typeScale.micro.fontSize + 1,
+                fontWeight: "600",
+                color: t.panelInk2,
+                letterSpacing: 0.8,
+                textTransform: "uppercase",
+              }}
+            >
+              Records assistant
+            </Text>
+          </View>
+          <View style={{ gap: 8 }}>
+            <Text
+              accessibilityRole="header"
+              style={{
+                fontFamily: fonts.display,
+                fontSize: wide ? typeScale.h1.fontSize : typeScale.h2.fontSize,
+                lineHeight: wide ? typeScale.h1.lineHeight : typeScale.h2.lineHeight,
+                fontWeight: "700",
+                letterSpacing: typeScale.h1.letterSpacing,
+                color: t.panelInk,
+              }}
+            >
+              Ask a question. Get an answer you can check.
+            </Text>
+            <Text style={{ fontFamily: fonts.body, fontSize: typeScale.body.fontSize, lineHeight: typeScale.body.lineHeight, color: t.panelInk2, maxWidth: 560 }}>
+              The assistant reads only your own uploaded records. Each answer points to the exact passage it came from, and it tells you when your records do not contain the answer.
+            </Text>
+          </View>
+          <View style={{ gap: 10 }}>
+            {(
+              [
+                ["file", "Grounded in your reports", "Never from other patients or general guesses."],
+                ["link", "Every answer cites its source", "Open the original record from the citation."],
+                ["shield", "Clear limits", "Says “not enough evidence” instead of inventing an answer. Not diagnosis or treatment advice."],
+              ] as [IconName, string, string][]
+            ).map(([icon, title, text]) => (
+              <View key={title} style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+                <View style={{ marginTop: 2 }}>
+                  <Icon name={icon} size={16} color={t.accent} />
+                </View>
+                <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: typeScale.small.fontSize + 1, lineHeight: 20, color: t.panelInk2 }}>
+                  <Text style={{ fontWeight: "700", color: t.panelInk }}>{title}. </Text>
+                  {text}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 14 }}>
+            <View style={{ minWidth: 200, flexGrow: compactPhone ? 1 : 0 }}>
+              <Button title="Ask your records" icon="ask" onPress={() => onNavigate("Ask records")} />
+            </View>
+            <View style={{ flex: 1, minWidth: 180 }}>
+              {!data.statusReady && ready && !!docs.length ? (
+                <Text style={{ fontFamily: fonts.body, fontSize: typeScale.small.fontSize, color: t.panelInk2 }}>Checking which records are searchable…</Text>
+              ) : checked.length === 0 ? (
+                <Text style={{ fontFamily: fonts.body, fontSize: typeScale.small.fontSize, color: t.panelInk2 }}>
+                  {ready && !docs.length ? "Upload a record to give the assistant something to read." : "Search status appears here once records are checked."}
+                </Text>
+              ) : indexingUnknown === checked.length ? (
+                <Text style={{ fontFamily: fonts.body, fontSize: typeScale.small.fontSize, color: t.panelInk2 }}>
+                  AI search status is unavailable right now. Your records are safe; try again shortly.
+                </Text>
+              ) : (
+                <Text style={{ fontFamily: fonts.body, fontSize: typeScale.small.fontSize, color: t.panelInk2 }}>
+                  <Text style={{ fontFamily: fonts.mono, fontWeight: "700", color: t.accent }}>{indexedCount} of {checked.length}</Text> newest records are searchable
+                  {indexingBusy ? ` · ${indexingBusy} indexing now` : ""}
+                </Text>
+              )}
+            </View>
+          </View>
+          <Text style={{ fontFamily: fonts.body, fontSize: 12, color: t.panelInk2, opacity: 0.85 }}>{medicalNotice}</Text>
+        </View>,
+        <View style={{ gap: 16 }}>
         <Card>
           <CardHead
-            title="Completed documents"
-            subtitle="Documents whose overall processing is complete. Text extraction and AI summaries have separate statuses."
+            title="Your vault"
             icon="records"
-            badge={
-              processed.length > 0 ? (
-                <Pill tone="ok">{processed.length} completed</Pill>
-              ) : undefined
-            }
+            subtitle={data.documentsMore ? "Counts cover the records loaded so far." : "What you have stored, by type."}
+            link={<LinkButton title="Open records" onPress={() => onNavigate("Records")} />}
           />
-          {!ready && <Skeleton lines={3} />}
-          {ready && !processed.length && (
-            viewportWidth < 900 ? (
-              <View
-                style={{
-                  paddingVertical: 12,
-                  paddingHorizontal: 2,
-                  gap: 6,
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: fonts.body,
-                    fontSize: 14,
-                    fontWeight: "600",
-                    color: t.ink,
-                  }}
-                >
-                  No fully processed documents yet
+          {!ready && <Skeleton lines={4} />}
+          {ready && !docs.length && <EmptyState title="Nothing stored yet">Upload your first report to see your vault build up here.</EmptyState>}
+          {ready && !!docs.length && (
+            <>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+                <Text style={{ fontFamily: fonts.display, fontSize: 48, lineHeight: 52, fontWeight: "700", letterSpacing: -1.4, color: t.ink }}>
+                  {count(docs.length)}
                 </Text>
-                <BodyText muted>
-                  Check Records for the latest processing status.
-                </BodyText>
+                <Text style={{ fontFamily: fonts.body, fontSize: typeScale.body.fontSize, color: t.ink2 }}>
+                  {docs.length === 1 && !plus ? "record" : "records"}
+                </Text>
               </View>
-            ) : (
-              <EmptyState title="No completed documents yet">
-                Documents appear here when the backend confirms overall processing is complete.
-              </EmptyState>
-            )
+              <Meter
+                summary={`${labs} lab reports, ${prescriptions} prescriptions, ${others} other documents`}
+                segments={[
+                  { key: "lab", label: "Lab reports", value: labs, color: categoryLook(t, "lab_report").ink },
+                  { key: "rx", label: "Prescriptions", value: prescriptions, color: categoryLook(t, "prescription").ink },
+                  { key: "other", label: "Other", value: others, color: t.ink3 },
+                ]}
+              />
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, paddingTop: 4 }}>
+                <Fact icon="hospital" label="Hospitals and labs" value={count(hospitals)} />
+                <Fact
+                  icon="calendar"
+                  label="Latest record"
+                  value={formatDisplayDate(dated[0]?.document_date ?? dated[0]?.uploaded_at)}
+                />
+              </View>
+              {failed > 0 && (
+                <Pill tone="danger" icon="alertCircle">
+                  {failed} {failed === 1 ? "record needs" : "records need"} attention. Open Records to retry.
+                </Pill>
+              )}
+            </>
           )}
-          {processed.map((d) => {
-            const highlight = highlightFor(d.id);
+        </Card>
+        <Card>
+          <CardHead
+            title="Secure sharing"
+            icon="share"
+            subtitle="Doctors see only what you choose, only until it expires."
+            link={<LinkButton title="Manage" onPress={() => onNavigate("Sharing")} />}
+          />
+          {!data.grantsReady && <Skeleton lines={3} />}
+          {data.grantsReady && (
+            <>
+              <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
+                <Text style={{ fontFamily: fonts.display, fontSize: 40, lineHeight: 44, fontWeight: "700", letterSpacing: -1.1, color: t.ink }}>
+                  {activeShares}
+                </Text>
+                <Text style={{ fontFamily: fonts.body, fontSize: typeScale.body.fontSize, color: t.ink2 }}>
+                  active {activeShares === 1 ? "share" : "shares"}
+                </Text>
+              </View>
+              {!data.grants.length && (
+                <BodyText muted>Nothing is shared. No doctor can see any of your records.</BodyText>
+              )}
+              {[...data.grants]
+                .sort((a, b) => b.created_at.localeCompare(a.created_at))
+                .slice(0, 3)
+                .map((g) => {
+                  const state = grantState(g);
+                  return (
+                    <View
+                      key={g.id}
+                      style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, borderTopWidth: 1, borderColor: t.line }}
+                    >
+                      <Icon name={g.sharing_method === "qr_code" ? "qr" : "link"} size={16} color={t.ink2} />
+                      <View style={{ flex: 1, minWidth: 0 }}>
+                        <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 14, fontWeight: "600", color: t.ink }}>
+                          {g.sharing_method === "qr_code" ? "QR share" : "Link share"}
+                        </Text>
+                        <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 12.5, color: t.ink3 }}>
+                          {state === "Active" ? "Expires " : "Ended "}
+                          {formatDisplayDate(g.revoked_at ?? g.expires_at)}
+                        </Text>
+                      </View>
+                      <Pill tone={state === "Active" ? "ok" : "muted"} icon={state === "Active" ? "checkCircle" : "ban"}>{state}</Pill>
+                    </View>
+                  );
+                })}
+              <Button title="Share records" variant="soft" icon="share" onPress={() => onNavigate("Sharing")} />
+            </>
+          )}
+        </Card>
+        </View>,
+        7,
+        5,
+      )}
+
+      {/* 3. QUICK ACTIONS: existing destinations only */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        {quick.map(([icon, title, hint, destination]) => (
+          <Pressable
+            key={destination}
+            accessibilityRole="button"
+            accessibilityLabel={title + ". " + hint}
+            onPress={() => onNavigate(destination)}
+            style={(state) => {
+              const h = state as { hovered?: boolean; focused?: boolean; pressed?: boolean };
+              return [
+                {
+                  flexGrow: 1,
+                  flexBasis: quickBasis,
+                  minWidth: compactPhone ? undefined : 132,
+                  minHeight: 64,
+                  flexDirection: "row" as const,
+                  alignItems: "center" as const,
+                  gap: 12,
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                  borderRadius: radius.lg,
+                  borderWidth: 1,
+                  borderColor: h.hovered ? t.brand : t.line,
+                  backgroundColor: h.hovered ? t.brandSoft : t.surface,
+                  transform: [{ scale: h.pressed ? 0.98 : 1 }],
+                },
+                h.focused && focusRing(t),
+              ];
+            }}
+          >
+            <View style={{ width: 36, height: 36, borderRadius: 11, backgroundColor: t.brandSoft, alignItems: "center", justifyContent: "center" }}>
+              <Icon name={icon} size={18} color={t.brandText} />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 14.5, fontWeight: "700", color: t.ink }}>{title}</Text>
+              <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 12, color: t.ink3 }}>{hint}</Text>
+            </View>
+          </Pressable>
+        ))}
+      </View>
+
+      {/* 4. RECORD PIPELINE (real extraction and indexing state) + SECURE SHARING */}
+      {columns(
+        <Card flush>
+          <View style={{ padding: 20, gap: 14 }}>
+            <CardHead
+              title="Recent records"
+              icon="sliders"
+              subtitle="Newest uploads and how far each has got. Stages are read from the server, not estimated."
+              link={<LinkButton title="Refresh status" onPress={data.refreshStatuses} />}
+            />
+            {ready && !!checked.length && (
+              <Meter
+                summary={`AI search: ${indexedCount} ready, ${indexingBusy} indexing, ${indexingWaiting} waiting, ${indexingProblem} need attention, ${indexingUnknown} unavailable`}
+                segments={[
+                  { key: "ready", label: "AI search ready", value: indexedCount, color: t.ok },
+                  { key: "busy", label: "Indexing", value: indexingBusy, color: t.high },
+                  { key: "wait", label: "Waiting", value: indexingWaiting, color: t.low },
+                  { key: "bad", label: "Needs attention", value: indexingProblem, color: t.danger },
+                  { key: "na", label: "Unavailable", value: indexingUnknown, color: t.ink3 },
+                ]}
+              />
+            )}
+          </View>
+          {!ready && (
+            <View style={{ padding: 20 }}>
+              <Skeleton lines={3} />
+            </View>
+          )}
+          {ready && !docs.length && <EmptyState title="No records yet">Upload a report and its progress will appear here.</EmptyState>}
+          {newest.slice(0, 5).map((d, i) => {
+            const st = data.recordStatus[d.id];
+            const ex = extractionChip(st ? st.extraction : null);
+            const ix = indexingChip(st ? st.indexing : null);
             const look = categoryLook(t, d.category);
             return (
               <Pressable
@@ -975,107 +578,96 @@ export function HomePanel({
                 accessibilityLabel={"Open " + d.original_filename}
                 onPress={() => onOpenRecord(d.id)}
                 style={(state) => {
-                  const h = state as { hovered?: boolean; focused?: boolean; pressed?: boolean };
+                  const h = state as { hovered?: boolean; focused?: boolean };
                   return [
                     {
-                      gap: 8,
-                      padding: 14,
-                      borderRadius: radius.md,
-                      borderWidth: 1,
-                      borderColor: h.hovered ? t.brand : t.line,
-                      backgroundColor: h.hovered ? t.surface2 : t.surface,
-                      transform: [{ scale: h.pressed ? 0.995 : 1 }],
+                      flexDirection: mid ? ("row" as const) : ("column" as const),
+                      alignItems: mid ? ("center" as const) : ("flex-start" as const),
+                      gap: mid ? 14 : 8,
+                      paddingVertical: 12,
+                      paddingHorizontal: 20,
+                      borderTopWidth: 1,
+                      borderColor: t.line,
+                      backgroundColor: h.hovered ? t.surface2 : "transparent",
                     },
-                    h.focused && focusRing(t),
+                    h.focused && focusRing(t, -3),
                   ];
                 }}
               >
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 12,
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flex: 1, minWidth: 0 }}>
-                    <View
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 10,
-                        backgroundColor: look.box,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                      }}
-                    >
-                      <Icon name={look.icon} size={18} color={look.ink} />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0 }}>
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontFamily: fonts.body,
-                          fontSize: 15,
-                          fontWeight: "700",
-                          color: t.ink,
-                        }}
-                      >
-                        {d.original_filename}
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        style={{
-                          fontFamily: fonts.body,
-                          fontSize: 13,
-                          color: t.ink2,
-                        }}
-                      >
-                        {d.hospital_name} · {formatDisplayDate(d.document_date ?? d.uploaded_at)}
-                      </Text>
-                    </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 12, flex: mid ? 1 : undefined, minWidth: 0, width: mid ? undefined : "100%" }}>
+                  <View style={{ width: 34, height: 34, borderRadius: 10, backgroundColor: look.box, alignItems: "center", justifyContent: "center" }}>
+                    <Icon name={look.icon} size={17} color={look.ink} />
                   </View>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                    <RecordBadge category={d.category} />
-                    <Icon name="chevron" size={16} color={t.ink3} />
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 14.5, fontWeight: "700", color: t.ink }}>{d.original_filename}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 12.5, color: t.ink3 }}>
+                      {d.hospital_name} · {formatDisplayDate(d.document_date ?? d.uploaded_at)}
+                    </Text>
                   </View>
                 </View>
-                {!!highlight && (
-                  <View
-                    style={{
-                      padding: 10,
-                      borderRadius: 8,
-                      backgroundColor: t.surface2,
-                      borderLeftWidth: 3,
-                      borderLeftColor: t.brand,
-                    }}
-                  >
-                    <BodyText>{highlight}</BodyText>
-                  </View>
-                )}
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                  {d.processing_status === "failed" ? (
+                    <StatusChip kind="problem" label="Processing failed" />
+                  ) : !data.statusReady ? (
+                    <StatusChip kind="unknown" label="Checking…" />
+                  ) : (
+                    <>
+                      <StatusChip {...ex} />
+                      <StatusChip {...ix} />
+                    </>
+                  )}
+                </View>
               </Pressable>
             );
           })}
-          <View
-            style={{
-              flexDirection: "row",
-              flexWrap: "wrap",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-              paddingTop: 4,
-            }}
-          >
-            <BodyText muted>
-              Values and summaries come from your uploaded reports.
-            </BodyText>
-            <LinkButton
-              title="See timeline"
-              onPress={() => onNavigate("Timeline")}
-            />
+        </Card>,
+        <Card>
+          <CardHead
+            title="Timeline"
+            icon="timeline"
+            subtitle="Your records in date order."
+            link={<LinkButton title="Open timeline" onPress={() => onNavigate("Timeline")} />}
+          />
+          {!ready && <Skeleton lines={4} />}
+          {ready && !docs.length && <EmptyState>Dated records will appear here.</EmptyState>}
+          <View>
+            {dated.slice(0, 5).map((d, i, all) => {
+              const look = categoryLook(t, d.category);
+              return (
+                <Pressable
+                  key={d.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={"Open " + d.original_filename + ", " + formatDisplayDate(d.document_date ?? d.uploaded_at)}
+                  onPress={() => onOpenRecord(d.id)}
+                  style={(state) => [
+                    { flexDirection: "row" as const, gap: 14, minHeight: 56 },
+                    (state as { focused?: boolean }).focused && focusRing(t),
+                  ]}
+                >
+                  <View style={{ alignItems: "center", width: 14 }}>
+                    <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: look.ink, borderWidth: 2, borderColor: t.surface }} />
+                    {i < all.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: t.line, marginTop: 2 }} />}
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0, paddingBottom: 14 }}>
+                    <Text style={{ fontFamily: fonts.mono, fontSize: 12, fontWeight: "600", color: t.ink3 }}>
+                      {formatDisplayDate(d.document_date ?? d.uploaded_at)}
+                    </Text>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 14.5, fontWeight: "700", color: t.ink }}>{d.original_filename}</Text>
+                    <Text numberOfLines={1} style={{ fontFamily: fonts.body, fontSize: 12.5, color: t.ink2 }}>
+                      {d.category_label} · {d.hospital_name}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
         </Card>,
+        7,
+        5,
+      )}
+
+      {/* 6. LATEST HISTORY SUMMARY + ACCESS AND ACTIVITY */}
+      {columns(
         <Card>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name="sparkles" size={15} color={t.brandText} />
@@ -1204,102 +796,6 @@ export function HomePanel({
             onPress={() => onNavigate("Summaries")}
           />
         </Card>,
-      )}
-
-      {/* 4. RECORDS OVERVIEW & ACCESS/ACTIVITY LOG */}
-      {row(
-        <Card>
-          <CardHead
-            title="Records overview"
-            subtitle={
-              data.documentsMore
-                ? "Breakdown of loaded records only. More documents are available."
-                : "How your uploaded records are distributed by category."
-            }
-            icon="sliders"
-          />
-          {!ready && <Skeleton lines={3} />}
-          {ready && !docs.length && (
-            <EmptyState>Nothing uploaded yet.</EmptyState>
-          )}
-          {ready &&
-            !!docs.length &&
-            (
-              [
-                ["Lab reports", labs, "lab_report"],
-                ["Prescriptions", prescriptions, "prescription"],
-                ["Other", others, "other_medical_document"],
-              ] as [string, number, Category][]
-            ).map(([label, n, category]) => {
-              const look = categoryLook(t, category);
-              const pct = Math.round((n / docs.length) * 100);
-              return (
-                <View key={label} style={{ gap: 6 }}>
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <View
-                        style={{
-                          width: 10,
-                          height: 10,
-                          borderRadius: 3,
-                          backgroundColor: look.ink,
-                        }}
-                      />
-                      <Text
-                        style={{
-                          fontFamily: fonts.body,
-                          fontSize: 14,
-                          fontWeight: "600",
-                          color: t.ink,
-                        }}
-                      >
-                        {label}
-                      </Text>
-                    </View>
-                    <Text
-                      style={{
-                        fontFamily: fonts.mono,
-                        fontSize: 13,
-                        fontWeight: "600",
-                        color: t.ink2,
-                      }}
-                    >
-                      {n} <Text style={{ color: t.ink3, fontWeight: "400" }}>({pct}%)</Text>
-                    </Text>
-                  </View>
-                  <View
-                    aria-hidden
-                    style={{
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: t.surface3,
-                      overflow: "hidden",
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: `${pct}%`,
-                        height: 8,
-                        borderRadius: 4,
-                        backgroundColor: look.ink,
-                      }}
-                    />
-                  </View>
-                </View>
-              );
-            })}
-          <BodyText muted>
-            Trend charts for individual tests will appear once lab values are
-            available in structured form. Today the backend returns the report
-            as a document, not as numbers.
-          </BodyText>
-        </Card>,
         <Card>
           <CardHead
             title="Access and activity"
@@ -1378,8 +874,9 @@ export function HomePanel({
             );
           })}
         </Card>,
+        7,
+        5,
       )}
-
     </>
   );
 }
