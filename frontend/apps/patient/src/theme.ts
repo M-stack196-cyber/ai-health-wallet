@@ -1,6 +1,7 @@
 // Design tokens for the patient app. Values come from the HealthWallet reference design (light and dark palettes).
 // Everything here is plain React Native: no CSS files and no web-only libraries. The theme follows the system
 // setting through React Native's useColorScheme, on web and on phones.
+import { loadThemeChoice, saveThemeChoice } from "./themeStore";
 import { useEffect, useSyncExternalStore } from "react";
 import { Platform, useColorScheme } from "react-native";
 
@@ -108,12 +109,14 @@ export const dark: Theme = {
 };
 
 // Theme preference. "system" follows the device; "light" and "dark" are chosen by the person with the header button.
-// It is kept in memory only (this app writes nothing to browser storage), so a reload returns to "system".
+// An explicit "light" or "dark" choice is remembered in this browser by themeStore.web.ts; nothing else is stored.
 export type ThemePreference = "system" | "light" | "dark";
-let preference: ThemePreference = "system";
+// A Light or Dark choice is remembered by themeStore (web only, one key, just that word). "system" clears it.
+let preference: ThemePreference = loadThemeChoice() ?? "system";
 const listeners = new Set<() => void>();
 export function setThemePreference(next: ThemePreference) {
   preference = next;
+  saveThemeChoice(next === "system" ? null : next);
   listeners.forEach((l) => l());
 }
 export function useThemePreference(): ThemePreference {
@@ -168,21 +171,30 @@ export const fonts = {
     : Platform.select({ ios: "Menlo", default: "monospace" }),
 };
 
-const FONT_URL =
-  "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
-/** Adds the Google Fonts link once. Web only; does nothing on phones or in tests. */
+// Fonts are served from this app (public/fonts, SIL Open Font License; see public/fonts/NOTICE.txt). No request leaves the app for fonts.
+// Only the Latin and Latin Extended subsets are bundled; other scripts use the system fonts listed after each family.
+const FACES: [string, string, string, string][] = [
+  ["Bricolage Grotesque", "bricolage-grotesque", "500 700", ""],
+  ["Figtree", "figtree", "400 700", ""],
+  ["JetBrains Mono", "jetbrains-mono", "400 500", ""],
+];
+const RANGES = {
+  latin: "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+  "latin-ext": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
+};
+/** Adds the local @font-face rules once. Web only; does nothing on phones or in tests. */
 function loadWebFonts() {
-  if (
-    !web ||
-    typeof document === "undefined" ||
-    document.getElementById("hw-fonts")
-  )
-    return;
-  const link = document.createElement("link");
-  link.id = "hw-fonts";
-  link.rel = "stylesheet";
-  link.href = FONT_URL;
-  document.head.appendChild(link);
+  if (!web || typeof document === "undefined" || document.getElementById("hw-fonts")) return;
+  const css = FACES.flatMap(([family, file, weight]) =>
+    (Object.keys(RANGES) as (keyof typeof RANGES)[]).map(
+      (subset) =>
+        `@font-face{font-family:"${family}";font-style:normal;font-display:swap;font-weight:${weight};src:url(/fonts/${file}-${subset}-wght-normal.woff2) format("woff2");unicode-range:${RANGES[subset]}}`,
+    ),
+  ).join("");
+  const style = document.createElement("style");
+  style.id = "hw-fonts";
+  style.textContent = css;
+  document.head.appendChild(style);
 }
 loadWebFonts();
 

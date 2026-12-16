@@ -1,0 +1,13 @@
+✔ PW-01 the registration screen renders in a real browser, with no script errors (1093.176972ms)
+✔ PW-02 the banner tells the truth about what a browser cannot do (714.66672ms)
+✔ PW-03 full patient flow in the browser: register, verify, sign in, upload, process, download, share, revoke, delete (22884.977447ms)
+✔ PW-04 the web files keep secrets out of browser storage (static check) (17.098574ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 26078.210578
+exit 0

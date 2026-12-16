@@ -1,0 +1,8 @@
+light 390 {"checked":{"fields":2,"buttons":20,"textElements":82,"focusable":27},"lowestContrast":5.24,"issues":[]}
+light 768 {"checked":{"fields":2,"buttons":32,"textElements":89,"focusable":34},"lowestContrast":5.24,"issues":[]}
+light 1366 {"checked":{"fields":2,"buttons":32,"textElements":109,"focusable":34},"lowestContrast":5.18,"issues":[]}
+light 2560 {"checked":{"fields":2,"buttons":32,"textElements":109,"focusable":34},"lowestContrast":5.18,"issues":[]}
+dark 390 {"checked":{"fields":2,"buttons":20,"textElements":82,"focusable":27},"lowestContrast":6.92,"issues":[]}
+dark 768 {"checked":{"fields":2,"buttons":32,"textElements":89,"focusable":34},"lowestContrast":6.92,"issues":[]}
+dark 1366 {"checked":{"fields":2,"buttons":32,"textElements":109,"focusable":34},"lowestContrast":6.17,"issues":[]}
+dark 2560 {"checked":{"fields":2,"buttons":32,"textElements":109,"focusable":34},"lowestContrast":6.17,"issues":[]}

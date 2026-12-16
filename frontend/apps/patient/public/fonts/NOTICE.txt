@@ -1,0 +1,10 @@
+Fonts bundled with the AI Health Wallet patient website
+
+Bricolage Grotesque  - Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
+Figtree              - Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
+JetBrains Mono       - Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+
+All three are licensed under the SIL Open Font License, Version 1.1. The full license text for each is in the
+OFL-*.txt files in this folder. Files were taken from the npm packages @fontsource-variable/bricolage-grotesque 5.3.2,
+@fontsource-variable/figtree 5.3.1 and @fontsource-variable/jetbrains-mono 5.3.1 (Latin and Latin Extended subsets only).
+The fonts are not sold on their own and keep their original names, as the license allows.

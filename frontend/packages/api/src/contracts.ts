@@ -30,6 +30,8 @@ export interface MedicalDocument {
   original_filename: string;
   category: Category;
   category_label: string;
+  /** True while the record's date is only a suggestion the patient has not confirmed. */
+  date_confirmation_required?: boolean;
   hospital_name: string;
   document_date: string | null;
   uploaded_at: string;
@@ -178,6 +180,29 @@ export interface Summary {
   limitations: string[];
   source?: { extractor_version: string };
   uncertainty?: unknown;
+  /** Facts quoted from the report itself. Present only on a per-record summary the patient has requested. */
+  reported_information?: ReportedFact[];
+}
+/** One quoted piece of text with the exact bytes it came from. */
+export interface ReportedQuote {
+  text?: string;
+  decimal?: string;
+  evidence: { quote: string; start_byte: number; end_byte: number };
+}
+/** A lab measurement exactly as the report printed it. The service never judges it as high, low or normal for the patient. */
+export interface ReportedFact {
+  id: string;
+  kind: "reported_finding" | "reported_diagnosis" | "measurement";
+  evidence: { quote: string };
+  certainty: "explicit" | "ambiguous";
+  conflict_group: string | null;
+  measurement: {
+    label: ReportedQuote;
+    value: ReportedQuote | null;
+    operator: { symbol: string } | null;
+    unit: ReportedQuote | null;
+    reported_range: ReportedQuote | null;
+  } | null;
 }
 export interface History {
   id?: string;

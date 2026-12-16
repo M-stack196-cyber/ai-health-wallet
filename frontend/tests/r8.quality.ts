@@ -76,10 +76,20 @@ test("R8-BUILD-02 mobile app settings: secure storage, HTTPS-only API, screen-ca
   assert.match(entry, /preventScreenCaptureAsync/, "screen capture is blocked while signed in");
   assert.match(entry, /allowScreenCaptureAsync/, "and released on sign-out");
   const sources = files(join(app, "src")).concat(join(app, "App.tsx")).filter((f) => /\.(ts|tsx)$/.test(f) && !f.endsWith(".test.tsx"));
-  for (const file of sources) {
+  // The ONE exception (Sprint 1.1): the web theme choice. That file may use localStorage, but only for the single key
+  // "hw-theme-preference" holding the word light or dark, and nothing else in it may touch any other storage.
+  const themeStore = join(app, "src/themeStore.web.ts");
+  for (const file of sources.filter((f) => f !== themeStore)) {
     const text = readFileSync(file, "utf8");
     assert.ok(!/AsyncStorage|localStorage|sessionStorage/.test(text), file + " must not use plain storage");
   }
+  const store = readFileSync(themeStore, "utf8");
+  assert.deepEqual([...store.matchAll(/(?:getItem|setItem|removeItem)\(([^,)]*)/g)].map((m) => m[1].trim()), ["KEY", "KEY", "KEY"], "theme store touches only its one key");
+  assert.match(store, /const KEY = "hw-theme-preference";/);
+  assert.match(store, /value === "light" \|\| value === "dark"/, "only the words light or dark are read back");
+  const code = store.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n"); // comments may explain what is NOT stored
+  assert.ok(!/sessionStorage|AsyncStorage|document\.cookie|indexedDB|token|password|email/i.test(code), "theme store holds nothing but the theme word");
+  assert.ok(store.split("\n").length < 40, "theme store stays tiny");
 });
 
 test("R8-BUILD-03 mobile colours: the palette meets the 4.5:1 WCAG AA reference for text on both backgrounds", () => {

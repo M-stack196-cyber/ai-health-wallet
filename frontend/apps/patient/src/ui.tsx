@@ -690,7 +690,11 @@ export function Notice({
   const t = useTheme();
   const styles = useStyles();
   return (
-    <View accessibilityLiveRegion="polite">
+    // When there is nothing to say the live region stays in the page (so later messages are announced) but takes no space.
+    <View
+      accessibilityLiveRegion="polite"
+      style={!busy && !message ? { position: "absolute", width: 1, height: 1, overflow: "hidden" } : undefined}
+    >
       {busy && (
         <View style={styles.row}>
           <ActivityIndicator color={t.brand} />

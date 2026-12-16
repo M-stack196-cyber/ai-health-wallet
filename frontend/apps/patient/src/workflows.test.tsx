@@ -837,7 +837,9 @@ describe("processing status synchronization", () => {
     await act(async () => {});
     // Home never infers completion from the list status: nothing may claim the text was extracted when the status request gave no answer.
     expect(screen.queryByText("Text extracted")).toBeNull();
-    expect(screen.getByText(/Uploaded · Document processing/)).toBeTruthy();
+    // Sprint 1.1: the activity line says only "Uploaded" while the real extraction state is unknown; it never claims "text extracted".
+    expect(screen.getByText(/^Uploaded · \d/)).toBeTruthy();
+    expect(screen.queryByText(/text extracted/)).toBeNull();
 
     const callsAfterMount = fetchMock.mock.calls.filter(([u]) =>
       /\/api\/v1\/documents(\?|$)/.test(String(u)),
@@ -857,7 +859,9 @@ describe("processing status synchronization", () => {
     expect(callsLater).toBe(callsAfterMount);
     // Home never infers completion from the list status: nothing may claim the text was extracted when the status request gave no answer.
     expect(screen.queryByText("Text extracted")).toBeNull();
-    expect(screen.getByText(/Uploaded · Document processing/)).toBeTruthy();
+    // Sprint 1.1: the activity line says only "Uploaded" while the real extraction state is unknown; it never claims "text extracted".
+    expect(screen.getByText(/^Uploaded · \d/)).toBeTruthy();
+    expect(screen.queryByText(/text extracted/)).toBeNull();
 
     session.clear();
   });

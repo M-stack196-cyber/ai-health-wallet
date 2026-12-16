@@ -56,7 +56,7 @@ test("PW-01 the registration screen renders in a real browser, with no script er
     await page.getByText("YOUR RECORDS. YOUR CONTROL.", { exact: true }).waitFor();
     await button(page, "Register").click();
     await page.getByText("Register", { exact: true }).first().waitFor();
-    for (const label of ["Email", "Full name", "Date of birth (YYYY-MM-DD)", "Password"]) await field(page, label).waitFor({ timeout: 10000 });
+    for (const label of ["Email", "Full name", "Date of birth (e.g. 2026-11-09 or 9/11/2026)", "Password"]) await field(page, label).waitFor({ timeout: 10000 });
     assert.ok((await page.innerText("body")).length > 200, "the page has real content");
     assert.deepEqual(problems, []);
   } finally { await context.close(); }
@@ -79,7 +79,7 @@ test("PW-03 full patient flow in the browser: register, verify, sign in, upload,
     await button(page, "Register").click();
     await field(page, "Email").fill(email);
     await field(page, "Full name").fill("Synthetic Web Patient");
-    await field(page, "Date of birth (YYYY-MM-DD)").fill("2000-01-01");
+    await field(page, "Date of birth (e.g. 2026-11-09 or 9/11/2026)").fill("2000-01-01");
     await field(page, "Password").fill(PASSWORD);
     await button(page, "Register").click();
     await page.getByText("Registration received.", { exact: false }).waitFor({ timeout: 30000 });
@@ -123,7 +123,8 @@ test("PW-03 full patient flow in the browser: register, verify, sign in, upload,
     const saved = await readFile((await download.path())!);
     assert.equal(createHash("sha256").update(saved).digest("hex"), createHash("sha256").update(pdf).digest("hex"), "downloaded bytes equal the uploaded bytes");
 
-    // Summary requested, produced by the real summary service, then read.
+    // Summary requested, produced by the real summary service, then read. The detail screen keeps this section collapsed until it is expanded.
+    await button(page, "Expand Report summary").click();
     await button(page, "Request report summary").click();
     await page.getByText("Summary job:", { exact: false }).waitFor({ timeout: 30000 });
     for (let i = 0; i < 40 && !(await page.innerText("body")).includes("Summary job: completed"); i++) {
@@ -137,11 +138,14 @@ test("PW-03 full patient flow in the browser: register, verify, sign in, upload,
 
     // Sharing: copy link works, native share says plainly that it is unavailable, revoke asks first.
     page.on("dialog", () => undefined);
+    // The record panel is a modal: its backdrop covers the sidebar until it is closed.
+    await button(page, "Close panel").first().click();
     await button(page, "Sharing").click();
     await button(page, "web-report.pdf").click();
     await button(page, "Create selected-record share").click();
-    await button(page, "Copy link").waitFor({ timeout: 30000 });
-    await button(page, "Copy link").click();
+    // The new share is listed twice on this screen (the "just created" card and the share list), each with its own Copy link button.
+    await button(page, "Copy link").first().waitFor({ timeout: 30000 });
+    await button(page, "Copy link").first().click();
     await page.getByText("Link copied.", { exact: false }).waitFor({ timeout: 15000 });
     assert.ok((await page.evaluate(() => navigator.clipboard.readText())).startsWith(SHARE_ORIGIN + "/"), "the copied link points at the doctor web app");
     if (!(await page.evaluate(() => typeof navigator.share === "function"))) {
@@ -168,6 +172,8 @@ test("PW-03 full patient flow in the browser: register, verify, sign in, upload,
     await button(page, "Sign in").click();
     await page.getByText("PATIENT WORKSPACE", { exact: false }).waitFor({ timeout: 60000 });
     await button(page, "Profile").click();
+    // Account deletion lives in the "Your data" section of the Profile screen.
+    await button(page, "Go to Your data").click();
     await button(page, "Start deletion request").click();
     await field(page, "Current password").fill(PASSWORD);
     await field(page, "Type DELETE_MY_ACCOUNT to confirm").fill("DELETE_MY_ACCOUNT");

@@ -232,9 +232,9 @@ function Navigation({
             onPress={onToggleCollapse}
             style={(state) => [
               {
-                width: 32,
-                height: 32,
-                borderRadius: 8,
+                width: 40,
+                height: 40,
+                borderRadius: 10,
                 alignItems: "center" as const,
                 justifyContent: "center" as const,
                 backgroundColor: (state as { hovered?: boolean }).hovered
@@ -314,6 +314,9 @@ function Navigation({
             style={(state) => [
               {
                 flex: collapsed ? 0 : 1,
+                // Never let the collapsed (column) sidebar squash this button.
+                flexShrink: 0,
+                minHeight: 44,
                 minWidth: 0,
                 flexDirection: "row" as const,
                 alignItems: "center" as const,
@@ -420,7 +423,7 @@ function IconButton({
 const NEXT_THEME: Record<ThemePreference, ThemePreference> = { system: "light", light: "dark", dark: "system" };
 const THEME_NAME: Record<ThemePreference, string> = { system: "Match device", light: "Light", dark: "Dark" };
 const THEME_ICON: Record<ThemePreference, IconName> = { system: "monitor", light: "sun", dark: "moon" };
-/** One button that steps through Match device, Light and Dark. Memory only: a reload returns to Match device. */
+/** One button that steps through Match device, Light and Dark. A Light or Dark choice is remembered in this browser (see theme.ts); Match device clears it. */
 function ThemeButton() {
   const t = useTheme();
   const pref = useThemePreference();
@@ -554,7 +557,7 @@ function SearchBar({ onSearch, compact = false }: { onSearch: (query: string) =>
       <Field
         label="Search records"
         hideLabel
-        placeholder={compact ? "Search records, tests..." : "Search records, tests, hospitals"}
+        placeholder={compact ? "Search records, tests" : "Search records"}
         leadingIcon="search"
         value={query}
         onChange={setQuery}
@@ -667,19 +670,19 @@ export function AppShell({
                 minWidth: 0,
               }}
             >
-              {wide && (
+              {width >= 1100 && (
                 <>
                   <Text
                     style={{
                       fontFamily: fonts.body,
                       fontSize: 14,
-                      color: t.ink3,
+                      color: t.ink2,
                     }}
                     numberOfLines={1}
                   >
                     Patient workspace
                   </Text>
-                  <Icon name="chevron" size={14} color={t.ink3} />
+                  <Icon name="chevron" size={14} color={t.ink2} />
                 </>
               )}
               <Text
@@ -719,7 +722,7 @@ export function AppShell({
             role="main"
             style={{
               width: "100%",
-              maxWidth: 1360,
+              maxWidth: width >= 1800 ? 1760 : 1360,
               alignSelf: "center",
               gap: 18,
             }}

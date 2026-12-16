@@ -1,0 +1,42 @@
+
+> health-wallet-frontends@0.1.0 test:r8-quality
+> node --import tsx --test tests/r8.quality.ts
+
+R8_MOBILE_BUNDLE_KB {"android":2077.5,"ios":2072.6}
+R8_MOBILE_CONTRAST {"ink on background":14.91,"ink on paper":16.25,"muted on background":6.76,"muted on paper":7.37,"green on background":5.94,"green on paper":6.48,"amber on background":5.41,"amber on paper":5.9}
+✔ R8-BUILD-01 patient mobile app exports Android and iOS bundles with no source maps, .env files or secret-shaped strings (160336.079253ms)
+✖ R8-BUILD-02 mobile app settings: secure storage, HTTPS-only API, screen-capture blocking, no backup, no plain storage of tokens (1694.219105ms)
+✔ R8-BUILD-03 mobile colours: the palette meets the 4.5:1 WCAG AA reference for text on both backgrounds (4.544819ms)
+R8_WEB_LOAD_DOCTOR {"total_kb":244.3,"runs":6,"first_screen_p50_ms":168,"max_ms":174}
+✔ R8-BUILD-04 doctor web app builds, ships no source maps or secret-shaped strings, and its first screen loads in Chrome (timing recorded, no target applied) (37138.800372ms)
+R8_WEB_LOAD_ADMIN {"total_kb":295.4,"runs":6,"first_screen_p50_ms":159,"max_ms":187}
+✔ R8-BUILD-05 admin web app builds, ships no source maps or secret-shaped strings, and its first screen loads in Chrome (timing recorded, no target applied) (5220.575348ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 4
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 205417.629771
+
+✖ failing tests:
+
+test at tests/r8.quality.ts:1:2555
+✖ R8-BUILD-02 mobile app settings: secure storage, HTTPS-only API, screen-capture blocking, no backup, no plain storage of tokens (1694.219105ms)
+  AssertionError [ERR_ASSERTION]: theme store holds nothing but the theme word
+      at TestContext.<anonymous> (/home/m-tayyab-aslam/Music/ai-health-wallet/frontend/tests/r8.quality.ts:90:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1402:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:974:18)
+      at Test.postRun (node:internal/test_runner/test:1542:19)
+      at Test.run (node:internal/test_runner/test:1467:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+exit 1

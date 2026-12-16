@@ -45,7 +45,7 @@ describe("Sprint 1 patient dashboard", () => {
     await act(async () => {});
     await act(async () => {});
     expect(screen.getAllByText("Text extracted").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("AI search ready").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Searchable by AI").length).toBeGreaterThan(0);
     expect(screen.getByText("Nothing is shared. No doctor can see any of your records.")).toBeTruthy();
     s.clear();
   });
@@ -62,18 +62,81 @@ describe("Sprint 1 patient dashboard", () => {
     await act(async () => {});
     await act(async () => {});
     expect(screen.queryByText("Text extracted")).toBeNull();
-    expect(screen.queryByText("AI search ready")).toBeNull();
+    expect(screen.queryByText("Searchable by AI")).toBeNull();
     expect(screen.getAllByText("Status unavailable").length).toBeGreaterThan(0);
     s.clear();
   });
 
-  test("quick actions use the existing destinations", async () => {
+  test("links and the assistant use the existing destinations and send nothing by themselves", async () => {
     const onNavigate = jest.fn();
-    render(<HomePanel onNavigate={onNavigate} onOpenRecord={jest.fn()} />);
-    for (const [label, tab] of [["Upload. Add a report", "Upload"], ["Records. Browse files", "Records"], ["Ask AI. Ask a question", "Ask records"], ["Timeline. By date", "Timeline"], ["Summaries. Reports", "Summaries"], ["Share. Control access", "Sharing"]] as const) {
+    const { s, fetchMock } = sessionWith((p) => {
+      if (/\/documents(\?|$)/.test(p)) return json({ success: true, documents: [doc("one", "one.pdf")], pagination: { has_more: false } });
+      if (p.includes("/sharing/grants")) return json({ grants: [] });
+      return json({});
+    });
+    await s.restore();
+    render(<WorkspaceDataProvider session={s}><HomePanel onNavigate={onNavigate} onOpenRecord={jest.fn()} /></WorkspaceDataProvider>);
+    await act(async () => {});
+    await act(async () => {});
+    for (const [label, tab] of [["All records", "Records"], ["Open timeline", "Timeline"], ["Open full summary", "Summaries"], ["Manage", "Sharing"]] as const) {
       fireEvent.press(screen.getByLabelText(label));
       expect(onNavigate).toHaveBeenLastCalledWith(tab);
     }
+    // A typed question only travels to the Ask screen. Nothing is posted to the question endpoint from Home.
+    fireEvent.changeText(screen.getByLabelText("Ask about your records"), "What is my glucose?");
+    fireEvent.press(screen.getByLabelText("Ask your records"));
+    expect(onNavigate).toHaveBeenLastCalledWith("Ask records", { question: "What is my glucose?" });
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/rag/queries"))).toBe(false);
+    s.clear();
+  });
+
+  test("values appear only when a report printed them, exactly as printed", async () => {
+    const fact = { id: "F1", kind: "measurement", evidence: { quote: "Glucose: 92 mg/dL (70 - 99)" }, certainty: "explicit", conflict_group: null, measurement: { label: { text: "Glucose", evidence: { quote: "Glucose", start_byte: 0, end_byte: 7 } }, value: { decimal: "92", evidence: { quote: "92", start_byte: 9, end_byte: 11 } }, operator: null, unit: { text: "mg/dL", evidence: { quote: "mg/dL", start_byte: 12, end_byte: 17 } }, reported_range: { text: "70 - 99", evidence: { quote: "70 - 99", start_byte: 19, end_byte: 26 } } } };
+    const { s } = sessionWith((p) => {
+      if (/\/documents\/one\/summary$/.test(p)) return json({ summary: { text: "x", generated_at: "2026-01-01T00:00:00Z", document_id: "one", mode: "m", limitations: [], reported_information: [fact] } });
+      if (/\/documents(\?|$)/.test(p)) return json({ success: true, documents: [doc("one", "one.pdf")], pagination: { has_more: false } });
+      if (p.includes("/sharing/grants")) return json({ grants: [] });
+      return json({});
+    });
+    await s.restore();
+    render(<WorkspaceDataProvider session={s}><HomePanel onNavigate={jest.fn()} onOpenRecord={jest.fn()} /></WorkspaceDataProvider>);
+    await act(async () => {});
+    await act(async () => {});
+    expect(screen.getByLabelText(/Glucose: 92 mg\/dL, range printed in report 70 - 99/)).toBeTruthy();
+    // No judgement words are ever produced by the app.
+    expect(screen.queryByText(/normal|abnormal|high|low/i)).toBeNull();
+    s.clear();
+  });
+
+  test("with no summary the values card says none yet and shows no values", async () => {
+    const { s } = sessionWith((p) => {
+      if (/\/documents\/one\/summary$/.test(p)) return json({ error: "x" }, 404);
+      if (/\/documents(\?|$)/.test(p)) return json({ success: true, documents: [doc("one", "one.pdf")], pagination: { has_more: false } });
+      if (p.includes("/sharing/grants")) return json({ grants: [] });
+      return json({});
+    });
+    await s.restore();
+    render(<WorkspaceDataProvider session={s}><HomePanel onNavigate={jest.fn()} onOpenRecord={jest.fn()} /></WorkspaceDataProvider>);
+    await act(async () => {});
+    await act(async () => {});
+    expect(screen.getByText(/None yet\. Values appear here after you request a summary/)).toBeTruthy();
+    s.clear();
+  });
+
+  test("when every record failed processing the dashboard still finishes loading and says so", async () => {
+    const { s } = sessionWith((p) => {
+      if (/\/documents(\?|$)/.test(p)) return json({ success: true, documents: [{ ...doc("one", "one.pdf"), processing_status: "failed" }], pagination: { has_more: false } });
+      if (p.includes("/sharing/grants")) return json({ grants: [] });
+      return json({});
+    });
+    await s.restore();
+    render(<WorkspaceDataProvider session={s}><HomePanel onNavigate={jest.fn()} onOpenRecord={jest.fn()} /></WorkspaceDataProvider>);
+    await act(async () => {});
+    await act(async () => {});
+    expect(screen.getByText("Processing failed")).toBeTruthy();
+    expect(screen.queryByText("Checking which records are searchable…")).toBeNull();
+    expect(screen.getByText(/None yet\. Values appear here/)).toBeTruthy();
+    s.clear();
   });
 
   test("status words map unknown backend values to unavailable, not success", () => {

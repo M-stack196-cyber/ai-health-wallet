@@ -1,0 +1,41 @@
+
+> health-wallet-frontends@0.1.0 test:browser
+> node --import tsx --test tests/doctor.browser.ts tests/admin.browser.ts
+
+✔ P8-ADMIN-WEB-01 sign-in: wrong credentials are refused, the token stays in memory, and only admin endpoints are called (4609.248586ms)
+✔ P8-ADMIN-WEB-02 patient accounts: search, filters, paging and detail show account metadata only (3325.254758ms)
+✔ P8-ADMIN-WEB-03 suspend and reactivate need a confirmation step, then show clear success; conflicts and role denials show clear errors (5650.425221ms)
+✔ P8-ADMIN-WEB-04 processing: summary counts, filters, paging and job detail show job metadata only (3017.956846ms)
+✔ P8-ADMIN-WEB-05 retry needs a confirmation step, then queues the job; a job that cannot be retried gives a clear message (1690.533868ms)
+✔ P8-ADMIN-WEB-06 sign out clears the session, sends nothing afterwards, and shows no data on the sign-in screen (1690.531918ms)
+✔ P8-ADMIN-WEB-07 when the 15-minute token runs out the admin returns to sign-in with a clear message, and comes back to the same screen (5723.392416ms)
+✔ P8-ADMIN-WEB-08 the screens fit a laptop without sideways scrolling and the main controls can be reached by keyboard (1158.824345ms)
+✔ P9-ADMIN-WEB-01 the menu shows only what the role may open, the first allowed screen opens, and a profile failure keeps the admin signed out (6045.64185ms)
+✔ P9-ADMIN-WEB-02 guardian relationships: summary counts, filters, paging and detail show status metadata only (1695.408978ms)
+✔ P9-ADMIN-WEB-03 doctor share grants: counts by status and method, filters, paging and detail without links, codes or recipients (1590.17982ms)
+✔ P9-ADMIN-WEB-04 deliveries: counts per channel, filters, paging and failure reasons; no addresses or message content (1652.60238ms)
+✔ P9-ADMIN-WEB-05 settings: the allowed settings, value in effect, history and release gates are shown; changes are validated and need confirmation (3487.337566ms)
+✔ P9-ADMIN-WEB-06 approval needs a different admin and a review reference; a proposer cannot approve; races and rejections are explained (5417.434826ms)
+✔ P9-ADMIN-WEB-07 serious rules: admin editing is shown as NOT clinical approval, the approval cannot be set, and the request carries no approval field (4455.140892ms)
+✔ P9-ADMIN-WEB-08 system health: every component shows its status and reason in plain words, and no address, key or error text appears (2028.460993ms)
+✔ P9-ADMIN-WEB-09 audit log: filters and paging work, the chain result is clearly intact or broken, and details show redacted scopes only (3799.482026ms)
+✔ P9-ADMIN-WEB-10 the new screens fit a laptop, take keyboard focus, keep nothing in browser storage, and a rejected token returns to sign-in (3350.491615ms)
+R8_A11Y_ADMIN {"sign-in":{"checked":{"fields":2,"buttons":2,"textElements":11,"focusable":3},"lowestContrast":4.99},"Patient accounts":{"checked":{"fields":3,"buttons":25,"textElements":84,"focusable":27},"lowestContrast":4.52},"Processing":{"checked":{"fields":3,"buttons":26,"textElements":104,"focusable":28},"lowestContrast":4.52},"Guardians":{"checked":{"fields":2,"buttons":26,"textElements":85,"focusable":27},"lowestContrast":4.52},"Share grants":{"checked":{"fields":3,"buttons":26,"textElements":96,"focusable":28},"lowestContrast":4.52},"Deliveries":{"checked":{"fields":4,"buttons":16,"textElements":163,"focusable":19},"lowestContrast":4.52},"Settings":{"checked":{"fields":0,"buttons":25,"textElements":104,"focusable":25},"lowestContrast":4.52},"Serious rules":{"checked":{"fields":9,"buttons":21,"textElements":61,"focusable":27},"lowestContrast":4.52},"System health":{"checked":{"fields":0,"buttons":12,"textElements":56,"focusable":12},"lowestContrast":4.52},"Audit log":{"checked":{"fields":6,"buttons":30,"textElements":133,"focusable":35},"lowestContrast":4.52}}
+✔ R8-ADMIN-WEB-01 admin dashboard: sign-in and every screen pass the accessibility checks (3064.786683ms)
+✔ P8-WEB-01 link/QR reference entry and identity gate show no medical data before OTP (5331.097668ms)
+✔ P8-WEB-02 invalid OTP and expired challenge remain outside workspace; resend supported (3681.786773ms)
+✔ P8-WEB-03 selected records, filters, secure file view/download, scoped timeline/summary/RAG (3279.984503ms)
+✔ P8-WEB-04 revoke while open removes records, summaries, and original iframe on next denial (2383.168638ms)
+✔ P8-WEB-05 expiry while open clears sensitive content without a further request (7163.674547ms)
+✔ P8-WEB-06 responsive entry and workspace have no horizontal overflow (1569.784114ms)
+R8_A11Y_DOCTOR {"laptop entry":{"checked":{"fields":1,"buttons":2,"textElements":23,"focusable":3},"lowestContrast":4.69},"phone entry":{"checked":{"fields":1,"buttons":2,"textElements":17,"focusable":3},"lowestContrast":4.69},"identity gate":{"checked":{"fields":1,"buttons":4,"textElements":25,"focusable":4},"lowestContrast":4.69},"laptop workspace":{"checked":{"fields":5,"buttons":8,"textElements":38,"focusable":13},"lowestContrast":4.69},"phone workspace":{"checked":{"fields":5,"buttons":8,"textElements":30,"focusable":13},"lowestContrast":4.69}}
+✔ R8-WEB-01 doctor web: entry, identity gate and workspace pass the accessibility checks on a laptop and a phone-width screen (2142.232515ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 65795.330546
+exit 0

@@ -105,14 +105,14 @@ export function StatusChip({ kind, label }: { kind: StatusKind; label: string })
         alignItems: "center",
         gap: 5,
         alignSelf: "flex-start",
-        paddingHorizontal: 9,
-        paddingVertical: 4,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
         borderRadius: radius.sm + 4,
         backgroundColor: look.bg,
       }}
     >
       <Icon name={look.icon} size={12} color={look.fg} />
-      <Text style={{ fontFamily: fonts.body, fontSize: 12, fontWeight: "700", color: look.fg }}>{label}</Text>
+      <Text style={{ fontFamily: fonts.body, fontSize: 11.5, fontWeight: "700", color: look.fg }}>{label}</Text>
     </View>
   );
 }
@@ -126,11 +126,11 @@ export function extractionChip(state: string | null): { kind: StatusKind; label:
   return { kind: "unknown", label: "Status unavailable" };
 }
 export function indexingChip(state: string | null): { kind: StatusKind; label: string } {
-  if (state === "indexed") return { kind: "ready", label: "AI search ready" };
-  if (state === "processing") return { kind: "working", label: "Indexing…" };
-  if (state === "pending") return { kind: "waiting", label: "Not indexed yet" };
-  if (state === "retry_scheduled") return { kind: "working", label: "Retry scheduled" };
-  if (state === "stale") return { kind: "waiting", label: "Needs re-index" };
-  if (state === "failed") return { kind: "problem", label: "Indexing failed" };
+  if (state === "indexed") return { kind: "ready", label: "Searchable by AI" };
+  if (state === "processing") return { kind: "working", label: "Preparing search…" };
+  if (state === "pending") return { kind: "waiting", label: "Not searchable yet" };
+  if (state === "retry_scheduled") return { kind: "working", label: "Search retry scheduled" };
+  if (state === "stale") return { kind: "waiting", label: "Search needs refresh" };
+  if (state === "failed") return { kind: "problem", label: "Search setup failed" };
   return { kind: "unknown", label: "Status unavailable" };
 }

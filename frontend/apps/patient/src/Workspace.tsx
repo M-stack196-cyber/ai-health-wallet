@@ -130,7 +130,7 @@ const navTabs: NavItem[] = [
   navProfile,
 ];
 /** Where a link from another screen should land: an optional category or search for the Records screen. */
-type Preset = { category?: Category; search?: string };
+type Preset = { category?: Category; search?: string; question?: string };
 type Navigate = (tab: string, preset?: Preset) => void;
 export function PatientWorkspace({ session }: { session: PatientSession }) {
   return (
@@ -215,7 +215,7 @@ function WorkspaceBody({ session }: { session: PatientSession }) {
                 onOpenReport={(filename) => go("Records", { search: filename })}
               />
             ) : tab === "Ask records" ? (
-              <RagPanel {...context} />
+              <RagPanel {...context} initialQuestion={preset.question} />
             ) : (
               <SharingPanel {...context} />
             )}
@@ -988,7 +988,10 @@ function SupportAccessCard({ api, run, busy }: Pick<Context, "api" | "run" | "bu
     // If the call fails the card simply says nothing is open.
     void api.supportAccess?.().then((r) => { if (live) setAccess(r.support_access); }, () => undefined);
     return () => { live = false; };
-  }, [api]);
+    // Read once (see DeletionRequestCard): `api` is rebuilt on every render, and a repeat call after an account-deletion request
+    // answers 401 because the server ends all sessions, which signed the patient out before they could read the confirmation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const open = !!access?.active;
   const looks = (access?.events ?? []).filter((e) => e.event === "viewed").length;
   return (
@@ -1042,7 +1045,10 @@ function DeletionRequestCard({
     // The wording is optional extra truth: if the call fails the careful default text stays.
     void api.deletionPolicy?.().then((r) => { if (live) setPolicy(r.erasure); }, () => undefined);
     return () => { live = false; };
-  }, [api]);
+    // Read once. `api` is rebuilt on every render, and a repeat call after the request succeeds would answer 401 (the server ends all sessions),
+    // which signed the patient out before the "Deletion requested" confirmation could be read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // A soft red edge marks this as the serious part of the page.
   const dangerEdge = t.danger + "59";
   if (result)
@@ -3277,12 +3283,13 @@ const questionBytes = (q: string) =>
   typeof TextEncoder !== "undefined"
     ? new TextEncoder().encode(q).length
     : q.length;
-export function RagPanel({ api, run, busy, live }: Context) {
+export function RagPanel({ api, run, busy, live, initialQuestion }: Context & { initialQuestion?: string }) {
   useEffect(() => () => closeCitationPreview(), []);
   const t = useTheme();
   const wide = useWindowDimensions().width >= 1180;
   const data = useWorkspaceData();
-  const [question, setQuestion] = useState(""),
+  // A question typed on Home only fills the box. Nothing is sent until the patient presses Send.
+  const [question, setQuestion] = useState(initialQuestion ?? ""),
     // The question that was actually sent, so the conversation does not change while you type the next one.
     [asked, setAsked] = useState(""),
     [result, setResult] = useState<RagResult>();

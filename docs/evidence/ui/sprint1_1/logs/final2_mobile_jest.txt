@@ -1,0 +1,15 @@
+
+> health-wallet-frontends@0.1.0 test:mobile
+> npm run test -w @health-wallet/patient
+
+
+> @health-wallet/patient@0.1.0 test
+> jest --runInBand
+
+
+Test Suites: 2 passed, 2 total
+Tests:       44 passed, 44 total
+Snapshots:   0 total
+Time:        9.797 s, estimated 16 s
+Ran all test suites.
+exit 0

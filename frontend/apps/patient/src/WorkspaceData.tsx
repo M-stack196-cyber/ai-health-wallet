@@ -20,6 +20,7 @@ import {
   type MedicalDocument,
   type PatientSession,
   type Profile,
+  type ReportedFact,
 } from "@health-wallet/api";
 
 /** A history summary the patient requested or opened during this browser session. */
@@ -46,6 +47,11 @@ export interface RecordStatus {
   extraction: string | null;
   indexing: string | null;
 }
+/** A measurement a record's own report printed, with the record it came from. Only records with a patient-requested summary have any. */
+export interface ReportedValue {
+  documentId: string;
+  fact: ReportedFact;
+}
 export interface WorkspaceData {
   profile?: Profile;
   /** The first page (up to 100) of the patient's documents. */
@@ -62,6 +68,10 @@ export interface WorkspaceData {
   /** Status of the newest records only (at most STATUS_LIMIT). Loaded once per record and again when `refreshStatuses` is called. No polling. */
   recordStatus: Record<string, RecordStatus>;
   statusReady: boolean;
+  /** Values printed in the newest records that already have a summary. Empty when none do (never invented). */
+  reportedValues: ReportedValue[];
+  /** True once the lookup finished, even when it found nothing. */
+  reportedReady: boolean;
   refreshStatuses: () => void;
   /** Loads the three lists again, for example after an upload, a delete or a share change. */
   refresh: () => void;
@@ -82,6 +92,8 @@ const empty: WorkspaceData = {
   uploads: [],
   recordStatus: {},
   statusReady: false,
+  reportedValues: [],
+  reportedReady: false,
   refreshStatuses() { },
   refresh() { },
   refreshDocuments() { },
@@ -108,7 +120,10 @@ export function WorkspaceDataProvider({
   const [uploads, setUploads] = useState<SessionUpload[]>([]);
   const [recordStatus, setRecordStatus] = useState<Record<string, RecordStatus>>({});
   const [statusReady, setStatusReady] = useState(false);
-  const statusKey = useRef("");
+  const [reportedValues, setReportedValues] = useState<ReportedValue[]>([]);
+  const [reportedReady, setReportedReady] = useState(false);
+  // null until the first lookup has run, so an empty list (for example when every record failed) still finishes loading.
+  const statusKey = useRef<string | null>(null);
   const statusEpoch = useRef(0);
   const mounted = useRef(true);
   const docsInFlight = useRef(false);
@@ -162,6 +177,8 @@ export function WorkspaceDataProvider({
       if (!newest.length) {
         setRecordStatus({});
         setStatusReady(true);
+        setReportedValues([]);
+        setReportedReady(true);
         return;
       }
       const api = patientApi(session);
@@ -177,6 +194,23 @@ export function WorkspaceDataProvider({
         if (!isSessionActive() || epoch !== statusEpoch.current) return;
         setRecordStatus(Object.fromEntries(pairs));
         setStatusReady(true);
+      });
+      // Values the reports themselves printed. A record without a requested summary answers 404, which simply means "none yet".
+      void Promise.all(
+        newest.map((d) =>
+          api
+            .summary(d.id)
+            .then((r) =>
+              (r?.summary?.reported_information ?? [])
+                .filter((f) => f.kind === "measurement" && f.measurement?.value?.decimal && f.measurement.label?.text)
+                .map((fact) => ({ documentId: d.id, fact })),
+            )
+            .catch(() => [] as ReportedValue[]),
+        ),
+      ).then((groups) => {
+        if (!isSessionActive() || epoch !== statusEpoch.current) return;
+        setReportedValues(groups.flat());
+        setReportedReady(true);
       });
     },
     [session, isSessionActive],
@@ -248,6 +282,8 @@ export function WorkspaceDataProvider({
       uploads,
       recordStatus,
       statusReady,
+      reportedValues,
+      reportedReady,
       refreshStatuses,
       refresh,
       refreshDocuments,
@@ -265,6 +301,8 @@ export function WorkspaceDataProvider({
       uploads,
       recordStatus,
       statusReady,
+      reportedValues,
+      reportedReady,
       refreshStatuses,
       refresh,
       refreshDocuments,

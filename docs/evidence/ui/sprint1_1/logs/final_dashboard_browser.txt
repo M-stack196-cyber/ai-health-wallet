@@ -1,0 +1,20 @@
+✔ SD-01 dashboard shows the real sections and real record status, with one page-level h1-style greeting (2518.29802ms)
+✔ SD-02 theme button cycles Match device, Light, Dark and changes the page colours (2192.315328ms)
+✔ SD-03 no horizontal overflow and no tiny controls from 320 to 2560 wide, in both themes (12218.282894ms)
+a11y light {"checked":{"fields":2,"buttons":32,"textElements":112,"focusable":34},"lowestContrast":5.18,"issues":[]}
+a11y dark {"checked":{"fields":2,"buttons":32,"textElements":112,"focusable":34},"lowestContrast":6.17,"issues":[]}
+✔ SD-04 accessibility scan: labels, names, contrast reference (light and dark) (3625.965783ms)
+✔ SD-05 keyboard: Tab reaches the primary actions and shows a visible focus ring (1603.657343ms)
+✔ SD-06 the header Upload action opens Upload and the browser tab keeps working (no script errors) (1621.866096ms)
+✔ SD-07 a question typed on Home only fills the Ask screen; nothing is sent until Send is pressed (2807.608284ms)
+✔ SD-08 only the words light or dark are stored for the theme, and it survives a reload (2152.209434ms)
+✔ SD-09 fonts come from this app, with no request to a font host (1211.244403ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 31581.131415
+exit 0
