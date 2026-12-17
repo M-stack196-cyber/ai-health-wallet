@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { File, Paths, Directory } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import * as ImageManipulator from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
 import {
   PatientSession,
   InputError,
@@ -228,4 +229,48 @@ export async function previewCitationOriginal(
   _quote: string,
 ) {
   await presentOriginal(blob, doc, isAuthorized);
+}
+
+/** A photo taken with the camera or chosen from the photo library. Same shape the document picker gives. */
+export type PhotoResult =
+  | { status: "ok"; asset: { uri: string; name: string; mimeType: string; size: number } }
+  | { status: "cancelled" }
+  | { status: "denied"; canAskAgain: boolean }
+  | { status: "unavailable" };
+export const photoCaptureSupported = true;
+/** Asks the system for permission each time (the system remembers a past answer). Nothing is uploaded here. */
+export async function acquirePhoto(source: "camera" | "library"): Promise<PhotoResult> {
+  try {
+    const permission =
+      source === "camera"
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    // "limited" (iOS partial photo access) still lets the system picker show the photos the person allowed.
+    const limited = (permission as { accessPrivileges?: string }).accessPrivileges === "limited";
+    if (!permission.granted && !limited)
+      return { status: "denied", canAskAgain: permission.canAskAgain };
+    const options: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ["images"],
+      quality: 0.8,
+      allowsMultipleSelection: false,
+    };
+    const result =
+      source === "camera"
+        ? await ImagePicker.launchCameraAsync(options)
+        : await ImagePicker.launchImageLibraryAsync(options);
+    if (result.canceled || !result.assets?.[0]) return { status: "cancelled" };
+    const a = result.assets[0];
+    const stamp = new Date().toISOString().slice(0, 10);
+    return {
+      status: "ok",
+      asset: {
+        uri: a.uri,
+        name: a.fileName || (source === "camera" ? "photo-" + stamp + ".jpg" : "image-" + stamp + ".jpg"),
+        mimeType: a.mimeType || "image/jpeg",
+        size: a.fileSize ?? new File(a.uri).size ?? 1,
+      },
+    };
+  } catch {
+    return { status: "unavailable" };
+  }
 }

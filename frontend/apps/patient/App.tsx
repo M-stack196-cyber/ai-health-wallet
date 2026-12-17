@@ -4,13 +4,14 @@ import {
   View,
   KeyboardAvoidingView,
   Platform,
+  StatusBar,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import * as ScreenCapture from "expo-screen-capture";
 import { PatientSession, patientApi } from "@health-wallet/api";
 import { createSession, clearFiles } from "./src/platform";
 import { BodyText, Notice, useStyles } from "./src/ui";
-import { useTheme, useWebPageTheme } from "./src/theme";
+import { dark, useTheme, useWebPageTheme } from "./src/theme";
 import { PatientWorkspace } from "./src/Workspace";
 import { Auth } from "./src/Auth";
 import { Logo } from "./src/Shell";
@@ -86,6 +87,9 @@ export default function App({
 
   return (
     <SafeAreaProvider>
+      <StatusBar
+        barStyle={theme === dark ? "light-content" : "dark-content"}
+      />
       <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}

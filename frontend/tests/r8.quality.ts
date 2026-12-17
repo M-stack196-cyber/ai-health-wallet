@@ -79,6 +79,7 @@ test("R8-BUILD-02 mobile app settings: secure storage, HTTPS-only API, screen-ca
   // The ONE exception (Sprint 1.1): the web theme choice. That file may use localStorage, but only for the single key
   // "hw-theme-preference" holding the word light or dark, and nothing else in it may touch any other storage.
   const themeStore = join(app, "src/themeStore.web.ts");
+  const nativeThemeStore = join(app, "src/themeStore.ts");
   for (const file of sources.filter((f) => f !== themeStore)) {
     const text = readFileSync(file, "utf8");
     assert.ok(!/AsyncStorage|localStorage|sessionStorage/.test(text), file + " must not use plain storage");
@@ -90,6 +91,13 @@ test("R8-BUILD-02 mobile app settings: secure storage, HTTPS-only API, screen-ca
   const code = store.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n"); // comments may explain what is NOT stored
   assert.ok(!/sessionStorage|AsyncStorage|document\.cookie|indexedDB|token|password|email/i.test(code), "theme store holds nothing but the theme word");
   assert.ok(store.split("\n").length < 40, "theme store stays tiny");
+  // Sprint 3: the phone theme store is one tiny private file holding only the word light or dark. Same rules as the web one.
+  const native = readFileSync(nativeThemeStore, "utf8");
+  const nativeCode = native.split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
+  assert.match(native, /"theme-preference\.txt"/, "phone theme store uses its one file");
+  assert.match(native, /value === "light" \|\| value === "dark"/, "only the words light or dark are read back");
+  assert.ok(!/SecureStore|AsyncStorage|fetch\(|token|password|email|session/i.test(nativeCode), "phone theme store holds nothing but the theme word");
+  assert.ok(native.split("\n").length < 40, "phone theme store stays tiny");
 });
 
 test("R8-BUILD-03 mobile colours: the palette meets the 4.5:1 WCAG AA reference for text on both backgrounds", () => {

@@ -324,3 +324,14 @@ export async function previewCitationOriginal(
   document.addEventListener("keydown", onKeyDown);
   close.focus();
 }
+
+// Phones only. The browser build uses its own file chooser, so these helpers just say "not available here".
+export type PhotoResult =
+  | { status: "ok"; asset: { uri: string; name: string; mimeType: string; size: number } }
+  | { status: "cancelled" }
+  | { status: "denied"; canAskAgain: boolean }
+  | { status: "unavailable" };
+export const photoCaptureSupported = false;
+export async function acquirePhoto(_source: "camera" | "library"): Promise<PhotoResult> {
+  return { status: "unavailable" };
+}

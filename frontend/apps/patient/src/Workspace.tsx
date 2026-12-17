@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import {
   Alert,
+  BackHandler,
   Platform,
   Pressable,
   ScrollView,
@@ -167,6 +168,25 @@ function WorkspaceBody({ session }: { session: PatientSession }) {
     }));
     setTab(key);
   };
+  // Android hardware / gesture Back: close an open record first, then return to Home, and only then leave the app.
+  const backRef = useRef({ tab, sheet, go });
+  backRef.current = { tab, sheet, go };
+  useEffect(() => {
+    if (Platform.OS !== "android") return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      const { tab: current, sheet: open, go: goTo } = backRef.current;
+      if (open) {
+        setSheet(undefined);
+        return true;
+      }
+      if (current !== "Home") {
+        goTo("Home");
+        return true;
+      }
+      return false;
+    });
+    return () => subscription.remove();
+  }, []);
   const openRecord = (context: Context) => (id: string) =>
     void context.run(async () =>
       setSheet((await context.api.record(id)).document),

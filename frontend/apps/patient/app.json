@@ -21,7 +21,15 @@
     "plugins": [
       "expo-secure-store",
       "expo-document-picker",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Health Wallet uses the camera only when you choose Take a photo, to capture a medical report you want to upload.",
+          "photosPermission": "Health Wallet reads a photo only when you choose one to upload.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "updates": {
       "enabled": false

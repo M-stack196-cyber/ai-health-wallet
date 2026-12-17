@@ -26,7 +26,7 @@ import {
   type Processing,
 } from "@health-wallet/api";
 import type { Context, Navigate } from "./Workspace";
-import { pickedForm } from "./platform";
+import { pickedForm, acquirePhoto, photoCaptureSupported } from "./platform";
 import { checkDate } from "./dates";
 import { Button, BodyText, Card, CardTitle, Field, PageHeader, Pill } from "./ui";
 import { Icon, type IconName } from "./Icon";
@@ -205,6 +205,24 @@ export function UploadPanelV2({
     });
     if (result.canceled) return;
     accept(result.assets[0]);
+  }
+  // Phones only: take a photo of the report, or choose one from the photo library. Nothing is uploaded until "Upload original".
+  const [photoNote, setPhotoNote] = useState("");
+  async function photo(source: "camera" | "library") {
+    setPhotoNote("");
+    const result = await acquirePhoto(source);
+    if (!mounted.current) return;
+    if (result.status === "ok") accept(result.asset as DocumentPicker.DocumentPickerAsset);
+    else if (result.status === "denied")
+      setPhotoNote(
+        (source === "camera" ? "Camera" : "Photo") +
+          " access is off for Health Wallet. " +
+          (result.canAskAgain
+            ? "Choose the button again and allow access, or choose a file instead."
+            : "Turn it on in your phone settings, or choose a file instead."),
+      );
+    else if (result.status === "unavailable")
+      setPhotoNote("The " + (source === "camera" ? "camera" : "photo library") + " is not available here. Choose a file instead.");
   }
   function removeFile() {
     if (asset) discardPicked(asset.uri);
@@ -493,6 +511,17 @@ export function UploadPanelV2({
                     </View>
                   </Pressable>
                 )}
+                {photoCaptureSupported && !asset && (
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
+                    <View style={{ flexGrow: 1, flexBasis: 150 }}>
+                      <Button title="Take a photo" variant="secondary" disabled={locked} onPress={() => void run(() => photo("camera"))} />
+                    </View>
+                    <View style={{ flexGrow: 1, flexBasis: 150 }}>
+                      <Button title="Choose a photo" variant="secondary" disabled={locked} onPress={() => void run(() => photo("library"))} />
+                    </View>
+                  </View>
+                )}
+                {!!photoNote && <InlineProblem text={photoNote} />}
                 {!!fileError && <InlineProblem text={fileError} />}
               </Card>
 
