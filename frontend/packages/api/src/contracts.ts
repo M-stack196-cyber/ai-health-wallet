@@ -163,6 +163,52 @@ export interface DeletionRequestResult {
   access_revoked: boolean;
   physical_deletion: "not_performed";
 }
+// Patient-reported clinical profile. `source` is always "patient_reported": nobody has checked these entries.
+export const ALLERGY_CATEGORIES = ["medication", "food", "environmental", "other"] as const;
+export const ALLERGY_SEVERITIES = ["mild", "moderate", "severe", "unknown"] as const;
+export const ALLERGY_STATUSES = ["active", "inactive", "unknown"] as const;
+export const FAMILY_RELATIVES = [
+  "mother", "father", "sister", "brother", "maternal_grandmother", "maternal_grandfather",
+  "paternal_grandmother", "paternal_grandfather", "aunt", "uncle", "child", "other",
+] as const;
+export interface Allergy {
+  id: string;
+  allergen: string;
+  category: (typeof ALLERGY_CATEGORIES)[number];
+  reaction: string | null;
+  severity: (typeof ALLERGY_SEVERITIES)[number];
+  status: (typeof ALLERGY_STATUSES)[number];
+  onset_date: string | null;
+  notes: string | null;
+  source: "patient_reported";
+  created_at: string;
+  updated_at: string;
+}
+export type AllergyInput = {
+  allergen: string;
+  category: Allergy["category"];
+  reaction?: string | null;
+  severity?: Allergy["severity"];
+  status?: Allergy["status"];
+  onset_date?: string | null;
+  notes?: string | null;
+};
+export interface FamilyHistoryEntry {
+  id: string;
+  relative: (typeof FAMILY_RELATIVES)[number];
+  condition: string;
+  age_at_onset: number | null;
+  notes: string | null;
+  source: "patient_reported";
+  created_at: string;
+  updated_at: string;
+}
+export type FamilyHistoryInput = {
+  relative: FamilyHistoryEntry["relative"];
+  condition: string;
+  age_at_onset?: number | null;
+  notes?: string | null;
+};
 export interface Guardian {
   id?: string;
   email: string | null;
@@ -242,6 +288,10 @@ export interface Grant {
   document_count?: number;
   view_count?: number;
   last_viewed_at?: string | null;
+  /** "full" = every eligible record at the moment of creation (a fixed list); "restricted" = records the patient picked. */
+  mode?: "restricted" | "full";
+  include_allergies?: boolean;
+  include_family_history?: boolean;
 }
 export interface CreatedGrant {
   grant: Grant;

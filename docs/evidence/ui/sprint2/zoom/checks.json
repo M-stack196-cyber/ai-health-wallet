@@ -1,0 +1,290 @@
+[
+ {
+  "case": "zoom-200",
+  "screen": "Home",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-200",
+  "screen": "Records",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-200",
+  "screen": "Upload",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-200",
+  "screen": "Timeline",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-200",
+  "screen": "Summaries",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-200",
+  "screen": "Updates",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-200",
+  "screen": "Ask records",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-200",
+  "screen": "Sharing",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 1,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-200",
+  "screen": "Profile",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 3
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Home",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Records",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Upload",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Timeline",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Summaries",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Updates",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Ask records",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Sharing",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 1,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "zoom-400",
+  "screen": "Profile",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 5
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Home",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Records",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Upload",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Timeline",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Summaries",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Updates",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Ask records",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Sharing",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 1,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing",
+  "screen": "Profile",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Home",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Records",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Upload",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Timeline",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Summaries",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Updates",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Ask records",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Sharing",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 1,
+  "elementsPastEdge": 0
+ },
+ {
+  "case": "text-spacing-phone",
+  "screen": "Profile",
+  "reached": true,
+  "overflowX": 0,
+  "clippedTextBoxes": 0,
+  "elementsPastEdge": 5
+ }
+]

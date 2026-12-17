@@ -201,6 +201,18 @@ function DigestView({ digest, onOpenReport, onClose }: { digest: DigestDetail; o
         </View>
       ))}
       <BodyText muted>{digest.serious_findings_note}</BodyText>
+      {digest.deliveries.length > 0 ? (
+        <View style={{ gap: 4 }}>
+          <BodyText>Where this update was sent</BodyText>
+          {digest.deliveries.map((x, i) => (
+            <BodyText key={"d" + i} muted>
+              {(x.recipient === "guardian" ? "Your guardian" : "You") + ", " + (x.channel === "email" ? "by e-mail" : "in the app") +
+                (x.detail_level === "notice" ? " (a short notice only)" : "") + ": " + x.state.replaceAll("_", " ") +
+                (x.read_at ? ", read " + when(x.read_at) : "")}
+            </BodyText>
+          ))}
+        </View>
+      ) : null}
       <View style={{ flexDirection: "row" }}><Button title="Close update" variant="ghost" onPress={onClose} /></View>
     </View>
   );

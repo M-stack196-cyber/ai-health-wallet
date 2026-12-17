@@ -131,6 +131,7 @@ function Metric({ value, caption, detail }: { value: string; caption: string; de
   return (
     <View
       accessible
+      role="group"
       accessibilityLabel={`${caption}: ${value}${detail ? ", " + detail : ""}`}
       style={{ flexGrow: 1, flexBasis: 140, minWidth: 0, gap: 1, paddingRight: 12 }}
     >
@@ -354,7 +355,7 @@ export function HomePanel({
           <Button title="Upload a record" variant="soft" icon="upload" onPress={() => onNavigate("Upload")} />
         </View>
       )}
-      <View accessible accessibilityLabel={"Search status. " + searchLine} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      <View accessible role="group" accessibilityLabel={"Search status. " + searchLine} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         <Icon name={indexedCount > 0 ? "checkCircle" : "info"} size={14} color={indexedCount > 0 ? t.accent : t.panelInk2} />
         <Text aria-hidden style={{ flex: 1, fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: t.panelInk2 }}>{searchLine}</Text>
       </View>

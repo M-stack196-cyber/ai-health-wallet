@@ -195,7 +195,7 @@ function makeStyles(t: Theme) {
       alignSelf: "flex-start",
     },
     segment: {
-      minHeight: 40,
+      minHeight: 44,
       paddingHorizontal: 14,
       justifyContent: "center",
       alignItems: "center",
@@ -450,6 +450,7 @@ export function Button({
   secondary = false,
   variant,
   icon,
+  accessibilityLabel,
 }: {
   title: string;
   onPress: () => void;
@@ -458,6 +459,8 @@ export function Button({
   secondary?: boolean;
   variant?: Variant;
   icon?: IconName;
+  /** A longer, distinct name for screen readers when several buttons show the same short title. */
+  accessibilityLabel?: string;
 }) {
   const t = useTheme();
   const styles = useStyles();
@@ -468,7 +471,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}
@@ -492,7 +495,7 @@ export function Button({
       }}
     >
       {!!icon && <Icon name={icon} size={16} color={colours.fg} />}
-      <Text style={[styles.buttonText, { color: colours.fg }]}>{title}</Text>
+      <Text style={[styles.buttonText, { color: colours.fg, flexShrink: 1, textAlign: "center" }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -645,8 +648,8 @@ export function Field({
                   position: "absolute",
                   right: 4,
                   zIndex: 2,
-                  width: 40,
-                  height: 40,
+                  width: 44,
+                  height: 44,
                   borderRadius: 10,
                   alignItems: "center",
                   justifyContent: "center",
@@ -755,6 +758,7 @@ export function Choices({
               key={v}
               accessibilityRole="radio"
               accessibilityLabel={l}
+              aria-checked={on}
               accessibilityState={{ checked: on }}
               onPress={() => onChange(v)}
               style={[

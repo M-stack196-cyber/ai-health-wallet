@@ -40,6 +40,10 @@ import {
   type Page,
   type MedicalDocument,
   type Guardian,
+  type Allergy,
+  type AllergyInput,
+  type FamilyHistoryEntry,
+  type FamilyHistoryInput,
   type DeletionRequestResult,
   type ErasurePolicy,
   type SupportAccess,
@@ -115,6 +119,23 @@ export function patientApi(client: ApiClient) {
         "POST",
         { current_password, confirmation },
       ),
+    // Patient-reported allergies and family history (backend /patients/me/allergies and /family-history). Never verified by anyone.
+    allergies: () =>
+      client.request<{ allergies: Allergy[] }>(root + "/patients/me/allergies"),
+    addAllergy: (body: AllergyInput) =>
+      client.request<{ allergy: Allergy }>(root + "/patients/me/allergies", "POST", body),
+    updateAllergy: (entry: string, body: Partial<AllergyInput>) =>
+      client.request<{ allergy: Allergy }>(root + "/patients/me/allergies/" + encodeURIComponent(entry), "PATCH", body),
+    removeAllergy: (entry: string) =>
+      client.request<{ deleted: boolean }>(root + "/patients/me/allergies/" + encodeURIComponent(entry), "DELETE"),
+    familyHistory: () =>
+      client.request<{ family_history: FamilyHistoryEntry[] }>(root + "/patients/me/family-history"),
+    addFamilyHistory: (body: FamilyHistoryInput) =>
+      client.request<{ family_history_entry: FamilyHistoryEntry }>(root + "/patients/me/family-history", "POST", body),
+    updateFamilyHistory: (entry: string, body: Partial<FamilyHistoryInput>) =>
+      client.request<{ family_history_entry: FamilyHistoryEntry }>(root + "/patients/me/family-history/" + encodeURIComponent(entry), "PATCH", body),
+    removeFamilyHistory: (entry: string) =>
+      client.request<{ deleted: boolean }>(root + "/patients/me/family-history/" + encodeURIComponent(entry), "DELETE"),
     records: (filters: Filters = {}) =>
       client.request<Page>(root + "/documents" + filterQuery(filters)),
     record: (documentId: string) =>
@@ -213,7 +234,12 @@ export function patientApi(client: ApiClient) {
     share: (
       document_ids: string[],
       share_type: "qr_code" | "unique_link",
-      options?: { expires_in_seconds?: number; label?: string },
+      options?: {
+        expires_in_seconds?: number;
+        label?: string;
+        include_allergies?: boolean;
+        include_family_history?: boolean;
+      },
     ) => {
       if (!document_ids.length)
         throw new InputError("Select at least one record.");
@@ -224,8 +250,34 @@ export function patientApi(client: ApiClient) {
           ? { expires_in_seconds: options.expires_in_seconds }
           : {}),
         ...(options?.label?.trim() ? { label: options.label.trim() } : {}),
+        ...(options?.include_allergies ? { include_allergies: true } : {}),
+        ...(options?.include_family_history
+          ? { include_family_history: true }
+          : {}),
       });
     },
+    /** Full access: the server fixes the list of every eligible record at this moment. Takes no record list. */
+    shareFull: (
+      share_type: "qr_code" | "unique_link",
+      options?: {
+        expires_in_seconds?: number;
+        label?: string;
+        include_allergies?: boolean;
+        include_family_history?: boolean;
+      },
+    ) =>
+      client.request<CreatedGrant>(root + "/sharing/grants", "POST", {
+        mode: "full",
+        share_type,
+        ...(options?.expires_in_seconds !== undefined
+          ? { expires_in_seconds: options.expires_in_seconds }
+          : {}),
+        ...(options?.label?.trim() ? { label: options.label.trim() } : {}),
+        ...(options?.include_allergies ? { include_allergies: true } : {}),
+        ...(options?.include_family_history
+          ? { include_family_history: true }
+          : {}),
+      }),
     revoke: (grantId: string) =>
       client.request(
         root + "/sharing/grants/" + id(grantId) + "/revoke",

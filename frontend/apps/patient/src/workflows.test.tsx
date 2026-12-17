@@ -11,16 +11,14 @@ import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
 import { Alert } from "react-native";
 import { Auth } from "../App";
-import {
-  ProfilePanel,
-  RecordDetail,
-  RecordsPanel,
-  RagPanel,
-  SharingPanel,
-  TimelinePanel,
-  HistoryPanel,
-  UploadPanel,
-} from "./Workspace";
+import { ProfilePanelV2 as ProfilePanel } from "./Profile";
+import { RecordDetailV2 as RecordDetail } from "./RecordDetailV2";
+import { RecordsPanelV2 as RecordsPanel } from "./Records";
+import { AskPanelV2 as RagPanel } from "./Ask";
+import { SharingPanelV2 as SharingPanel } from "./Sharing";
+import { TimelinePanelV2 as TimelinePanel } from "./Timeline";
+import { HistoryPanelV2 as HistoryPanel } from "./Summaries";
+import { UploadPanelV2 as UploadPanel } from "./Upload";
 import { HomePanel } from "./Home";
 import { UpdatesPanel } from "./Updates";
 import { WorkspaceDataProvider } from "./WorkspaceData";
@@ -203,8 +201,8 @@ test.each(["NONE", "PENDING", "ACTIVE", "REVOKED", "EXPIRED"])(
       }),
     ).toBeTruthy();
 
-    // Account deletion remains accessible under Your data.
-    fireEvent.press(screen.getByRole("tab", { name: "Your data" }));
+    // Account deletion remains accessible under Data controls.
+    fireEvent.press(screen.getByRole("tab", { name: "Data controls" }));
     expect(screen.getByText("Request account deletion")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Start deletion request" }),
@@ -231,7 +229,7 @@ describe("account deletion request", () => {
         buttons?.find((b) => b.text === "Confirm")?.onPress?.(),
       );
     render(<ProfilePanel {...c} />);
-    fireEvent.press(screen.getByRole("tab", { name: "Your data" }));
+    fireEvent.press(screen.getByRole("tab", { name: "Data controls" }));
     return screen.findByText("Request account deletion").then(() => {
       fireEvent.press(
         screen.getByRole("button", { name: "Start deletion request" }),
@@ -298,6 +296,8 @@ describe("account deletion request", () => {
     const endSupportAccess = jest.fn(async () => ({ support_access: closed }));
     const c = context({ deletionPolicy: jest.fn(async () => ({ erasure: { scheduled: false, grace_days: null, approved: false as const } })), supportAccess: jest.fn(async () => ({ support_access: closed })), allowSupportAccess, endSupportAccess });
     await open(c);
+    // Support access now lives under the Privacy tab.
+    fireEvent.press(screen.getByRole("tab", { name: "Privacy" }));
     expect(await screen.findByText("Support access is closed.")).toBeTruthy();
     expect(screen.getByText(/They never see your records/)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Allow support access for 1 hour" }));
@@ -413,9 +413,6 @@ test("processing failure, server-approved retry, report summary and delete confi
   await screen.findByText("Text extraction: failed · timeout");
   fireEvent.press(screen.getByRole("button", { name: "Retry extraction" }));
   await waitFor(() => expect(c.api.retry).toHaveBeenCalledWith("selected"));
-  fireEvent.press(
-    screen.getByRole("button", { name: "Expand Report summary" }),
-  );
   fireEvent.press(screen.getByRole("button", { name: "Load report summary" }));
   await screen.findByText("Glucose reported");
   fireEvent.press(screen.getByRole("button", { name: "Delete record access" }));
@@ -470,7 +467,7 @@ test("sharing starts empty, submits exact selection and displays backend QR expi
     expect(c.api.share).toHaveBeenCalledWith(["selected"], "qr_code"),
   );
   await screen.findByText(/Share created · expires/);
-  fireEvent.press(screen.getByRole("button", { name: "Copy link" }));
+  fireEvent.press(screen.getByRole("button", { name: "Copy link for the share you just created" }));
   await waitFor(() =>
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith(
       "https://doctor.invalid/#/share/opaque",
@@ -584,7 +581,7 @@ test("native upload chooses approved file and submits metadata before navigating
   fireEvent.press(
     screen.getByRole("button", { name: "Choose PDF, JPG, JPEG or PNG" }),
   );
-  await screen.findByText("test.png · 100 bytes");
+  await screen.findByText("test.png");
   fireEvent.changeText(
     screen.getByLabelText("Hospital name"),
     "Synthetic Hospital",
@@ -615,7 +612,7 @@ test("timeline preserves backend chronology, upload fallback and deleted exclusi
   await screen.findByText("newer.pdf");
   expect(screen.getByText("March")).toBeTruthy();
   expect(screen.getByText("January")).toBeTruthy();
-  expect(screen.getByText("Upload date used · processing")).toBeTruthy();
+  expect(screen.getByText("Upload date used")).toBeTruthy();
   expect(screen.queryByText("deleted.pdf")).toBeNull();
   expect(screen.getAllByText(/\.pdf/).map((n) => n.props.children)).toEqual([
     "newer.pdf",

@@ -103,7 +103,8 @@ test("PW-03 full patient flow in the browser: register, verify, sign in, upload,
     await page.getByText("Original uploaded.", { exact: false }).waitFor({ timeout: 60000 });
     // Open the record and wait until the processing endpoint (what the detail screen shows) reports completed.
     // The list's own status text stays "processing": migration 0007 keeps the document-level status there on purpose (tracker M14-008).
-    await button(page, "Open web-report.pdf").click();
+    // Sprint 2: Upload stays on its own success view, which offers "View record".
+    await button(page, "View record").click();
     let state = "";
     for (let i = 0; i < 45 && state !== "completed"; i++) {
       const answer = page.waitForResponse((r) => /\/documents\/[^/]+\/processing$/.test(r.url()), { timeout: 30000 });
@@ -123,8 +124,7 @@ test("PW-03 full patient flow in the browser: register, verify, sign in, upload,
     const saved = await readFile((await download.path())!);
     assert.equal(createHash("sha256").update(saved).digest("hex"), createHash("sha256").update(pdf).digest("hex"), "downloaded bytes equal the uploaded bytes");
 
-    // Summary requested, produced by the real summary service, then read. The detail screen keeps this section collapsed until it is expanded.
-    await button(page, "Expand Report summary").click();
+    // Summary requested, produced by the real summary service, then read. Sprint 2: the summary section is always visible (no expand step).
     await button(page, "Request report summary").click();
     await page.getByText("Summary job:", { exact: false }).waitFor({ timeout: 30000 });
     for (let i = 0; i < 40 && !(await page.innerText("body")).includes("Summary job: completed"); i++) {
@@ -143,23 +143,26 @@ test("PW-03 full patient flow in the browser: register, verify, sign in, upload,
     await button(page, "Sharing").click();
     await button(page, "web-report.pdf").click();
     await button(page, "Create selected-record share").click();
-    // The new share is listed twice on this screen (the "just created" card and the share list), each with its own Copy link button.
-    await button(page, "Copy link").first().waitFor({ timeout: 30000 });
-    await button(page, "Copy link").first().click();
+    // Sprint 2: the new share is listed twice (the "just created" card and the share list). Every button now has a distinct name:
+    // "Copy link for the share you just created" and "Copy link for share <note, >created <date time>".
+    const copyJustCreated = button(page, "Copy link for the share you just created");
+    await copyJustCreated.waitFor({ timeout: 30000 });
+    await copyJustCreated.click();
     await page.getByText("Link copied.", { exact: false }).waitFor({ timeout: 15000 });
     assert.ok((await page.evaluate(() => navigator.clipboard.readText())).startsWith(SHARE_ORIGIN + "/"), "the copied link points at the doctor web app");
     if (!(await page.evaluate(() => typeof navigator.share === "function"))) {
-      await button(page, "Share link").click();
+      await button(page, "Share link for the share you just created").click();
       await page.getByText("Native sharing is not available in this browser", { exact: false }).waitFor({ timeout: 15000 });
     }
     page.removeAllListeners("dialog");
     page.once("dialog", (d) => { dialogs.push(d.message()); void d.dismiss(); });
-    await button(page, "Revoke share").click();
+    const revoke = page.getByRole("button", { name: /^Revoke share created / });
+    await revoke.click();
     await page.waitForTimeout(1500);
     assert.ok(dialogs.some((m) => m.includes("Revoke this share?")), "a confirmation was shown");
     assert.equal(await page.getByText("Share revoked.", { exact: true }).count(), 0, "cancel did not revoke");
     page.once("dialog", (d) => { dialogs.push(d.message()); void d.accept(); });
-    await button(page, "Revoke share").click();
+    await revoke.click();
     await page.getByText("Share revoked.", { exact: true }).waitFor({ timeout: 30000 });
 
     // Reload signs the person out (memory only).
@@ -172,8 +175,8 @@ test("PW-03 full patient flow in the browser: register, verify, sign in, upload,
     await button(page, "Sign in").click();
     await page.getByText("PATIENT WORKSPACE", { exact: false }).waitFor({ timeout: 60000 });
     await button(page, "Profile").click();
-    // Account deletion lives in the "Your data" section of the Profile screen.
-    await button(page, "Go to Your data").click();
+    // Account deletion lives in the "Data controls" section of the Profile screen (Sprint 2 renamed it from "Your data").
+    await page.getByRole("tab", { name: "Data controls", exact: true }).click();
     await button(page, "Start deletion request").click();
     await field(page, "Current password").fill(PASSWORD);
     await field(page, "Type DELETE_MY_ACCOUNT to confirm").fill("DELETE_MY_ACCOUNT");

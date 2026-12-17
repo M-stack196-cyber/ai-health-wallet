@@ -23,7 +23,7 @@ export function Meter({
   const t = useTheme();
   const total = segments.reduce((sum, s) => sum + s.value, 0);
   return (
-    <View accessible accessibilityLabel={summary} style={{ gap: 10 }}>
+    <View accessible role="group" accessibilityLabel={summary} style={{ gap: 10 }}>
       <View
         aria-hidden
         style={{

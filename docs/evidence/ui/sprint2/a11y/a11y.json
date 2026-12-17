@@ -1,0 +1,422 @@
+[
+ {
+  "screen": "Sign in",
+  "w": 390,
+  "scheme": "light",
+  "violations": []
+ },
+ {
+  "screen": "Home",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Records",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Upload",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Timeline",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Summaries",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 12,
+   "withVisibleRing": 12
+  }
+ },
+ {
+  "screen": "Updates",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Ask records",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Sharing",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Profile",
+  "w": 390,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Sign in",
+  "w": 1440,
+  "scheme": "light",
+  "violations": []
+ },
+ {
+  "screen": "Home",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Records",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Upload",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Timeline",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Summaries",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Updates",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Ask records",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Sharing",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Profile",
+  "w": 1440,
+  "scheme": "light",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Sign in",
+  "w": 390,
+  "scheme": "dark",
+  "violations": []
+ },
+ {
+  "screen": "Home",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Records",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Upload",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Timeline",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Summaries",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 12,
+   "withVisibleRing": 12
+  }
+ },
+ {
+  "screen": "Updates",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Ask records",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Sharing",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Profile",
+  "w": 390,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Sign in",
+  "w": 1440,
+  "scheme": "dark",
+  "violations": []
+ },
+ {
+  "screen": "Home",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Records",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Upload",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Timeline",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Summaries",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Updates",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Ask records",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 13,
+   "withVisibleRing": 13
+  }
+ },
+ {
+  "screen": "Sharing",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ },
+ {
+  "screen": "Profile",
+  "w": 1440,
+  "scheme": "dark",
+  "reached": true,
+  "violations": [],
+  "keyboard": {
+   "focusStops": 14,
+   "withVisibleRing": 14
+  }
+ }
+]
