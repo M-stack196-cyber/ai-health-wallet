@@ -699,16 +699,16 @@ export function AppShell({
             </View>
             <View style={{ flex: 1 }} />
             {wide && <SearchBar onSearch={onSearch} />}
+            {!wide && (
+              <IconButton name="search" label="Search records" onPress={() => onSearch("")} t={t} />
+            )}
             <ThemeButton />
-            <View style={{ alignSelf: "center", flexShrink: 0 }}>
-              <Pill tone="high">Development</Pill>
-            </View>
+            {wide && (
+              <View style={{ alignSelf: "center", flexShrink: 0 }}>
+                <Pill tone="high">Development</Pill>
+              </View>
+            )}
           </View>
-          {!wide && (
-            <View style={{ paddingTop: 6, paddingBottom: 2 }}>
-              <SearchBar onSearch={onSearch} compact />
-            </View>
-          )}
         </View>
         <ScrollView
           keyboardShouldPersistTaps="handled"

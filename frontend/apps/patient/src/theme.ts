@@ -1,6 +1,7 @@
 // Design tokens for the patient app. Values come from the HealthWallet reference design (light and dark palettes).
 // Everything here is plain React Native: no CSS files and no web-only libraries. The theme follows the system
 // setting through React Native's useColorScheme, on web and on phones.
+import { NATIVE_FONT_NAMES } from "./nativeFonts";
 import { loadThemeChoice, saveThemeChoice } from "./themeStore";
 import { useEffect, useSyncExternalStore } from "react";
 import { Platform, useColorScheme } from "react-native";
@@ -155,20 +156,20 @@ export const radius = { sm: 8, md: 12, lg: 16, xl: 22 } as const;
 
 const web = Platform.OS === "web";
 /**
- * Fonts from the reference design. They are loaded on the web only; on a phone the system font is used
- * (a custom font there would need an extra Expo font package, which this project does not add).
+ * Fonts from the reference design. Web: self-hosted woff2 (below). Phones: the same families from the font packages, loaded by nativeFonts.ts
+ * (one weight each: native fonts do not blend weights, so bold text is drawn by the system from that face).
  * Each web stack ends in system fonts so the page is readable while the web fonts load or if they cannot load.
  */
 export const fonts = {
   display: web
     ? '"Bricolage Grotesque", "Figtree", system-ui, sans-serif'
-    : undefined,
+    : NATIVE_FONT_NAMES.display,
   body: web
     ? '"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
-    : undefined,
+    : NATIVE_FONT_NAMES.body,
   mono: web
     ? '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
-    : Platform.select({ ios: "Menlo", default: "monospace" }),
+    : NATIVE_FONT_NAMES.mono,
 };
 
 // Fonts are served from this app (public/fonts, SIL Open Font License; see public/fonts/NOTICE.txt). No request leaves the app for fonts.

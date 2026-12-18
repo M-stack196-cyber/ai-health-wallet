@@ -11,6 +11,7 @@ import * as ScreenCapture from "expo-screen-capture";
 import { PatientSession, patientApi } from "@health-wallet/api";
 import { createSession, clearFiles } from "./src/platform";
 import { BodyText, Notice, useStyles } from "./src/ui";
+import { useAppFonts } from "./src/nativeFonts";
 import { dark, useTheme, useWebPageTheme } from "./src/theme";
 import { PatientWorkspace } from "./src/Workspace";
 import { Auth } from "./src/Auth";
@@ -33,6 +34,7 @@ export default function App({
   });
   const session = configuration.session;
   const styles = useStyles();
+  const fontsReady = useAppFonts();
   const theme = useTheme();
   useWebPageTheme(theme);
   const [signedIn, setSignedIn] = useState(false),
@@ -95,7 +97,7 @@ export default function App({
           style={{ flex: 1 }}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          {!ready ? (
+          {!ready || !fontsReady ? (
             <View style={styles.body}>
               <BodyText>Restoring your secure session…</BodyText>
             </View>
