@@ -20,6 +20,7 @@ import {
   fonts,
   radius,
   shadow,
+  touchTarget,
   useTheme,
   type Theme,
 } from "./theme";
@@ -116,7 +117,7 @@ function makeStyles(t: Theme) {
       borderWidth: 1,
       borderColor: "transparent",
       paddingHorizontal: 18,
-      minHeight: 44,
+      minHeight: touchTarget,
       justifyContent: "center",
       alignItems: "center",
     },
@@ -166,7 +167,7 @@ function makeStyles(t: Theme) {
     },
     // Choices
     chip: {
-      minHeight: 44,
+      minHeight: touchTarget,
       paddingHorizontal: 14,
       paddingVertical: 8,
       justifyContent: "center",
@@ -195,7 +196,7 @@ function makeStyles(t: Theme) {
       alignSelf: "flex-start",
     },
     segment: {
-      minHeight: 44,
+      minHeight: touchTarget,
       paddingHorizontal: 14,
       justifyContent: "center",
       alignItems: "center",
@@ -339,7 +340,7 @@ export function TextLink({
       hitSlop={8}
       style={(state) => [
         // 44px minimum effective touch target while keeping inline text clean.
-        { minHeight: 44, justifyContent: "center" as const },
+        { minHeight: touchTarget, justifyContent: "center" as const },
         disabled && { opacity: 0.5 },
         (state as PressState).focused && focusRing(t),
       ]}
@@ -516,6 +517,7 @@ export function Field({
   minHeight,
   leadingIcon,
   trailingIcon,
+  autoFocus = false,
   accessibilityLabel,
 }: {
   label: string;
@@ -537,6 +539,7 @@ export function Field({
   minHeight?: number;
   leadingIcon?: IconName;
   trailingIcon?: IconName;
+  autoFocus?: boolean;
   accessibilityLabel?: string;
 }) {
   const t = useTheme();
@@ -575,6 +578,7 @@ export function Field({
           </View>
         )}
         <TextInput
+          autoFocus={autoFocus}
           accessibilityLabel={accessibilityLabel ?? label}
           value={value}
           onChangeText={onChange}
@@ -648,8 +652,8 @@ export function Field({
                   position: "absolute",
                   right: 4,
                   zIndex: 2,
-                  width: 44,
-                  height: 44,
+                  width: touchTarget,
+                  height: touchTarget,
                   borderRadius: 10,
                   alignItems: "center",
                   justifyContent: "center",
@@ -1041,17 +1045,19 @@ export function PageHeader({
   subtitle?: string;
   children?: ReactNode;
 }) {
+  const { width } = useWindowDimensions();
+  const compactNative = Platform.OS !== "web" && width < 768;
   return (
     <View
       style={{
-        flexDirection: "row",
+        flexDirection: compactNative ? "column" : "row",
         flexWrap: "wrap",
-        alignItems: "flex-end",
+        alignItems: compactNative ? "stretch" : "flex-end",
         justifyContent: "space-between",
-        gap: 16,
+        gap: compactNative ? 10 : 16,
       }}
     >
-      <View style={{ flex: 1, minWidth: 160, gap: 6 }}>
+      <View style={{ flex: 1, minWidth: compactNative ? 0 : 160, gap: 6 }}>
         <Title>{title}</Title>
         {!!subtitle && <BodyText muted>{subtitle}</BodyText>}
       </View>
@@ -1063,6 +1069,7 @@ export function PageHeader({
             gap: 10,
             flexShrink: 1,
             maxWidth: "100%",
+            width: compactNative ? "100%" : undefined,
           }}
         >
           {children}

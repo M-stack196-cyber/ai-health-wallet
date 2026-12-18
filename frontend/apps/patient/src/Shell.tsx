@@ -24,6 +24,7 @@ import {
   radius,
   setThemePreference,
   shadow,
+  touchTarget,
   useTheme,
   useThemePreference,
   type Theme,
@@ -34,6 +35,7 @@ export interface NavItem {
   key: string;
   label: string;
   icon: IconName;
+  accessibilityLabel?: string;
 }
 export interface NavGroup {
   /** Small heading above the group. The first group (Home) has none. */
@@ -113,7 +115,7 @@ function NavLink({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={item.label}
+      accessibilityLabel={item.accessibilityLabel ?? item.label}
       accessibilityState={{ selected: active }}
       onPress={onPress}
       style={(state) => {
@@ -127,7 +129,7 @@ function NavLink({
               ? ("center" as const)
               : ("flex-start" as const),
             gap: 12,
-            minHeight: 44,
+            minHeight: touchTarget,
             paddingHorizontal: collapsed ? 8 : 12,
             borderRadius: 10,
             backgroundColor: active
@@ -316,7 +318,7 @@ function Navigation({
                 flex: collapsed ? 0 : 1,
                 // Never let the collapsed (column) sidebar squash this button.
                 flexShrink: 0,
-                minHeight: 44,
+                minHeight: touchTarget,
                 minWidth: 0,
                 flexDirection: "row" as const,
                 alignItems: "center" as const,
@@ -404,8 +406,8 @@ function IconButton({
       onPress={onPress}
       style={(state) => [
         {
-          width: 44,
-          height: 44,
+          width: touchTarget,
+          height: touchTarget,
           borderRadius: radius.md,
           alignItems: "center" as const,
           justifyContent: "center" as const,
@@ -437,8 +439,8 @@ function ThemeButton() {
         const s = state as { hovered?: boolean; focused?: boolean };
         return [
           {
-            width: 44,
-            height: 44,
+            width: touchTarget,
+            height: touchTarget,
             borderRadius: radius.md,
             borderWidth: 1,
             borderColor: t.line,
@@ -496,7 +498,7 @@ function TabBar({
             <Pressable
               key={item.key}
               accessibilityRole="tab"
-              accessibilityLabel={item.label}
+              accessibilityLabel={item.accessibilityLabel ?? item.label}
               accessibilityState={{ selected: on }}
               onPress={() => onSelect(item.key)}
               style={(state) => {
@@ -504,8 +506,8 @@ function TabBar({
                 return [
                   {
                     flex: 1,
-                    minHeight: 48,
-                    minWidth: 44,
+                    minHeight: touchTarget,
+                    minWidth: touchTarget,
                     alignItems: "center" as const,
                     justifyContent: "center" as const,
                     paddingVertical: 4,
@@ -650,7 +652,7 @@ export function AppShell({
               flexDirection: "row",
               alignItems: "center",
               gap: wide ? 12 : 8,
-              minHeight: 44,
+              minHeight: touchTarget,
             }}
           >
             {!wide && (

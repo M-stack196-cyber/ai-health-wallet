@@ -141,6 +141,7 @@ export function useTheme(): Theme {
 
 /** Spacing scale (4-point grid). Use these instead of loose numbers in new screens. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
+export const touchTarget = Platform.OS === "android" ? 48 : 44;
 /** Type scale. Sizes in px with their line heights; display uses the display font, the rest the body font. */
 export const typeScale = {
   display: { fontSize: 36, lineHeight: 42, letterSpacing: -0.9 },
@@ -161,15 +162,21 @@ const web = Platform.OS === "web";
  * Each web stack ends in system fonts so the page is readable while the web fonts load or if they cannot load.
  */
 export const fonts = {
-  display: web
-    ? '"Bricolage Grotesque", "Figtree", system-ui, sans-serif'
-    : NATIVE_FONT_NAMES.display,
-  body: web
-    ? '"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
-    : NATIVE_FONT_NAMES.body,
-  mono: web
-    ? '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
-    : NATIVE_FONT_NAMES.mono,
+  get display() {
+    return web
+      ? '"Bricolage Grotesque", "Figtree", system-ui, sans-serif'
+      : NATIVE_FONT_NAMES.display;
+  },
+  get body() {
+    return web
+      ? '"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
+      : NATIVE_FONT_NAMES.body;
+  },
+  get mono() {
+    return web
+      ? '"JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
+      : NATIVE_FONT_NAMES.mono;
+  },
 };
 
 // Fonts are served from this app (public/fonts, SIL Open Font License; see public/fonts/NOTICE.txt). No request leaves the app for fonts.

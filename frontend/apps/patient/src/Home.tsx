@@ -2,12 +2,12 @@
 // (documents, share grants, per-record status, and values a report printed once a summary exists). Nothing is invented.
 // Values are shown exactly as the report printed them; the app never calls a value high, low or normal for the patient.
 import { Children, useState, type ReactNode } from "react";
-import { Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { Platform, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import { grantState, type Category, type MedicalDocument } from "@health-wallet/api";
 import { Icon, type IconName } from "./Icon";
 import { BodyText, Button, Card, EmptyState, Pill, Skeleton } from "./ui";
 import { categoryLook, formatDateTime, formatDisplayDate, greeting, longDate } from "./format";
-import { focusRing, fonts, radius, shadow, typeScale, useTheme } from "./theme";
+import { focusRing, fonts, radius, shadow, touchTarget, typeScale, useTheme } from "./theme";
 import { STATUS_LIMIT, useWorkspaceData } from "./WorkspaceData";
 import { Meter, StatusChip, extractionChip, indexingChip } from "./design";
 
@@ -100,7 +100,7 @@ function LinkButton({
           flexDirection: "row" as const,
           alignItems: "center" as const,
           gap: 4,
-          minHeight: 44,
+          minHeight: touchTarget,
           paddingHorizontal: 10,
           paddingVertical: 8,
           borderRadius: 8,
@@ -154,6 +154,7 @@ export function HomePanel({
   const t = useTheme();
   const vw = useWindowDimensions().width;
   const phone = vw < 768;
+  const nativePhone = Platform.OS !== "web" && phone;
   const tiny = vw < 360;
   // one: phones and small laptops. two: >=1280. three: >=1800. `pairs` puts small cards side by side on tablets and small laptops.
   const grid: "one" | "two" | "three" = vw >= 1800 ? "three" : vw >= 1280 ? "two" : "one";
@@ -326,7 +327,7 @@ export function HomePanel({
             style={{
               flex: 1,
               minWidth: 0,
-              minHeight: 44,
+              minHeight: touchTarget,
               paddingHorizontal: 14,
               borderRadius: radius.md,
               borderWidth: 1,
@@ -342,7 +343,7 @@ export function HomePanel({
             accessibilityLabel="Ask your records"
             onPress={() => ask(question)}
             style={(state) => [
-              { width: 44, height: 44, borderRadius: radius.md, backgroundColor: t.accent, alignItems: "center" as const, justifyContent: "center" as const },
+              { width: touchTarget, height: touchTarget, borderRadius: radius.md, backgroundColor: t.accent, alignItems: "center" as const, justifyContent: "center" as const },
               (state as { focused?: boolean }).focused && focusRing(t),
             ]}
           >
@@ -612,15 +613,15 @@ export function HomePanel({
         <BodyText muted>This summary has no completed source sections yet (status: {summary.data.status ?? "unavailable"}).</BodyText>
       )}
       {!!summary &&
-        summary.data.entries.slice(0, 2).map((e) => (
-          <View key={e.source_document_id} style={{ gap: 8, padding: 12, borderRadius: radius.md, backgroundColor: t.surface2, borderWidth: 1, borderColor: t.line }}>
+        summary.data.entries.slice(0, 2).map((e, i) => (
+          <View key={`${e.source_document_id}:${e.date}:${i}`} style={{ gap: 8, padding: 12, borderRadius: radius.md, backgroundColor: t.surface2, borderWidth: 1, borderColor: t.line }}>
             <BodyText>{e.text ?? "Insufficient supported evidence."}</BodyText>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={"Open source record from " + e.date}
               onPress={() => onOpenRecord(e.source_document_id)}
               style={(state) => [
-                { alignSelf: "flex-start" as const, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, minHeight: 44, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: t.lineStrong, backgroundColor: t.surface },
+                { alignSelf: "flex-start" as const, flexDirection: "row" as const, alignItems: "center" as const, gap: 6, minHeight: touchTarget, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: t.lineStrong, backgroundColor: t.surface },
                 (state as { focused?: boolean }).focused && focusRing(t),
               ]}
             >
@@ -688,7 +689,13 @@ export function HomePanel({
     <>
       {header}
       {overview}
-      {grid === "one" && stack(assistant, recent, valuesCard, pair(sharing, timeline), pair(historyCard, activity))}
+      {grid === "one" && stack(
+        nativePhone ? valuesCard : assistant,
+        nativePhone ? assistant : recent,
+        nativePhone ? recent : valuesCard,
+        pair(sharing, timeline),
+        pair(historyCard, activity),
+      )}
       {grid === "two" && cols([[stack(recent, valuesCard, timeline), 7], [stack(assistant, sharing, historyCard, activity), 5]])}
       {grid === "three" && cols([[stack(recent, valuesCard), 5], [stack(timeline, historyCard, activity), 4], [stack(assistant, sharing), 3.4]])}
     </>

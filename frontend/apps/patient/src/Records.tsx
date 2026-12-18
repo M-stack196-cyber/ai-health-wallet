@@ -308,7 +308,12 @@ function FilterSheet({ onClose, children }: { onClose: () => void; children: Rea
 }
 
 export function RecordsPanelV2(
-  context: Context & { onNavigate?: Navigate; initialCategory?: Category; initialSearch?: string },
+  context: Context & {
+    onNavigate?: Navigate;
+    initialCategory?: Category;
+    initialSearch?: string;
+    initialFocusSearch?: boolean;
+  },
 ) {
   const { api, run, busy, live, onNavigate } = context;
   const data = useWorkspaceData();
@@ -564,7 +569,15 @@ export function RecordsPanelV2(
         <View style={{ padding: phone ? 14 : 16, gap: 12 }}>
           <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Field label="Search loaded records" hideLabel placeholder="Search records" leadingIcon="search" value={search} onChange={setSearch} />
+              <Field
+                label="Search loaded records"
+                hideLabel
+                placeholder="Search records"
+                leadingIcon="search"
+                value={search}
+                onChange={setSearch}
+                autoFocus={context.initialFocusSearch}
+              />
             </View>
             <Button
               title={filtersOpen ? "Hide filters" : activeCount ? `Filters · ${activeCount}` : "Filters"}

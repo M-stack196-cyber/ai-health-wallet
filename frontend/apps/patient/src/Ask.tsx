@@ -35,7 +35,7 @@ import { Meter, StatusChip, indexingChip } from "./design";
 import { formatDisplayDate } from "./format";
 import { closeCitationPreview, previewCitationOriginal } from "./platform";
 import { STATUS_LIMIT, useWorkspaceData } from "./WorkspaceData";
-import { focusRing, fonts, radius, shadow, typeScale, useTheme } from "./theme";
+import { focusRing, fonts, radius, shadow, touchTarget, typeScale, useTheme } from "./theme";
 
 type Citation = RagResult["citations"][number];
 type Turn = {
@@ -235,7 +235,7 @@ function SourceCard({
         accessibilityState={{ expanded }}
         onPress={onPress}
         style={(state) => [
-          { minHeight: 44, padding: 12, gap: 4, backgroundColor: (state as { hovered?: boolean }).hovered ? t.surface3 : "transparent" },
+          { minHeight: touchTarget, padding: 12, gap: 4, backgroundColor: (state as { hovered?: boolean }).hovered ? t.surface3 : "transparent" },
           (state as { focused?: boolean }).focused && focusRing(t),
         ]}
       >
@@ -441,7 +441,11 @@ export function AskPanelV2({
     return () => document.removeEventListener("keydown", onKey);
   }, [sheet]);
 
-  const convHeight = Math.max(300, Math.min(height - (layout === "phone" ? 430 : 380), 780));
+  const nativePhone = Platform.OS !== "web" && layout === "phone";
+  const convHeight = Math.max(
+    nativePhone ? 160 : 300,
+    Math.min(height - (nativePhone ? 410 : layout === "phone" ? 430 : 380), 780),
+  );
 
   // ---- pieces ----
   const availability = (
@@ -817,7 +821,9 @@ export function AskPanelV2({
 
   const main = (
     <View style={{ flex: layout === "desktop" ? 1 : undefined, minWidth: 0, width: layout === "desktop" ? undefined : "100%", maxWidth: layout === "desktop" ? 820 : undefined }}>
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : Platform.OS === "android" ? "height" : undefined}
+      >
         <View style={[{ borderRadius: radius.lg, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface, overflow: "hidden" }, shadow(t, "sm")]}>
           <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, paddingHorizontal: 16, paddingVertical: 10, backgroundColor: t.brandSoft, borderBottomWidth: 1, borderBottomColor: t.line }}>
             <Icon name="lock" size={14} color={t.brandText} />

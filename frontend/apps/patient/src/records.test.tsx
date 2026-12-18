@@ -90,6 +90,15 @@ describe("Records V2", () => {
     expect(screen.getByRole("button", { name: "Open one.pdf" })).toBeTruthy();
   });
 
+  test("compact shell navigation focuses the Records search field", async () => {
+    render(<RecordsPanelV2 {...context()} initialFocusSearch />);
+    const search = await screen.findByLabelText("Search loaded records");
+    expect(search.props.autoFocus).toBe(true);
+    await waitFor(() =>
+      expect(screen.getAllByText("Searchable by AI")).toHaveLength(2)
+    );
+  });
+
   test("opening a record shows the detail, and failed reads show an inline error with retry", async () => {
     const c = context();
     render(<RecordsPanelV2 {...c} />);

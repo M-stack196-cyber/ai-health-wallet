@@ -1051,7 +1051,7 @@ describe("health updates (C9)", () => {
   test("notification centre: a new update opens with evidence and a calm explanation, and is marked as read", async () => {
     const api = panel();
     expect(await screen.findByText(/Your updates \(1 new\)/)).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Open update" }));
+    fireEvent.press(screen.getByRole("button", { name: "Read update" }));
     expect(await screen.findByText("Below the printed range")).toBeTruthy();
     expect(screen.getByText(/A healthcare professional can help interpret the result/)).toBeTruthy();
     expect(screen.getByText(/Source: blood.pdf, page 1/)).toBeTruthy();

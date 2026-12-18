@@ -31,7 +31,7 @@ import { checkDate } from "./dates";
 import { Button, BodyText, Card, CardTitle, Field, PageHeader, Pill } from "./ui";
 import { Icon, type IconName } from "./Icon";
 import { StatusChip, extractionChip, indexingChip, type StatusKind } from "./design";
-import { focusRing, fonts, radius, shadow, typeScale, useTheme } from "./theme";
+import { focusRing, fonts, radius, shadow, touchTarget, typeScale, useTheme } from "./theme";
 import { formatBytes, formatDateTime, formatDisplayDate } from "./format";
 import { useWorkspaceData } from "./WorkspaceData";
 
@@ -459,7 +459,7 @@ export function UploadPanelV2({
                           borderRadius: radius.lg,
                           borderColor: hot ? t.brand : t.lineStrong,
                           backgroundColor: hot ? t.brandSoft : t.surface2,
-                          minHeight: 44,
+                          minHeight: touchTarget,
                         },
                         h.focused && focusRing(t),
                         locked && { opacity: 0.45 },

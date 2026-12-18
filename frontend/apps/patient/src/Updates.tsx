@@ -1,7 +1,7 @@
 // Health updates (C9): the patient's settings for the combined update, and the notification centre that lists each update.
 // Wording is calm and descriptive. Nothing here diagnoses, ranks urgency or gives advice.
 import React, { useEffect, useState } from "react";
-import { View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import {
   patientApi,
   type DigestDetail,
@@ -9,7 +9,9 @@ import {
   type DigestSettings,
   type DigestSummary,
 } from "@health-wallet/api";
-import { BodyText, Button, Card, CardTitle, Choices, EmptyState, Field, Notice, Pill, Skeleton } from "./ui";
+import { BodyText, Button, Card, CardTitle, Choices, EmptyState, Field, Notice, PageHeader, Pill, Skeleton } from "./ui";
+import { Icon } from "./Icon";
+import { fonts, radius, useTheme } from "./theme";
 
 type Api = ReturnType<typeof patientApi>;
 type Props = {
@@ -32,6 +34,12 @@ export function UpdatesPanel(props: Props) {
   const [version, setVersion] = useState(0);
   return (
     <View style={{ gap: 16 }}>
+      {Platform.OS !== "web" && (
+        <PageHeader
+          title="Updates"
+          subtitle="A clear, source-linked recap of what your uploaded reports say. Updates are not a diagnosis."
+        />
+      )}
       <UpdateSettingsCard {...props} onSaved={() => setVersion((v) => v + 1)} />
       <UpdateCentre {...props} refresh={version} />
     </View>
@@ -39,6 +47,7 @@ export function UpdatesPanel(props: Props) {
 }
 
 function UpdateSettingsCard({ api, run, busy, onSaved }: Props & { onSaved: () => void }) {
+  const t = useTheme();
   const [settings, setSettings] = useState<DigestSettings>();
   const [failed, setFailed] = useState(false);
   const [value, setValue] = useState("24");
@@ -63,8 +72,8 @@ function UpdateSettingsCard({ api, run, busy, onSaved }: Props & { onSaved: () =
     );
     return () => { live = false; };
   }, [api]);
-  if (failed) return <Card><CardTitle>Health updates</CardTitle><BodyText muted>Settings could not be loaded. Please try again later.</BodyText></Card>;
-  if (!settings) return <Card><CardTitle>Health updates</CardTitle><Skeleton lines={3} /></Card>;
+  if (failed) return <Card><CardTitle>{Platform.OS === "web" ? "Health updates" : "Delivery preferences"}</CardTitle><BodyText muted>Settings could not be loaded. Please try again later.</BodyText></Card>;
+  if (!settings) return <Card><CardTitle>{Platform.OS === "web" ? "Health updates" : "Delivery preferences"}</CardTitle><Skeleton lines={3} /></Card>;
   const hasGuardian = settings.guardian.status === "ACTIVE";
   const save = () =>
     run(async () => {
@@ -86,7 +95,20 @@ function UpdateSettingsCard({ api, run, busy, onSaved }: Props & { onSaved: () =
     });
   return (
     <Card>
-      <CardTitle>Health updates</CardTitle>
+      {Platform.OS === "web" ? (
+        <CardTitle>Health updates</CardTitle>
+      ) : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: t.brandSoft }}>
+            <Icon name="bell" size={20} color={t.brandText} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+            <CardTitle>Delivery preferences</CardTitle>
+            <BodyText muted>Choose when and where you hear about new updates.</BodyText>
+          </View>
+          <Pill tone={settings.enabled ? "ok" : "muted"}>{settings.enabled ? "On" : "Paused"}</Pill>
+        </View>
+      )}
       <BodyText muted>
         When new reports have been read, you get one combined update with what the reports themselves say. It is
         information from your own documents, not a diagnosis. Please talk to a healthcare professional about your results.
@@ -122,6 +144,7 @@ function UpdateSettingsCard({ api, run, busy, onSaved }: Props & { onSaved: () =
 }
 
 function UpdateCentre({ api, run, busy, onOpenReport, refresh }: Props & { refresh: number }) {
+  const t = useTheme();
   const [list, setList] = useState<{ digests: DigestSummary[]; unread: number }>();
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<DigestDetail>();
@@ -143,7 +166,24 @@ function UpdateCentre({ api, run, busy, onOpenReport, refresh }: Props & { refre
     });
   return (
     <Card>
-      <CardTitle>{"Your updates" + (list && list.unread > 0 ? " (" + list.unread + " new)" : "")}</CardTitle>
+      {Platform.OS === "web" ? (
+        <CardTitle>
+          {"Your updates" + (list && list.unread > 0 ? ` (${list.unread} new)` : "")}
+        </CardTitle>
+      ) : (
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: t.brandSoft }}>
+            <Icon name="summaries" size={18} color={t.brandText} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <CardTitle>
+              {"Your updates" + (list && list.unread > 0 ? ` (${list.unread} new)` : "")}
+            </CardTitle>
+            <BodyText muted>Read the report sources and their exact supporting text.</BodyText>
+          </View>
+          {list && list.unread > 0 ? <Pill tone="brand">{list.unread} new</Pill> : null}
+        </View>
+      )}
       {failed ? (
         <BodyText muted>Your updates could not be loaded. Please try again later.</BodyText>
       ) : !list ? (
@@ -152,17 +192,41 @@ function UpdateCentre({ api, run, busy, onOpenReport, refresh }: Props & { refre
         <EmptyState title="No updates yet">An update appears here after new reports have been read.</EmptyState>
       ) : (
         list.digests.map((d) => (
-          <View key={d.id} style={{ gap: 6, paddingVertical: 8 }}>
-            <View style={{ flexDirection: "row", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <BodyText>{when(d.created_at)}</BodyText>
-              {d.unread ? <Pill tone="brand">New</Pill> : null}
+          <View key={d.id} style={Platform.OS === "web"
+            ? { gap: 6, paddingVertical: 8 }
+            : { gap: 10, padding: 14, borderRadius: radius.md, borderWidth: 1, borderColor: t.line, backgroundColor: d.unread ? t.brandSoft : t.surface }}>
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+              {Platform.OS !== "web" && <Icon name={d.unread ? "sparkles" : "clock2"} size={16} color={d.unread ? t.brandText : t.ink2} />}
+              {Platform.OS === "web"
+                ? <BodyText>{when(d.created_at)}</BodyText>
+                : <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, fontWeight: "600", color: t.ink2 }}>{when(d.created_at)}</Text>}
+              {d.unread ? <Pill tone="brand">New</Pill> : Platform.OS !== "web" ? <Pill tone="muted">Read</Pill> : null}
             </View>
-            <BodyText muted>
-              {d.documents_included + (d.documents_included === 1 ? " report" : " reports") +
-                (d.outside_reference_range > 0 ? ", " + d.outside_reference_range + " value(s) outside the printed range" : "")}
-            </BodyText>
+            {Platform.OS === "web" ? (
+              <BodyText muted>
+                {d.documents_included + (d.documents_included === 1 ? " report" : " reports") +
+                  (d.outside_reference_range > 0 ? ", " + d.outside_reference_range + " value(s) outside the printed range" : "")}
+              </BodyText>
+            ) : (
+              <>
+                <Text style={{ fontFamily: fonts.display, fontSize: 17, fontWeight: "600", color: t.ink }}>
+                  {d.documents_included} {d.documents_included === 1 ? "report included" : "reports included"}
+                </Text>
+                <BodyText muted>
+                  {d.outside_reference_range > 0
+                    ? `${d.outside_reference_range} value${d.outside_reference_range === 1 ? "" : "s"} outside the range printed in the report.`
+                    : "No values outside the printed ranges were reported in this update."}
+                </BodyText>
+              </>
+            )}
             <View style={{ flexDirection: "row" }}>
-              <Button title={open?.id === d.id ? "Update opened" : "Open update"} variant="secondary" disabled={busy} onPress={() => void show(d.id)} />
+              <Button
+                title={open?.id === d.id ? (Platform.OS === "web" ? "Update opened" : "Update opened") : Platform.OS === "web" ? "Open update" : "Read update"}
+                icon={Platform.OS === "web" ? undefined : "chevron"}
+                variant="secondary"
+                disabled={busy}
+                onPress={() => void show(d.id)}
+              />
             </View>
           </View>
         ))

@@ -136,11 +136,20 @@ const navTabs: NavItem[] = [
   navHome,
   { ...navRecords, label: "Records" },
   navUpload,
-  navAsk,
+  {
+    ...navAsk,
+    label: Platform.OS === "web" ? "Ask records" : "Ask",
+    accessibilityLabel: Platform.OS === "web" ? "Ask records" : "AI assistant",
+  },
   navProfile,
 ];
 /** Where a link from another screen should land: an optional category or search for the Records screen. */
-export type Preset = { category?: Category; search?: string; question?: string };
+export type Preset = {
+  category?: Category;
+  search?: string;
+  question?: string;
+  focusSearch?: boolean;
+};
 export type Navigate = (tab: string, preset?: Preset) => void;
 export function PatientWorkspace({ session }: { session: PatientSession }) {
   return (
@@ -197,7 +206,7 @@ function WorkspaceBody({ session }: { session: PatientSession }) {
       tabs={navTabs}
       active={tab}
       onSelect={(key) => go(key)}
-      onSearch={(query) => go("Records", { search: query })}
+      onSearch={(query) => go("Records", { search: query, focusSearch: true })}
       onLogout={() =>
         void session.logout().catch(() => {
           session.clear();
@@ -228,6 +237,7 @@ function WorkspaceBody({ session }: { session: PatientSession }) {
                 onNavigate={go}
                 initialCategory={preset.category}
                 initialSearch={preset.search}
+                initialFocusSearch={preset.focusSearch}
               />
             ) : tab === "Timeline" ? (
               <TimelinePanelV2 {...context} onOpenRecord={openRecord(context)} />

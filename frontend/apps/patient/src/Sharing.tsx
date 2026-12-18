@@ -31,7 +31,7 @@ import {
   Skeleton,
 } from "./ui";
 import { Icon } from "./Icon";
-import { focusRing, fonts, radius, useTheme } from "./theme";
+import { focusRing, fonts, radius, touchTarget, useTheme } from "./theme";
 import { formatDateTime, formatDisplayDate } from "./format";
 import { useWorkspaceData } from "./WorkspaceData";
 import type { Context } from "./Workspace";
@@ -78,7 +78,7 @@ function Consent({
             flexDirection: "row" as const,
             alignItems: "flex-start" as const,
             gap: 12,
-            minHeight: 44,
+            minHeight: touchTarget,
             padding: 12,
             borderRadius: radius.md,
             borderWidth: 1,

@@ -20,7 +20,7 @@ import {
 import type { Context } from "./Workspace";
 import { BodyText, Button, Card, CardTitle, Choices, EmptyState, Field, PageHeader, Pill, Skeleton } from "./ui";
 import { Icon, type IconName } from "./Icon";
-import { focusRing, fonts, radius, useTheme } from "./theme";
+import { focusRing, fonts, radius, touchTarget, useTheme } from "./theme";
 import { initialsOf } from "./format";
 import { checkDate, isFutureDate, normalizeDate } from "./dates";
 import { useWorkspaceData } from "./WorkspaceData";
@@ -172,7 +172,7 @@ export function ProfilePanelV2({ api, run, busy, session }: Context) {
                 onPress={() => setSection(label)}
                 style={(state) => [
                   {
-                    minHeight: 44,
+                    minHeight: touchTarget,
                     flexDirection: "row" as const,
                     alignItems: "center" as const,
                     gap: 8,

@@ -13,7 +13,7 @@ import type { Category, TimelineEntry, Timeline } from "@health-wallet/api";
 import type { Context } from "./Workspace";
 import { BodyText, Button, Card, CardTitle, EmptyState, PageHeader, Pill, Skeleton } from "./ui";
 import { Icon } from "./Icon";
-import { focusRing, fonts, radius, typeScale, useTheme } from "./theme";
+import { focusRing, fonts, radius, touchTarget, typeScale, useTheme } from "./theme";
 import { categoryLook, dayMonth, formatDisplayDate } from "./format";
 import { useWorkspaceData, type ReportedValue } from "./WorkspaceData";
 
@@ -153,7 +153,7 @@ export function TimelinePanelV2(
                   disabled={!onOpenRecord}
                   onPress={() => onOpenRecord?.(r.documentId)}
                   style={(s) => [
-                    { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 10, minHeight: 44 },
+                    { flexDirection: "row" as const, alignItems: "center" as const, justifyContent: "space-between" as const, gap: 10, minHeight: touchTarget },
                     (s as { focused?: boolean }).focused && focusRing(t),
                   ]}
                 >
@@ -362,7 +362,7 @@ function EntryRow({
           style={(s) => {
             const h = s as { hovered?: boolean; focused?: boolean };
             return [
-              { gap: 6, padding: 14, minHeight: 44, borderRadius: radius.md, borderWidth: 1, borderColor: h.hovered ? t.lineStrong : t.line, backgroundColor: t.surface },
+              { gap: 6, padding: 14, minHeight: touchTarget, borderRadius: radius.md, borderWidth: 1, borderColor: h.hovered ? t.lineStrong : t.line, backgroundColor: t.surface },
               h.focused && focusRing(t),
             ];
           }}

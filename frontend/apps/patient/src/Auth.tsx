@@ -25,7 +25,7 @@ import { Icon } from "./Icon";
 import { Logo } from "./Shell";
 import { AuthArt } from "./AuthArt";
 import { checkDate } from "./dates";
-import { focusRing, fonts, radius, shadow, typeScale, useTheme } from "./theme";
+import { focusRing, fonts, radius, shadow, touchTarget, typeScale, useTheme } from "./theme";
 
 export type AuthMode =
   | "Sign in"
@@ -197,7 +197,7 @@ function AuthField({
                 position: "absolute" as const,
                 right: 4,
                 minWidth: 52,
-                minHeight: 40,
+                minHeight: touchTarget,
                 borderRadius: 10,
                 alignItems: "center" as const,
                 justifyContent: "center" as const,
