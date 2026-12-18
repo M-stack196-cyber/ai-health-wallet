@@ -380,7 +380,7 @@ async function setup(opts: Options = {}) {
 }
 async function signIn(page: Page, email = ADMIN.email, password = ADMIN.password) {
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 async function login(page: Page) {
@@ -413,7 +413,7 @@ test("P8-ADMIN-WEB-01 sign-in: wrong credentials are refused, the token stays in
   assert.ok(protectedCalls.length >= 1 && protectedCalls.every((c) => c.auth === "Bearer " + TOKEN), "every data request carries the in-memory token");
   assert.ok(calls.every((c) => c.path.startsWith("/api/v1/admin/")), "only admin endpoints are used");
   assert.equal(calls.filter((c) => c.path.endsWith("/auth/login")).every((c) => c.auth === undefined), true, "the login request itself carries no token");
-  await expect(page.getByLabel("Password")).toHaveCount(0);
+  await expect(page.getByLabel("Password", { exact: true })).toHaveCount(0);
   await context.close();
 });
 
@@ -688,7 +688,10 @@ test("P9-ADMIN-WEB-01 the menu shows only what the role may open, the first allo
   const full = await setup();
   await login(full.page);
   const nav = full.page.getByRole("navigation", { name: "Sections" });
-  assert.deepEqual(await nav.getByRole("button").allInnerTexts(), NAV);
+  await expect(nav.getByRole("button")).toHaveCount(NAV.length);
+  for (const name of NAV) {
+    await expect(nav.getByRole("button", { name, exact: true })).toHaveCount(1);
+  }
   await expect(full.page.getByLabel("Signed in as")).toContainText("Synthetic Admin · support admin");
   const meCalls = full.calls.filter((c) => c.path.endsWith("/admin/me"));
   assert.equal(meCalls.length, 1, "the profile is read once, with the token");
@@ -698,7 +701,11 @@ test("P9-ADMIN-WEB-01 the menu shows only what the role may open, the first allo
   // limited role: hidden items are not rendered and their endpoints are never called
   const limited = await setup({ permissions: only("admin.patients.read", "admin.health.read"), role: "support_admin" });
   await login(limited.page);
-  assert.deepEqual(await limited.page.getByRole("navigation", { name: "Sections" }).getByRole("button").allInnerTexts(), ["Patient accounts", "System health"]);
+  const limitedNav = limited.page.getByRole("navigation", { name: "Sections" });
+  await expect(limitedNav.getByRole("button")).toHaveCount(2);
+  for (const name of ["Patient accounts", "System health"]) {
+    await expect(limitedNav.getByRole("button", { name, exact: true })).toHaveCount(1);
+  }
   await go(limited.page, "System health");
   await expect(limited.page.getByRole("heading", { name: "System health" })).toBeVisible();
   const hidden = limited.calls.filter((c) => /status\/|settings|rules|audit|processing/.test(c.path));
@@ -709,7 +716,9 @@ test("P9-ADMIN-WEB-01 the menu shows only what the role may open, the first allo
   const auditOnly = await setup({ permissions: only("admin.audit.read") });
   await signIn(auditOnly.page);
   await expect(auditOnly.page.getByRole("heading", { name: "Audit log" })).toBeVisible();
-  assert.deepEqual(await auditOnly.page.getByRole("navigation", { name: "Sections" }).getByRole("button").allInnerTexts(), ["Audit log"]);
+  const auditNav = auditOnly.page.getByRole("navigation", { name: "Sections" });
+  await expect(auditNav.getByRole("button")).toHaveCount(1);
+  await expect(auditNav.getByRole("button", { name: "Audit log", exact: true })).toHaveCount(1);
   await auditOnly.context.close();
 
   const none = await setup({ permissions: only() });
@@ -1213,7 +1222,11 @@ test("P9-ADMIN-WEB-10 the new screens fit a laptop, take keyboard focus, keep no
   const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   await signIn(page);
   await expect(page.getByRole("heading", { name: "Patient accounts" })).toBeVisible();
-  assert.ok(await fits(), "the nine-item menu fits 1280 px");
+  for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.ok(await fits(), `patient accounts fit ${width}px`);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   const screens: [string, string][] = [
     ["Guardians", "Guardian relationships"], ["Share grants", "Doctor share grants"], ["Deliveries", "Email and notification delivery"],
     ["Settings", "Operational settings"], ["Serious rules", "Serious-finding rules"], ["System health", "System health"], ["Audit log", "Audit log"],

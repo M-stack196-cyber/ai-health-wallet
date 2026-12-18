@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 export function Field({
   label,
@@ -7,6 +7,7 @@ export function Field({
   type = "text",
   autoComplete = "off",
   hint,
+  passwordToggle = false,
 }: {
   label: string;
   value: string;
@@ -14,19 +15,34 @@ export function Field({
   type?: string;
   autoComplete?: string;
   hint?: string;
+  passwordToggle?: boolean;
 }) {
   const id = useId();
+  const [shown, setShown] = useState(false);
+  const secret = type === "password";
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id}
-        value={value}
-        type={type}
-        autoComplete={autoComplete}
-        spellCheck={false}
-        onChange={(e) => onChange(e.target.value)}
-      />
+      <div className={secret && passwordToggle ? "password-field" : undefined}>
+        <input
+          id={id}
+          value={value}
+          type={secret && passwordToggle && !shown ? "password" : secret ? "text" : type}
+          autoComplete={autoComplete}
+          spellCheck={false}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {secret && passwordToggle && (
+          <button
+            type="button"
+            className="password-toggle"
+            aria-label={shown ? "Hide password" : "Show password"}
+            onClick={() => setShown((value) => !value)}
+          >
+            {shown ? "Hide" : "Show"}
+          </button>
+        )}
+      </div>
       {hint && <small className="muted">{hint}</small>}
     </div>
   );

@@ -41,7 +41,11 @@ export function App({ client: provided }: { client?: AdminSession }) {
     [busy, setBusy] = useState(false),
     [notice, setNotice] = useState<Notice>(),
     [screen, setScreen] = useState<Screen>("patients"),
-    [now, setNow] = useState(Date.now());
+    [now, setNow] = useState(Date.now()),
+    [dark, setDark] = useState(false);
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }, [dark]);
   // The token lives only in the client object (memory). Ending the session unmounts every screen.
   useEffect(
     () =>
@@ -95,24 +99,13 @@ export function App({ client: provided }: { client?: AdminSession }) {
     <div className="shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="Health Wallet admin home">
-          <span className="brand-mark">✚</span> health<span>wallet</span>
+          <span className="brand-mark" aria-hidden="true">+</span>
+          <span className="brand-name">healthwallet</span>
           <span className="role">Admin</span>
         </a>
         <span className="environment">SYNTHETIC DEVELOPMENT</span>
         {signedIn && (
           <>
-            <nav className="nav" aria-label="Sections">
-              {visible.map((section) => (
-                <button
-                  key={section.id}
-                  className={"tab" + (current === section.id ? " current" : "")}
-                  aria-current={current === section.id ? "page" : undefined}
-                  onClick={() => setScreen(section.id)}
-                >
-                  {section.label}
-                </button>
-              ))}
-            </nav>
             <span className="who" aria-label="Signed in as">
               {admin?.full_name} · {admin?.role.replace(/_/g, " ")}
             </span>
@@ -123,34 +116,86 @@ export function App({ client: provided }: { client?: AdminSession }) {
             >
               Session ends in {clock}
             </span>
-            <button className="secondary" onClick={() => client.signOut()}>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={dark ? "Use light theme" : "Use dark theme"}
+              onClick={() => setDark((value) => !value)}
+            >
+              {dark ? "☀" : "◐"}
+            </button>
+            <button className="signout" onClick={() => client.signOut()}>
               Sign out
             </button>
           </>
         )}
       </header>
       {signedIn && admin ? (
-        <main className="workspace">
-          {current === "patients" && <Patients client={client} />}
-          {current === "processing" && <Processing client={client} />}
-          {current === "guardians" && <Guardians client={client} />}
-          {current === "shares" && <Shares client={client} />}
-          {current === "deliveries" && <Deliveries client={client} />}
-          {current === "settings" && <Settings client={client} admin={admin} />}
-          {current === "rules" && <Rules client={client} admin={admin} />}
-          {current === "health" && <Health client={client} />}
-          {current === "audit" && <Audit client={client} />}
-          {current === undefined && (
-            <p className="empty">
-              Your admin role has no screens in this dashboard. Ask the person who manages admin roles.
-            </p>
-          )}
-        </main>
+        <div className="admin-layout">
+          <aside className="sidebar" aria-label="Administration">
+            <div className="sidebar-context">
+              <span className="eyebrow">OPERATIONS</span>
+              <strong>Administration</strong>
+            </div>
+            <nav className="nav" aria-label="Sections">
+              {visible.map((section) => (
+                <button
+                  key={section.id}
+                  className={"tab" + (current === section.id ? " current" : "")}
+                  aria-current={current === section.id ? "page" : undefined}
+                  onClick={() => setScreen(section.id)}
+                >
+                  <span className="nav-mark" aria-hidden="true">
+                    {section.id === "patients" ? "PA"
+                      : section.id === "processing" ? "PR"
+                        : section.id === "guardians" ? "GU"
+                          : section.id === "shares" ? "SH"
+                            : section.id === "deliveries" ? "DL"
+                              : section.id === "settings" ? "SE"
+                                : section.id === "rules" ? "CL"
+                                  : section.id === "health" ? "SY"
+                                    : "AU"}
+                  </span>
+                  <span>{section.label}</span>
+                </button>
+              ))}
+            </nav>
+            <div className="sidebar-footer">
+              <span className={remaining <= 60 ? "session-dot soon" : "session-dot"} />
+              <div>
+                <strong>Session active</strong>
+                <span>{clock} remaining</span>
+              </div>
+            </div>
+          </aside>
+          <main className="workspace">
+            {current === "patients" && <Patients client={client} />}
+            {current === "processing" && <Processing client={client} />}
+            {current === "guardians" && <Guardians client={client} />}
+            {current === "shares" && <Shares client={client} />}
+            {current === "deliveries" && <Deliveries client={client} />}
+            {current === "settings" && <Settings client={client} admin={admin} />}
+            {current === "rules" && <Rules client={client} admin={admin} />}
+            {current === "health" && <Health client={client} />}
+            {current === "audit" && <Audit client={client} />}
+            {current === undefined && (
+              <p className="empty">
+                Your admin role has no screens in this dashboard. Ask the person who manages admin roles.
+              </p>
+            )}
+          </main>
+        </div>
       ) : (
         <main className="login">
+          <section className="login-brand" aria-label="Administrator portal">
+            <span className="login-mark" aria-hidden="true">+</span>
+            <span className="eyebrow">EMERALD CLINICAL INTELLIGENCE</span>
+            <h2>Operations &amp; governance</h2>
+            <p>Metadata-only administration for patient accounts, system operations and release governance.</p>
+          </section>
           <section className="login-card">
-            <span className="eyebrow">ADMINISTRATION</span>
-            <h1>Sign in</h1>
+            <span className="eyebrow">ADMINISTRATOR ACCESS</span>
+            <h1>Sign in to continue</h1>
             <p className="muted">
               Administrators sign in here with their own account. Patient and
               doctor sign-ins do not work on this page.
@@ -170,6 +215,7 @@ export function App({ client: provided }: { client?: AdminSession }) {
                 onChange={setPassword}
                 type="password"
                 autoComplete="current-password"
+                passwordToggle
               />
               <button disabled={busy || !email.trim() || !password}>
                 {busy ? "Signing in…" : "Sign in"}
