@@ -357,33 +357,30 @@ test("P8-WEB-05 expiry while open clears sensitive content without a further req
 });
 test("P8-WEB-06 responsive entry and workspace have no horizontal overflow", async () => {
   const { page, context } = await setup();
-  await page.setViewportSize({ width: 390, height: 844 });
-  assert.equal(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-    true,
-  );
-  await page.screenshot({
-    path: "../.private-evidence/prd-v2-phase8-20261029/doctor-entry-mobile.png",
-    fullPage: true,
-  });
+  for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      true,
+      `entry overflow at ${width}px`,
+    );
+  }
   await login(page);
-  assert.equal(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-    true,
-  );
-  await page.screenshot({
-    path: "../.private-evidence/prd-v2-phase8-20261029/doctor-workspace-mobile.png",
-    fullPage: true,
-  });
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.screenshot({
-    path: "../.private-evidence/prd-v2-phase8-20261029/doctor-workspace-desktop.png",
-    fullPage: true,
-  });
+  for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    assert.equal(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      true,
+      `workspace overflow at ${width}px`,
+    );
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Use dark theme" }).click();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
   await context.close();
 });
 
