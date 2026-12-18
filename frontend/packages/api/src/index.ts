@@ -59,7 +59,10 @@ import {
   type CreatedGrant,
   type Grant,
   type Processing,
+  type CategorySuggestion,
+  type CategorySuggestionReason,
   type Metadata,
+  type Category,
 } from "./contracts";
 const root = "/api/v1";
 const id = (v: string) => encodeURIComponent(v);
@@ -193,6 +196,31 @@ export function patientApi(client: ApiClient) {
     indexingStatus: (documentId: string) =>
       client.request<{ indexing: { state: string; indexed_at: string | null } }>(
         root + "/documents/" + id(documentId) + "/indexing-status",
+      ),
+    categorySuggestion: (documentId: string) =>
+      client.request<{
+        suggestion: CategorySuggestion | null;
+        reason?: CategorySuggestionReason;
+      }>(
+        root + "/documents/" + id(documentId) + "/category-suggestion",
+        "POST",
+        {},
+      ),
+    categorySuggestionDecision: (
+      documentId: string,
+      suggestionId: string,
+      decision:
+        | { decision: "accept" }
+        | { decision: "reject" }
+        | { decision: "correct"; category: Category },
+    ) =>
+      client.request<{
+        suggestion: CategorySuggestion;
+        category: Category;
+      }>(
+        root + "/documents/" + id(documentId) + "/category-suggestion/decision",
+        "POST",
+        { suggestion_id: suggestionId, ...decision },
       ),
     summary: (documentId: string) =>
       client.request<{ summary: Summary }>(

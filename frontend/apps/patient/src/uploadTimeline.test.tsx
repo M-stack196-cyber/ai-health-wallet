@@ -48,6 +48,80 @@ async function fillAndUpload() {
 }
 
 describe("UploadPanelV2", () => {
+  test("shows a genuine category suggestion and requires patient acceptance", async () => {
+    const suggestion = {
+      id: "s1", suggested_category: "prescription", category_when_suggested: "lab_report",
+      uncertainty: "strong", state: "pending", decided_category: null,
+      evidence: { quote: "Prescription for amoxicillin", start: 10, end: 35 },
+      method: "rules-v1", created_at: "2026-01-01T12:00:00Z", decided_at: null,
+      note: "Suggestion only.",
+    };
+    const categorySuggestion = jest.fn(async () => ({ suggestion }));
+    const categorySuggestionDecision = jest.fn(async () => ({
+      suggestion: { ...suggestion, state: "accepted", decided_category: "prescription" },
+      category: "prescription",
+    }));
+    const api = {
+      upload: jest.fn(async () => ({ document: doc })),
+      record: jest.fn(async () => ({ document: doc })),
+      processing: jest.fn(async () => ({ processing: { document_id: "d1", stage: "extraction", status: "completed", failure_code: null, retry_allowed: false } })),
+      indexingStatus: jest.fn(async () => ({ indexing: { state: "pending", indexed_at: null } })),
+      categorySuggestion,
+      categorySuggestionDecision,
+    };
+    render(<UploadPanelV2 {...ctx(api)} onUploaded={jest.fn()} />);
+    await fillAndUpload();
+    await screen.findByText(/Prescription for amoxicillin/);
+    expect(categorySuggestion).toHaveBeenCalledWith("d1");
+    expect(screen.getByRole("button", { name: "Keep current category" })).toBeTruthy();
+    fireEvent.press(screen.getByRole("button", { name: "Accept suggestion" }));
+    await screen.findByText(/Suggestion accepted/);
+    expect(categorySuggestionDecision).toHaveBeenCalledWith("d1", "s1", { decision: "accept" });
+  });
+
+  test("patient rejection retains the manually selected category", async () => {
+    const suggestion = {
+      id: "s2", suggested_category: "prescription", category_when_suggested: "lab_report",
+      uncertainty: "moderate", state: "pending", decided_category: null,
+      evidence: { quote: "Medicine name", start: 1, end: 13 },
+      method: "rules-v1", created_at: "2026-01-01T12:00:00Z", decided_at: null,
+      note: "Suggestion only.",
+    };
+    const categorySuggestion = jest.fn(async () => ({ suggestion }));
+    const categorySuggestionDecision = jest.fn(async () => ({
+      suggestion: { ...suggestion, state: "rejected", decided_category: null },
+      category: "lab_report",
+    }));
+    const api = {
+      upload: jest.fn(async () => ({ document: doc })),
+      record: jest.fn(async () => ({ document: doc })),
+      processing: jest.fn(async () => ({ processing: { document_id: "d1", stage: "extraction", status: "completed", failure_code: null, retry_allowed: false } })),
+      indexingStatus: jest.fn(async () => ({ indexing: { state: "pending", indexed_at: null } })),
+      categorySuggestion,
+      categorySuggestionDecision,
+    };
+    render(<UploadPanelV2 {...ctx(api)} onUploaded={jest.fn()} />);
+    await fillAndUpload();
+    await screen.findByText(/Medicine name/);
+    fireEvent.press(screen.getByRole("button", { name: "Keep current category" }));
+    await screen.findByText(/Suggestion rejected/);
+    expect(categorySuggestionDecision).toHaveBeenCalledWith("d1", "s2", { decision: "reject" });
+  });
+
+  test("unavailable category suggestions show an honest manual-category fallback", async () => {
+    const api = {
+      upload: jest.fn(async () => ({ document: doc })),
+      record: jest.fn(async () => ({ document: doc })),
+      processing: jest.fn(async () => ({ processing: { document_id: "d1", stage: "extraction", status: "completed", failure_code: null, retry_allowed: false } })),
+      indexingStatus: jest.fn(async () => ({ indexing: { state: "pending", indexed_at: null } })),
+      categorySuggestion: jest.fn(async () => { throw new ApiError(409, "CATEGORY_SOURCE_NOT_READY"); }),
+    };
+    render(<UploadPanelV2 {...ctx(api)} onUploaded={jest.fn()} />);
+    await fillAndUpload();
+    await screen.findByText(/not ready yet/);
+    expect(screen.queryByText(/Suggested:/)).toBeNull();
+  });
+
   test("uploads, calls onUploaded, then shows only the status the server reported", async () => {
     const upload = jest.fn(async () => ({ document: doc }));
     const api = {

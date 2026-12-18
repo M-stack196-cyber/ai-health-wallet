@@ -2,10 +2,9 @@
 // After the server confirms, the screen shows the REAL extraction and indexing state from the existing owner-only endpoints,
 // read once on demand (no polling, no simulated progress). Nothing is stored in the browser.
 //
-// What this screen does NOT do, on purpose (see the Sprint 2 report for the exact API gaps):
+// What this screen does NOT do, on purpose:
 //  - no upload percentage: the API client does not expose upload progress, so the "Uploading" state is honest and indeterminate;
-//  - no category suggestion before upload: the backend only suggests a category for a record that already exists, and the
-//    shared API package has no call for it yet. The patient always chooses the category.
+//  - no automatic category: suggestions appear only after text extraction, and a patient decision is always required.
 import React, { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
@@ -22,6 +21,8 @@ import {
   InputError,
   validateFile,
   type Category,
+  type CategorySuggestion,
+  type CategorySuggestionReason,
   type MedicalDocument,
   type Processing,
 } from "@health-wallet/api";
@@ -124,12 +125,19 @@ interface Checked {
 }
 
 type Phase = "form" | "uploading" | "done";
+interface CategorySuggestionState {
+  suggestion: CategorySuggestion | null;
+  reason?: CategorySuggestionReason;
+}
 
 const categoryOptions: { key: Category; label: string; hint: string; icon: IconName }[] = [
   { key: "lab_report", label: "Lab report", hint: "Blood, urine or other test results", icon: "test-tube" },
   { key: "prescription", label: "Prescription", hint: "Medicines prescribed by a doctor", icon: "pill" },
   { key: "other_medical_document", label: "Other", hint: "Scans, discharge notes, letters", icon: "file" },
 ];
+function categoryLabel(category: Category) {
+  return categoryOptions.find((option) => option.key === category)?.label ?? category;
+}
 
 export function UploadPanelV2({
   api,
@@ -165,8 +173,21 @@ export function UploadPanelV2({
     [uploaded, setUploaded] = useState<MedicalDocument>(),
     [checked, setChecked] = useState<Checked>(),
     [checking, setChecking] = useState(false),
-    [actionNote, setActionNote] = useState("");
+    [actionNote, setActionNote] = useState(""),
+    [categorySuggestion, setCategorySuggestion] = useState<CategorySuggestionState>(),
+    [suggestionLoading, setSuggestionLoading] = useState(false),
+    [suggestionNote, setSuggestionNote] = useState("");
   const mounted = useRef(true);
+  const activeDocument = useRef<string | null>(null);
+  const uploadGeneration = useRef(0);
+  const suggestionInFlight = useRef(false);
+
+  function isCurrentDocument(id: string, generation: number) {
+    return mounted.current &&
+      live() &&
+      activeDocument.current === id &&
+      uploadGeneration.current === generation;
+  }
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -277,6 +298,8 @@ export function UploadPanelV2({
 
   // ---- status reads (single reads, never polled) ----------------------------------------------------------------
   async function readStatus(id: string, fallback?: MedicalDocument) {
+    const generation = uploadGeneration.current;
+    if (!isCurrentDocument(id, generation)) return;
     setChecking(true);
     // Each read is separate, so one failing endpoint never hides the others and never turns into a success.
     const safe = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
@@ -291,9 +314,8 @@ export function UploadPanelV2({
       safe(() => api.indexingStatus(id)),
       safe(() => api.record(id)),
     ]);
-    if (!mounted.current) return;
+    if (!isCurrentDocument(id, generation)) return;
     setChecking(false);
-    if (!live()) return;
     setChecked({
       extraction: p?.processing ?? null,
       indexing: i?.indexing?.state ?? null,
@@ -301,6 +323,100 @@ export function UploadPanelV2({
       at: new Date().toISOString(),
       partial: !p || !i,
     });
+    if (p?.processing.status === "completed") {
+      void requestCategorySuggestion(id);
+    }
+  }
+  async function requestCategorySuggestion(id: string) {
+    const generation = uploadGeneration.current;
+    if (!isCurrentDocument(id, generation) || suggestionInFlight.current) return;
+    suggestionInFlight.current = true;
+    setSuggestionLoading(true);
+    setSuggestionNote("");
+    try {
+      const result = await api.categorySuggestion(id);
+      if (!isCurrentDocument(id, generation)) return;
+      setCategorySuggestion({ suggestion: result.suggestion, reason: result.reason });
+    } catch (e) {
+      if (!isCurrentDocument(id, generation)) return;
+      setCategorySuggestion(undefined);
+      setSuggestionNote(
+        e instanceof ApiError && e.code === "CATEGORY_SOURCE_NOT_READY"
+          ? "The category suggestion is not ready yet. It needs finished text extraction."
+          : "The category suggestion is unavailable right now. You can keep your manually selected category.",
+      );
+    } finally {
+      if (isCurrentDocument(id, generation)) {
+        suggestionInFlight.current = false;
+        setSuggestionLoading(false);
+      }
+    }
+  }
+  async function decideCategory(decision:
+    | { decision: "accept" }
+    | { decision: "reject" }
+    | { decision: "correct"; category: Category },
+  ) {
+    if (!uploaded || !categorySuggestion?.suggestion ||
+        categorySuggestion.suggestion.state !== "pending") return;
+    const id = uploaded.id;
+    const generation = uploadGeneration.current;
+    if (!isCurrentDocument(id, generation) || suggestionInFlight.current) return;
+    suggestionInFlight.current = true;
+    setSuggestionLoading(true);
+    setSuggestionNote("");
+    try {
+      const result = await api.categorySuggestionDecision(
+        uploaded.id,
+        categorySuggestion.suggestion.id,
+        decision,
+      );
+      if (!isCurrentDocument(id, generation)) return;
+      data.refresh();
+      setUploaded((current) =>
+        current?.id === id
+          ? {
+              ...current,
+              category: result.category,
+              category_label: categoryLabel(result.category),
+            }
+          : current,
+      );
+      setCategorySuggestion({ suggestion: result.suggestion });
+      setSuggestionNote(
+        decision.decision === "reject"
+          ? "Suggestion rejected. Your category was not changed."
+          : decision.decision === "accept"
+            ? `Suggestion accepted. The record is now labelled ${categoryLabel(result.category)}.`
+            : `Category corrected to ${categoryLabel(result.category)}.`,
+      );
+      setChecked((current) =>
+        current
+          ? {
+              ...current,
+              document: {
+                ...current.document,
+                category: result.category,
+                category_label: categoryLabel(result.category),
+              },
+            }
+          : current,
+      );
+    } catch (e) {
+      if (!isCurrentDocument(id, generation)) return;
+      setSuggestionNote(
+        e instanceof ApiError && e.code === "SUGGESTION_STALE"
+          ? "This suggestion is out of date because the category changed. No category change was made."
+          : e instanceof ApiError && e.code === "SUGGESTION_ALREADY_DECIDED"
+            ? "This suggestion was already handled."
+            : "The category decision could not be saved. Try again.",
+      );
+    } finally {
+      if (isCurrentDocument(id, generation)) {
+        suggestionInFlight.current = false;
+        setSuggestionLoading(false);
+      }
+    }
   }
   async function retryExtraction() {
     if (!uploaded) return;
@@ -370,6 +486,9 @@ export function UploadPanelV2({
       data.refresh();
       discardPicked(asset.uri);
       setAsset(undefined);
+      uploadGeneration.current += 1;
+      activeDocument.current = response.document.id;
+      suggestionInFlight.current = false;
       setUploaded(response.document);
       setPhase("done");
       if (live()) onUploaded(response.document);
@@ -381,10 +500,17 @@ export function UploadPanelV2({
     }
   }
   function reset() {
+    uploadGeneration.current += 1;
+    activeDocument.current = null;
+    suggestionInFlight.current = false;
+    setChecking(false);
     setPhase("form");
     setUploaded(undefined);
     setChecked(undefined);
     setActionNote("");
+    setCategorySuggestion(undefined);
+    setSuggestionLoading(false);
+    setSuggestionNote("");
     setHospital("");
     setDate("");
     setUploadError("");
@@ -416,8 +542,14 @@ export function UploadPanelV2({
               busy={busy}
               compact={compact}
               note={actionNote}
+              categorySuggestion={categorySuggestion}
+              suggestionLoading={suggestionLoading}
+              suggestionNote={suggestionNote}
               onCheck={() => void readStatus(uploaded.id)}
               onRetry={() => void retryExtraction()}
+              onSuggestionAccept={() => void decideCategory({ decision: "accept" })}
+              onSuggestionReject={() => void decideCategory({ decision: "reject" })}
+              onSuggestionCorrect={(category) => void decideCategory({ decision: "correct", category })}
               onConfirmDate={(iso) => void confirmSuggestedDate(iso)}
               onAnother={reset}
               onOpenRecord={onOpenRecord ? () => onOpenRecord(uploaded.id) : undefined}
@@ -921,8 +1053,14 @@ function SuccessView({
   busy,
   compact,
   note,
+  categorySuggestion,
+  suggestionLoading,
+  suggestionNote,
   onCheck,
   onRetry,
+  onSuggestionAccept,
+  onSuggestionReject,
+  onSuggestionCorrect,
   onConfirmDate,
   onAnother,
   onOpenRecord,
@@ -935,8 +1073,14 @@ function SuccessView({
   busy: boolean;
   compact: boolean;
   note: string;
+  categorySuggestion?: CategorySuggestionState;
+  suggestionLoading: boolean;
+  suggestionNote: string;
   onCheck: () => void;
   onRetry: () => void;
+  onSuggestionAccept: () => void;
+  onSuggestionReject: () => void;
+  onSuggestionCorrect: (category: Category) => void;
   onConfirmDate: (iso: string) => void;
   onAnother: () => void;
   onOpenRecord?: () => void;
@@ -974,6 +1118,88 @@ function SuccessView({
           The server confirmed your original is stored. Reading its text and making it searchable are separate steps that
           finish later. They are not finished until the status below says so.
         </BodyText>
+      </Card>
+
+      <Card>
+        <CardTitle>Category suggestion</CardTitle>
+        {suggestionLoading && (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <ActivityIndicator color={t.brand} />
+            <BodyText muted>Checking the extracted text…</BodyText>
+          </View>
+        )}
+        {!suggestionLoading && categorySuggestion?.suggestion?.state === "pending" && (
+          <View style={{ gap: 10 }}>
+            <Pill tone="brand">
+              Suggested: {categoryLabel(categorySuggestion.suggestion.suggested_category)}
+            </Pill>
+            <BodyText>
+              {categorySuggestion.suggestion.uncertainty === "strong" ? "Strong evidence" : "Moderate evidence"}:
+              “{categorySuggestion.suggestion.evidence.quote}”
+            </BodyText>
+            <BodyText muted>
+              This is only a suggestion. Your current category stays unchanged until you accept or choose a different category.
+            </BodyText>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              <Button
+                title="Accept suggestion"
+                icon="check"
+                disabled={suggestionLoading || busy}
+                onPress={onSuggestionAccept}
+              />
+              <Button
+                title="Keep current category"
+                variant="secondary"
+                disabled={suggestionLoading || busy}
+                onPress={onSuggestionReject}
+              />
+            </View>
+            <Text style={{ fontFamily: fonts.body, fontSize: 12.5, fontWeight: "700", color: t.ink2 }}>
+              Or choose a different category
+            </Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+              {categoryOptions.map((option) => (
+                <Button
+                  key={option.key}
+                  title={option.label}
+                  variant={option.key === shown.category ? "soft" : "ghost"}
+                  disabled={suggestionLoading || busy}
+                  onPress={() => onSuggestionCorrect(option.key)}
+                />
+              ))}
+            </View>
+          </View>
+        )}
+        {!suggestionLoading && categorySuggestion?.suggestion &&
+          categorySuggestion.suggestion.state !== "pending" && (
+            <BodyText muted>
+              Category suggestion {categorySuggestion.suggestion.state}.
+              {categorySuggestion.suggestion.decided_category
+                ? ` Current selection: ${categoryLabel(categorySuggestion.suggestion.decided_category)}.`
+                : " Your existing category was retained."}
+            </BodyText>
+          )}
+        {!suggestionLoading && categorySuggestion?.reason && (
+          <BodyText muted>
+            {categorySuggestion.reason === "not_enough_evidence"
+              ? "No suggestion: the extracted text did not provide enough evidence."
+              : categorySuggestion.reason === "conflicting_evidence"
+                ? "No suggestion: the extracted text contains conflicting evidence."
+                : categorySuggestion.reason === "previously_declined"
+                  ? "No new suggestion: you previously declined this suggestion."
+                  : "No suggestion: the selected category already matches the extracted evidence."}
+          </BodyText>
+        )}
+        {!!suggestionNote && (
+          <View accessibilityLiveRegion="polite">
+            <BodyText>{suggestionNote}</BodyText>
+          </View>
+        )}
+        {!suggestionLoading && !categorySuggestion && !suggestionNote && checked?.extraction?.status !== "completed" && (
+          <BodyText muted>
+            A suggestion becomes available after text extraction finishes. Manual category selection always remains available.
+          </BodyText>
+        )}
       </Card>
 
       <Card>

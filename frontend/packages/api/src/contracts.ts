@@ -312,6 +312,25 @@ export interface Processing {
   failure_code: string | null;
   retry_allowed: boolean;
 }
+export type CategorySuggestionState = "pending" | "accepted" | "corrected" | "rejected" | "superseded";
+export interface CategorySuggestion {
+  id: string;
+  suggested_category: Category;
+  category_when_suggested: Category;
+  uncertainty: "strong" | "moderate";
+  state: CategorySuggestionState;
+  decided_category: Category | null;
+  evidence: { quote: string; start: number; end: number };
+  method: "rules-v1";
+  created_at: string;
+  decided_at: string | null;
+  note: string;
+}
+export type CategorySuggestionReason =
+  | "not_enough_evidence"
+  | "conflicting_evidence"
+  | "matches_current_category"
+  | "previously_declined";
 export interface Metadata {
   category: Category;
   hospital_name: string;

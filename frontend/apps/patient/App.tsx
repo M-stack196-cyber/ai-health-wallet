@@ -95,7 +95,7 @@ export default function App({
       <SafeAreaView edges={["top", "left", "right"]} style={styles.screen}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
+          behavior={Platform.OS === "ios" ? "padding" : Platform.OS === "android" ? "height" : undefined}
         >
           {!ready || !fontsReady ? (
             <View style={styles.body}>
