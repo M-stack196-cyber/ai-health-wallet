@@ -272,6 +272,7 @@ test("central API contracts cover auth, guardian, document lifecycle, summaries,
   await api.verify("code");
   await api.resend("a");
   await api.forgot("a");
+  await api.resend("a", "challenge-id", "reset_password");
   await api.guardian();
   await api.setGuardian("a");
   await api.setGuardian("b", true);
@@ -294,8 +295,17 @@ test("central API contracts cover auth, guardian, document lifecycle, summaries,
   await api.ask("question");
   await api.grants();
   await api.revoke("grant");
-  assert.equal(calls.length, 23);
+  assert.equal(calls.length, 24);
   assert.ok(calls.some((c) => c.url.endsWith("/verification/resend")));
+  assert.ok(
+    calls.some(
+      (c) =>
+        c.url.endsWith("/forgot-password") &&
+        c.method === "POST" &&
+        typeof c.body === "string" &&
+        JSON.parse(c.body).challenge_id === "challenge-id",
+    ),
+  );
   assert.ok(calls.some((c) => c.method === "PUT"));
   assert.ok(calls.some((c) => c.url.endsWith("/processing-retries")));
   assert.ok(calls.some((c) => c.method === "DELETE"));

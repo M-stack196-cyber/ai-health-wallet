@@ -33,6 +33,7 @@ export function createDeletionRepository(db:PatientDatabase) {
      WHERE patient_id=$1 AND revoked_at IS NULL RETURNING id), logged AS (INSERT INTO public.patient_security_events(patient_id,session_id,event)
      SELECT $1,id,'session_revoked' FROM revoked RETURNING 1) SELECT count(*)::int AS n FROM revoked`,[p.id])).rows[0].n;
     await c.query('UPDATE public.patient_auth_challenges SET consumed_at=clock_timestamp() WHERE patient_id=$1 AND consumed_at IS NULL',[p.id]);
+    await c.query('UPDATE public.patient_password_reset_sessions SET consumed_at=COALESCE(consumed_at,clock_timestamp()) WHERE patient_id=$1 AND consumed_at IS NULL',[p.id]);
     const grants=(await c.query<{n:number}>(`WITH revoked AS (UPDATE public.doctor_sharing_grants SET revoked_at=clock_timestamp(),
      authorization_version=authorization_version+1 WHERE patient_id=$1 AND revoked_at IS NULL RETURNING id), logged AS (
      INSERT INTO public.doctor_share_events(grant_id,event) SELECT id,'revoked' FROM revoked RETURNING 1) SELECT count(*)::int AS n FROM revoked`,[p.id])).rows[0].n;

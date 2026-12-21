@@ -18,6 +18,13 @@ afterEach(() => {
 });
 const storage = { read: async () => null, write: async () => {}, remove: async () => {} };
 const sessionWith = (fetchFn: unknown) => new PatientSession({ baseUrl: "", fetch: fetchFn as typeof fetch }, storage);
+async function waitForAuthReady() {
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Sign in" }).props.accessibilityState?.disabled,
+    ).toBeFalsy(),
+  );
+}
 
 describe("password policy shown to the person matches the server", () => {
   test("15 to 128 characters, not blank, not one repeated character", () => {
@@ -32,8 +39,9 @@ describe("password policy shown to the person matches the server", () => {
 });
 
 describe("Auth", () => {
-  test("sign in shows the heading and no password rules, and the password can be shown", () => {
+  test("sign in shows the heading and no password rules, and the password can be shown", async () => {
     render(<Auth session={sessionWith(jest.fn())} onLogin={jest.fn()} />);
+    await waitForAuthReady();
     expect(screen.getByText("Welcome back.")).toBeTruthy();
     expect(screen.getByText("YOUR RECORDS. YOUR CONTROL.")).toBeTruthy();
     expect(screen.queryByLabelText("Password requirements")).toBeNull();
@@ -45,6 +53,7 @@ describe("Auth", () => {
   test("empty sign in is stopped with readable errors and sends nothing", async () => {
     const f = jest.fn();
     render(<Auth session={sessionWith(f)} onLogin={jest.fn()} />);
+    await waitForAuthReady();
     fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByText("Enter your email address.")).toBeTruthy();
     expect(screen.getByText("Enter your password.")).toBeTruthy();
@@ -53,6 +62,7 @@ describe("Auth", () => {
   test("register blocks a short password and lists the real rules", async () => {
     const f = jest.fn();
     render(<Auth session={sessionWith(f)} onLogin={jest.fn()} />);
+    await waitForAuthReady();
     fireEvent.press(screen.getByRole("button", { name: "Register" }));
     fireEvent.changeText(screen.getByLabelText("Email"), "x@example.invalid");
     fireEvent.changeText(screen.getByLabelText("Full name"), "Synthetic User");
@@ -66,6 +76,7 @@ describe("Auth", () => {
   test("a server failure shows a safe message and the form stays usable", async () => {
     const f = jest.fn(async () => new Response("{}", { status: 401 }));
     render(<Auth session={sessionWith(f)} onLogin={jest.fn()} />);
+    await waitForAuthReady();
     fireEvent.changeText(screen.getByLabelText("Email"), "a@example.invalid");
     fireEvent.changeText(screen.getByLabelText("Password"), "Synthetic wrong password");
     fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
@@ -73,16 +84,16 @@ describe("Auth", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Sign in" }).props.accessibilityState?.disabled).toBeFalsy());
     expect(screen.queryByText(/Synthetic wrong password/)).toBeNull();
   });
-  test("verify and recover modes keep their labels and the resend control", () => {
+  test("verify and recover modes keep their labels and the resend control", async () => {
     render(<Auth session={sessionWith(jest.fn())} onLogin={jest.fn()} />);
+    await waitForAuthReady();
     fireEvent.press(screen.getByRole("button", { name: "Verify email" }));
-    expect(screen.getByLabelText("Complete code from email")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Resend verification email" })).toBeTruthy();
+    expect(screen.getByLabelText("Six-digit code, six digits")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Resend code" })).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Recover password" }));
     expect(screen.getByRole("button", { name: "Send recovery email" })).toBeTruthy();
-    fireEvent.press(screen.getByRole("button", { name: "Reset password" }));
-    expect(screen.getByLabelText("New password")).toBeTruthy();
-    expect(screen.getByLabelText("Password requirements")).toBeTruthy();
+    expect(screen.getByLabelText("Email")).toBeTruthy();
+    expect(screen.queryByLabelText("New password")).toBeNull();
   });
 });
 

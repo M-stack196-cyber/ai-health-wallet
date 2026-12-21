@@ -23,7 +23,7 @@ import {createSharingRepository,shareDenied,shareEvent,type DoctorScope} from '.
 import type {SharingConfig} from './config.js';
 export interface SharingOptions {config?:SharingConfig;mailer?:SecurityMailer;ragClient?:RagClient;}
 export function createSharingRoutes(db:RagDatabase,auth:AuthenticationConfig,documents:DocumentConfig,storage:DocumentStorage|null,options:SharingOptions={}){
- const r=Router(),security=createSecurityRepository(db,getSecurityPolicy()),repo=options.config?createSharingRepository(db,options.config):undefined;
+ const r=Router(),security=createSecurityRepository(db,getSecurityPolicy()),repo=options.config?createSharingRepository(db,options.config,options.mailer?.verificationHashKey??auth.jwtKey):undefined;
  r.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
  const unavailable=()=>new ApiError(503,'SHARING_UNAVAILABLE','Record sharing is temporarily unavailable.');
  const ready:RequestHandler=(_req,_res,next)=>{if(!repo)throw unavailable();next();};

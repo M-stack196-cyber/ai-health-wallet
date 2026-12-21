@@ -86,7 +86,7 @@ before(async()=>{
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_r5_email');}finally{await bootstrap.end();}
  await admin.query('CREATE EXTENSION vector');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 598!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,36);
  for(const file of files){if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
   const c=await admin.connect();try{await c.query('BEGIN');await c.query(await readFile(new URL('../../migrations/'+file,import.meta.url),'utf8'));await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
  sandboxServer.listen(0,'127.0.0.1');await once(sandboxServer,'listening');sandboxBase='http://127.0.0.1:'+(sandboxServer.address() as any).port;
@@ -119,24 +119,28 @@ const mailTo=async(email:string)=>(await box()).filter(m=>m.to===email);
 const jobRows=(patient:string)=>admin.query('SELECT * FROM guardian_medical_jobs WHERE patient_id=$1 ORDER BY created_at,id',[patient]).then(r=>r.rows);
 const deliveryRow=async(email:string)=>(await admin.query('SELECT d.* FROM patient_security_email_deliveries d JOIN patients p ON p.id=d.patient_id WHERE p.email=$1 ORDER BY d.created_at DESC LIMIT 1',[email])).rows[0];
 const dueNow=()=>admin.query("UPDATE patient_security_email_deliveries SET next_attempt_at=clock_timestamp()-interval '1 second' WHERE state IN ('pending','transient_failed')");
-const codeIn=(m:{text:string})=>m.text.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.[a-f0-9]{64}/)?.[0]!;
+const linkTokenIn=(m:{text:string})=>m.text.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.[a-f0-9]{64}/)?.[0]!;
+const otpIn=(m:{text:string})=>m.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1]!;
 const api=(path:string,body?:unknown,token?:string)=>request(path,token,body);
 const goodPassword='Synthetic registered passphrase 4401!';
 async function register(){
- const email='r5-'+randomUUID()+'@example.invalid';const r=await api('/auth/register',{email,password:goodPassword,full_name:'Synthetic R5 Person'});assert.equal(r.status,201);return {email,id:r.data.patient.id as string};
+ const email='r5-'+randomUUID()+'@example.invalid';const r=await api('/auth/register',{email,password:goodPassword,full_name:'Synthetic R5 Person'});assert.equal(r.status,201);
+ const patient=(await admin.query('SELECT id FROM patients WHERE email=$1',[email])).rows[0];assert.ok(patient);
+ return {email,id:patient.id as string,challengeId:r.data.challenge_id as string};
 }
 async function loggedIn(p:{email:string}){const r=await api('/auth/login',{email:p.email,password:goodPassword});assert.equal(r.status,200);secretsSeen.push(r.data.access_token,r.data.refresh_token);return r.data as {access_token:string;refresh_token:string};}
-async function activate(id:string){await verification.drain(100);const row=(await admin.query('SELECT invitation_id,email FROM guardian_relationships WHERE id=$1',[id])).rows[0];const m=(await mailTo(row.email)).find(x=>x.text.includes(row.invitation_id));assert.ok(m,'guardian invitation mail');await guardians.accept(codeIn(m));}
+async function activate(id:string){await verification.drain(100);const row=(await admin.query('SELECT invitation_id,email FROM guardian_relationships WHERE id=$1',[id])).rows[0];const m=(await mailTo(row.email)).find(x=>x.text.includes(row.invitation_id));assert.ok(m,'guardian invitation mail');await guardians.accept(linkTokenIn(m));}
 let world:Promise<any>|undefined;
 /** One scenario that produces every kind of email through the real code paths. */
 function build(){return world??=(async()=>{
  const reg=await register();await verification.drain(100);
  const verifyMail=(await mailTo(reg.email)).find(m=>m.subject.startsWith('Verify your AI Health Wallet email'))!;assert.ok(verifyMail);
- assert.equal((await api('/auth/verify-email',{token:codeIn(verifyMail)})).status,200);
+ assert.equal((await api('/auth/verify-email',{email:reg.email,challenge_id:reg.challengeId,otp:otpIn(verifyMail)})).status,200);
  const session=await loggedIn(reg);
- assert.equal((await api('/auth/forgot-password',{email:reg.email})).status,202);await verification.drain(100);
+ const recovery=await api('/auth/forgot-password',{email:reg.email});assert.equal(recovery.status,202);await verification.drain(100);
  const resetMail=(await mailTo(reg.email)).find(m=>m.subject.startsWith('Reset your AI Health Wallet password'))!;assert.ok(resetMail);
- const resetCode=codeIn(resetMail);
+ const resetAuthorization=await api('/auth/reset-password/verify',{email:reg.email,challenge_id:recovery.data.challenge_id,otp:otpIn(resetMail)});
+ assert.equal(resetAuthorization.status,200);const resetCode=resetAuthorization.data.reset_token as string;
  const u=await user(),g=await guardian(u,false);await verification.drain(100);
  const inviteMail=(await mailTo(g.email))[0];assert.ok(inviteMail);
  await activate(g.id);
@@ -191,14 +195,15 @@ test('R5-02 every kind of email is delivered once, through the real adapter, to 
  assert.equal((await mailTo(w.g.email)).length,3,'the guardian got invitation + digest + alert, nothing else');assert.equal((await mailTo(w.doctor)).length,1);
  assert.equal((await mailTo(w.u.email)).length,0,'the patient who is sharing records gets no copy of guardian or doctor mail');
  // the codes actually work, once, and only for their own purpose
- assert.equal((await api('/auth/reset-password',{token:codeIn(w.verifyMail),new_password:'Brand new synthetic passphrase 82!'})).status,400,'a verification code does not reset a password');
- assert.equal((await api('/auth/reset-password',{token:w.resetCode,new_password:'Brand new synthetic passphrase 82!'})).status,200);
- assert.equal((await api('/auth/reset-password',{token:w.resetCode,new_password:'Another new synthetic passphrase 83!'})).status,400,'single use');
- const v=await api('/sharing/otp/verify',{share_token:w.ref,email:w.doctor,challenge_id:w.otpReq.data.challenge_id,otp:codeIn(w.doctorMail)});assert.equal(v.status,200);
- assert.equal((await api('/sharing/otp/verify',{share_token:w.ref,email:w.doctor,challenge_id:w.otpReq.data.challenge_id,otp:codeIn(w.doctorMail)})).status,403,'doctor code is single use');
+ assert.equal((await api('/auth/reset-password/verify',{email:w.reg.email,challenge_id:w.reg.challengeId,otp:otpIn(w.verifyMail)})).status,400,'a verification code cannot authorize a password reset');
+ assert.equal((await api('/auth/reset-password',{reset_token:w.resetCode,new_password:'Brand new synthetic passphrase 82!'})).status,200);
+ assert.equal((await api('/auth/reset-password',{reset_token:w.resetCode,new_password:'Another new synthetic passphrase 83!'})).status,400,'single use');
+ const v=await api('/sharing/otp/verify',{share_token:w.ref,email:w.doctor,challenge_id:w.otpReq.data.challenge_id,otp:otpIn(w.doctorMail)});assert.equal(v.status,200);
+ assert.equal((await api('/sharing/otp/verify',{share_token:w.ref,email:w.doctor,challenge_id:w.otpReq.data.challenge_id,otp:otpIn(w.doctorMail)})).status,403,'doctor code is single use');
  const wrong=await api('/sharing/otp',{share_token:w.ref,email:'someone-else-'+randomUUID()+'@example.invalid',name:'Intruder'});assert.ok([400,403].includes(wrong.status),'a grant bound to one doctor does not mail another address: '+wrong.status);
  await verification.drain(100);assert.equal((await mailTo(w.doctor)).length,1);
- for(const m of [w.verifyMail,w.resetMail,w.inviteMail,w.doctorMail])assert.equal(codeIn(m).slice(0,36),(await admin.query('SELECT challenge_id FROM patient_security_email_deliveries WHERE id=$1',[m.idempotencyKey])).rows[0].challenge_id,'the code in the mail belongs to its own challenge');
+ for(const m of [w.verifyMail,w.resetMail,w.doctorMail])assert.match(otpIn(m),/^[0-9]{6}$/);
+ assert.equal(linkTokenIn(w.inviteMail).slice(0,36),(await admin.query('SELECT challenge_id FROM patient_security_email_deliveries WHERE id=$1',[w.inviteMail.idempotencyKey])).rows[0].challenge_id,'the guardian invitation belongs to its own challenge');
 });
 
 test('R5-03 templates: plain text, clear wording, no secret or foreign personal data in any message',async()=>{

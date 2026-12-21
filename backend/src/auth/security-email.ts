@@ -1,13 +1,20 @@
-import {createCipheriv,createDecipheriv,randomBytes,randomUUID,createHash} from 'node:crypto';
+import {createCipheriv,createDecipheriv,randomBytes,randomUUID,createHash,createHmac} from 'node:crypto';
 import type {PatientDatabase,PatientConnection} from '../patients/repository.js';
 import type {SecurityMailer,SecurityMailMessage} from './routes.js';
-import {transaction,secretHash,secretId} from './security-repository.js';
+import {challengeOtpHash,transaction,secretHash,challengeEnvelopeId} from './security-repository.js';
 import {smtpSecurityEmailProvider,type SmtpConfig} from './smtp-provider.js';
 
 export interface SecurityEmailConfig {
  mode:'sandbox'|'https-relay'|'smtp'; endpoint:string; from:string; encryptionKey:Uint8Array;
  authorization?:string; smtp?:SmtpConfig; timeoutMs:number; retrySeconds:number; maxAttempts:number;
 }
+function challengeHash(message:SecurityMailMessage,patientId:string,id:string,email:string,key:Uint8Array){
+ const code=/^[0-9]{6}$/.exec(message.token.slice(id.length+1));
+ return message.token.startsWith(id+'.')&&code
+  ?challengeOtpHash(message.purpose,patientId,email,id,code[0],key)
+  :secretHash(message.purpose,message.token);
+}
+function isSixDigitOtp(token:string,id:string){return token.startsWith(id+'.')&&/^[0-9]{6}$/.test(token.slice(id.length+1));}
 export interface ProviderMessage {idempotencyKey:string;from:string;to:string;subject:string;text:string;}
 export interface SecurityEmailProvider {send(message:ProviderMessage,signal:AbortSignal):Promise<{messageReference?:string}>;}
 export class EmailDeliveryFailure extends Error {
@@ -63,21 +70,28 @@ function encrypt(message:SecurityMailMessage,id:string,key:Uint8Array){
 /** The provider the configuration selects: SMTP, or the HTTP sandbox or relay. */
 export function securityEmailProvider(config:SecurityEmailConfig):SecurityEmailProvider{return config.smtp?smtpSecurityEmailProvider(config.smtp):httpSecurityEmailProvider(config);}
 export function createSecurityEmailDelivery(db:PatientDatabase,config:SecurityEmailConfig,provider:SecurityEmailProvider=securityEmailProvider(config)) {
+ const verificationHashKey=createHmac('sha256',config.encryptionKey).update('ai-health-wallet/email-otp-hmac-key/v1\0').digest();
  async function enqueue(message:SecurityMailMessage,c:PatientDatabase){
-  const challengeId=secretId(message.token);if(!challengeId)throw Error('Invalid security email challenge.');
-  const source=(await c.query<{patient_id:string}>(`SELECT c.patient_id FROM public.patient_auth_challenges c JOIN public.patients p ON p.id=c.patient_id
-   WHERE c.id=$1 AND c.purpose=$2 AND c.token_hash=$3 AND (CASE WHEN c.purpose='guardian_invitation' THEN EXISTS(SELECT 1 FROM public.guardian_relationships g
-    WHERE g.invitation_id=c.id AND g.patient_id=c.patient_id AND g.status='PENDING' AND g.email=$4)
-    WHEN c.purpose='doctor_share_otp' THEN EXISTS(SELECT 1 FROM public.doctor_otp_challenges d JOIN public.doctor_sharing_grants g ON g.id=d.grant_id WHERE d.auth_challenge_id=c.id AND d.patient_id=c.patient_id AND d.doctor_email=$4 AND d.verified_at IS NULL AND g.revoked_at IS NULL AND g.expires_at>clock_timestamp() AND g.patient_security_version=p.security_version) ELSE p.email=$4 END) AND c.security_version=p.security_version
-   AND c.consumed_at IS NULL AND c.expires_at>clock_timestamp()`,[challengeId,message.purpose,secretHash(message.purpose,message.token),message.to])).rows[0];
+  const challengeId=challengeEnvelopeId(message.token);if(!challengeId)throw Error('Invalid security email challenge.');
+  const source=(await c.query<{patient_id:string;email:string}>(`SELECT c.patient_id,
+   CASE WHEN c.purpose='guardian_invitation' THEN (SELECT g.email FROM public.guardian_relationships g WHERE g.invitation_id=c.id)
+    WHEN c.purpose='doctor_share_otp' THEN (SELECT d.doctor_email FROM public.doctor_otp_challenges d WHERE d.auth_challenge_id=c.id)
+    ELSE p.email END AS email
+   FROM public.patient_auth_challenges c JOIN public.patients p ON p.id=c.patient_id
+   WHERE c.id=$1 AND c.purpose=$2 AND (CASE WHEN c.purpose='guardian_invitation' THEN EXISTS(SELECT 1 FROM public.guardian_relationships g
+    WHERE g.invitation_id=c.id AND g.patient_id=c.patient_id AND g.status='PENDING' AND g.email=$3)
+    WHEN c.purpose='doctor_share_otp' THEN EXISTS(SELECT 1 FROM public.doctor_otp_challenges d JOIN public.doctor_sharing_grants g ON g.id=d.grant_id WHERE d.auth_challenge_id=c.id AND d.patient_id=c.patient_id AND d.doctor_email=$3 AND d.verified_at IS NULL AND g.revoked_at IS NULL AND g.expires_at>clock_timestamp() AND g.patient_security_version=p.security_version) ELSE p.email=$3 END) AND c.security_version=p.security_version
+   AND c.consumed_at IS NULL AND c.expires_at>clock_timestamp()`,[challengeId,message.purpose,message.to])).rows[0];
   if(!source)throw Error('Invalid security email challenge.');
+  const expected=challengeHash(message,source.patient_id,challengeId,source.email,verificationHashKey);
+  if(!(await c.query('SELECT id FROM public.patient_auth_challenges WHERE id=$1 AND token_hash=$2',[challengeId,expected])).rows[0])throw Error('Invalid security email challenge.');
   const id=randomUUID();const row=(await c.query<{id:string}>(`INSERT INTO public.patient_security_email_deliveries(id,challenge_id,patient_id,purpose)
    VALUES($1,$2,$3,$4) ON CONFLICT(challenge_id) DO NOTHING RETURNING id`,[id,challengeId,source.patient_id,message.purpose])).rows[0];
   if(!row)return;
   const payload=encrypt(message,id,config.encryptionKey);
   await c.query('INSERT INTO public.patient_security_email_payloads(delivery_id,nonce,ciphertext,tag) VALUES($1,$2,$3,$4)',[id,payload.nonce,payload.ciphertext,payload.tag]);
  }
- const mailer:SecurityMailer={enqueue:async(message,c)=>enqueue(message,c),send:async message=>transaction(db,c=>enqueue(message,c))};
+ const mailer:SecurityMailer={verificationHashKey,enqueue:async(message,c)=>enqueue(message,c),send:async message=>transaction(db,c=>enqueue(message,c))};
  async function terminal(c:PatientConnection,d:Delivery,state:'expired'|'superseded'|'permanent_failed',category:string){
   await c.query(`UPDATE public.patient_security_email_deliveries SET state=$2,failure_category=$3,claim_id=NULL,claim_expires_at=NULL,updated_at=clock_timestamp() WHERE id=$1`,[d.id,state,category]);
   await c.query('DELETE FROM public.patient_security_email_payloads WHERE delivery_id=$1',[d.id]);
@@ -105,8 +119,12 @@ export function createSecurityEmailDelivery(db:PatientDatabase,config:SecurityEm
   try {
    if(!payload)throw Error('Missing payload');const decipher=createDecipheriv('aes-256-gcm',config.encryptionKey,payload.nonce);decipher.setAAD(Buffer.from(d.id));decipher.setAuthTag(payload.tag);
    const value=JSON.parse(Buffer.concat([decipher.update(payload.ciphertext),decipher.final()]).toString('utf8'));
-   if(value.to!==source.email||value.purpose!==d.purpose||secretId(value.token)!==d.challenge_id||Object.keys(value).sort().join(',')!=='purpose,to,token')throw Error('Invalid payload');
-   const match=(await c.query('SELECT id FROM public.patient_auth_challenges WHERE id=$1 AND token_hash=$2',[d.challenge_id,secretHash(d.purpose,value.token)])).rows[0];if(!match)throw Error('Invalid payload');
+   if(value.to!==source.email||value.purpose!==d.purpose||challengeEnvelopeId(value.token)!==d.challenge_id||Object.keys(value).sort().join(',')!=='purpose,to,token')throw Error('Invalid payload');
+   if((d.purpose==='verify_email'||d.purpose==='reset_password'||d.purpose==='doctor_share_otp')&&!isSixDigitOtp(value.token,d.challenge_id)){
+    await terminal(c,d,'superseded','superseded');return {skipped:true as const};
+   }
+   const expected=challengeHash(value,d.patient_id,d.challenge_id,source.email,verificationHashKey);
+   const match=(await c.query('SELECT id FROM public.patient_auth_challenges WHERE id=$1 AND token_hash=$2',[d.challenge_id,expected])).rows[0];if(!match)throw Error('Invalid payload');
    message={...value,expiresIn:Math.max(0,Math.floor((source.expires_at.getTime()-Date.now())/1000))};
   }catch{await terminal(c,d,'permanent_failed','invalid_payload');return {skipped:true as const};}
   const claimId=randomUUID();await c.query(`UPDATE public.patient_security_email_deliveries SET state='sending',attempts=attempts+1,claim_id=$2,
@@ -123,7 +141,12 @@ export function createSecurityEmailDelivery(db:PatientDatabase,config:SecurityEm
    const deadline=new Promise<never>((_,reject)=>{timeout=setTimeout(()=>{controller.abort();reject(new EmailDeliveryFailure('timeout',true));},Math.min(config.timeoutMs,Math.max(1,expiresAt.getTime()-Date.now())));});
    let receipt:{messageReference?:string}|undefined,failure:EmailDeliveryFailure|undefined;
    const kind=message.purpose==='doctor_share_otp'?'Verify your AI Health Wallet sharing access':message.purpose==='guardian_invitation'?'Accept your AI Health Wallet guardian invitation':message.purpose==='verify_email'?'Verify your AI Health Wallet email':'Reset your AI Health Wallet password';
-   const body=`${kind}.\n\n${message.purpose==='doctor_share_otp'?'Doctor sharing OTP':message.purpose==='guardian_invitation'?'Guardian acceptance':message.purpose==='verify_email'?'Verification':'Password reset'} code: ${message.token}\n\nExpires at ${expiresAt.toISOString()}. This code is single-use. If you did not request this, ignore this email.`;
+   const code=isSixDigitOtp(message.token,d.challenge_id)?message.token.slice(d.challenge_id.length+1):message.token;
+   const purpose=message.purpose==='doctor_share_otp'?'Doctor sharing access':message.purpose==='guardian_invitation'?'Guardian invitation':message.purpose==='verify_email'?'Email verification':'Password reset';
+   const otp=message.purpose==='verify_email'||message.purpose==='reset_password'||message.purpose==='doctor_share_otp';
+   const expiry=otp?`This code expires at ${expiresAt.toISOString()} (UTC).`:
+    `This ${message.purpose==='guardian_invitation'?'invitation':'code'} expires in ${Math.max(1,Math.ceil(message.expiresIn/60))} minutes.`;
+   const body=`AI Health Wallet\n\nPurpose: ${purpose}\n\n${message.purpose==='guardian_invitation'?'Invitation token':'Your verification code'}:\n\n${code}\n\n${expiry} Do not share it with anyone. If you did not request this, ignore this email.`;
    try {receipt=await Promise.race([provider.send({idempotencyKey:d.id,from:config.from,to:message.to,subject:kind,text:body},controller.signal),deadline]);}
    catch(error){failure=error instanceof EmailDeliveryFailure?error:new EmailDeliveryFailure('transport',true);}
    finally{clearTimeout(timeout);}

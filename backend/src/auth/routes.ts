@@ -1,5 +1,6 @@
 import {createGuardianRepository} from '../guardians/repository.js';
 import {Router, type Request} from 'express';
+import {randomUUID} from 'node:crypto';
 import {rateLimit} from 'express-rate-limit';
 import type {AuthenticationConfig} from '../config/auth.js';
 import {ApiError} from '../http/errors.js';
@@ -17,12 +18,18 @@ import {createDeletionRepository,erasurePolicyView} from '../deletion/repository
  * No real email provider or live sends are enabled by default. */
 export interface SecurityMailMessage {to:string;purpose:ChallengePurpose|'guardian_invitation'|'doctor_share_otp';token:string;expiresIn:number;}
 export interface SecurityMailer {
+ verificationHashKey?:Uint8Array;
  send(message:SecurityMailMessage):Promise<void>;
  enqueue?(message:SecurityMailMessage,client:PatientConnection):Promise<void>;
 }
-export interface IdentityOptions {mailer?:SecurityMailer;policy?:SecurityPolicy;}
+export interface IdentityOptions {mailer?:SecurityMailer;policy?:SecurityPolicy;verificationHashKey?:Uint8Array;}
 const denied=()=>new ApiError(401,'INVALID_CREDENTIALS','Invalid credentials or authorization.');
 const badChallenge=()=>new ApiError(400,'INVALID_AUTHORIZATION','Authorization is invalid or expired.');
+function otpChallengeError(kind:'invalid'|'expired'|'exhausted'):ApiError {
+ if(kind==='expired')return new ApiError(400,'VERIFICATION_CHALLENGE_EXPIRED','Verification code has expired. Request a new email.');
+ if(kind==='exhausted')return new ApiError(400,'VERIFICATION_CHALLENGE_EXHAUSTED','Verification attempts are exhausted. Request a new email.');
+ return new ApiError(400,'INVALID_VERIFICATION_CHALLENGE','Verification code is invalid.');
+}
 function fields(value:unknown,allowed:string[]):Record<string,unknown>{
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!allowed.includes(k)))
   throw new ApiError(400,'INVALID_INPUT','Request fields are missing, invalid or not permitted.');
@@ -36,7 +43,8 @@ function identity(req:Request):SessionIdentity {
 }
 export function createPatientRoutes(database:PatientDatabase,config:AuthenticationConfig,options:IdentityOptions={}) {
  const patients=createPatientRepository(database),passwords=createPasswordService(config),tokens=createTokenService(config);
- const policy=options.policy??getSecurityPolicy(),security=createSecurityRepository(database,policy),deletion=createDeletionRepository(database);
+ const policy=options.policy??getSecurityPolicy(),verificationHashKey=options.verificationHashKey??options.mailer?.verificationHashKey??config.jwtKey;
+ const security=createSecurityRepository(database,policy,verificationHashKey),deletion=createDeletionRepository(database);
  const auth=Router(),profile=Router();
  const limiter=rateLimit({windowMs:config.rateLimitWindowMs,limit:config.rateLimitMax,standardHeaders:'draft-8',legacyHeaders:false,
   validate:{xForwardedForHeader:false},message:{success:false,error:{code:'RATE_LIMITED',message:'Too many authentication attempts. Try again later.'}}});
@@ -51,21 +59,29 @@ export function createPatientRoutes(database:PatientDatabase,config:Authenticati
  }
  function mailReady(){if(!options.mailer)throw new ApiError(503,'IDENTITY_DELIVERY_UNAVAILABLE','Identity email delivery is temporarily unavailable.');}
  async function send(email:string,purpose:ChallengePurpose) {
-  const message=await security.issueChallenge(email,purpose,options.mailer?.enqueue?.bind(options.mailer));
-  if(message && !options.mailer?.enqueue){
+  const message=await security.issueOtpChallenge(email,purpose,options.mailer?.enqueue?.bind(options.mailer));
+  if(message?.issued && message.token && !options.mailer?.enqueue){
    try {await options.mailer!.send({to:message.email,purpose,token:message.token,expiresIn:message.expiresIn});}
    catch {await security.audit('delivery_failed',message.patientId);}
   }
+  return message;
  }
  async function sessionResponse(session:{patientId:string;sessionId:string;refreshToken:string;refreshExpiresIn:number}) {
   return {success:true,access_token:await tokens.issue(session.patientId,session.sessionId),token_type:'Bearer',expires_in:config.jwtLifetimeSeconds,
    refresh_token:session.refreshToken,refresh_expires_in:session.refreshExpiresIn};
  }
  auth.post('/register',requireJson,async(req,res)=>{
-  const input=validateRegistration(req.body);mailReady();await rate(req,'register',input.email);
-  const patient=await patients.register(input,await passwords.hash(input.password));
-  await send(input.email,'verify_email');
-  res.status(201).json({success:true,patient});
+  const input=validateRegistration(req.body);mailReady();await rate(req,'register',input.email);await rate(req,'challenge:issue',input.email,true);
+  try {await patients.register(input,await passwords.hash(input.password));}
+  catch(error){if(!(error instanceof ApiError)||error.code!=='REGISTRATION_CONFLICT')throw error;}
+  let challengeId:string|undefined;
+  try {
+   const issued=await send(input.email,'verify_email');
+   challengeId=issued?.issued?issued.challengeId:undefined;
+  }
+  catch {await security.audit('delivery_failed').catch(()=>{});}
+  res.status(201).json({success:true,message:'If eligible, an email will be sent.',
+   challenge_id:challengeId??randomUUID(),expires_in:300,resend_after:60});
  });
  auth.post('/login',requireJson,async(req,res)=>{
   const input=validateLogin(req.body);await rate(req,'login',input.email);
@@ -77,26 +93,62 @@ export function createPatientRoutes(database:PatientDatabase,config:Authenticati
  });
  for(const [path,purpose] of [['/verification/resend','verify_email'],['/forgot-password','reset_password']] as const){
   auth.post(path,requireJson,async(req,res)=>{
-   const input=fields(req.body,['email']),email=normalizeEmail(input.email);mailReady();await rate(req,purpose+':issue',email,true);
-   try {await send(email,purpose);}
+   const input=fields(req.body,['email','challenge_id']),email=normalizeEmail(input.email);mailReady();
+   const requestedId=typeof input.challenge_id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(input.challenge_id)
+    ?input.challenge_id.toLowerCase():undefined;
+   await rate(req,'challenge:issue',email,true);
+   let issued:Awaited<ReturnType<typeof send>>|undefined;
+   try {issued=await send(email,purpose);}
    catch {await security.audit('delivery_failed').catch(()=>{});}
-   // Identical status/body for unknown, ineligible, throttled-by-cooldown and eligible users.
-   res.status(202).json({success:true,message:'If eligible, an email will be sent.'});
+   const associated=issued&&(issued.issued||issued.challengeId===requestedId)?issued:undefined;
+   const challengeId=issued?.issued?issued.challengeId:requestedId??randomUUID();
+   res.status(202).json({success:true,message:'If eligible, an email will be sent.',
+    challenge_id:challengeId,expires_in:associated?.expiresIn??300,
+    resend_after:associated?.resendAfter??60});
   });
  }
  auth.post('/verify-email',requireJson,async(req,res)=>{
-  const input=fields(req.body,['token']),token=tokenField(input.token);await rate(req,'verify:consume',undefined,true);
+  const input=fields(req.body,['token','email','challenge_id','otp']);
+  if(input.email!==undefined||input.challenge_id!==undefined||input.otp!==undefined){
+   if(input.token!==undefined||typeof input.otp!=='string'||input.otp.length>32)throw new ApiError(400,'INVALID_INPUT','Request fields are missing, invalid or not permitted.');
+   const email=normalizeEmail(input.email),challengeId=typeof input.challenge_id==='string'?input.challenge_id:'';
+   await rate(req,'verify_email:consume',email,true);
+   const result=await security.verifyOtpChallenge(email,challengeId,input.otp,'verify_email');
+   if(result.kind!=='accepted')throw otpChallengeError(result.kind);
+   if(options.mailer?.enqueue){try{await createGuardianRepository(database,policy,options.mailer).registrationIntent(challengeId);}
+    catch{await security.audit('delivery_failed').catch(()=>{});}}
+   res.json({success:true});return;
+  }
+  const token=tokenField(input.token);await rate(req,'verify:consume',undefined,true);
   if(!await security.consumeChallenge(token,'verify_email'))throw badChallenge();
   if(options.mailer?.enqueue){
-   try{await createGuardianRepository(database,policy,options.mailer).registrationIntent(token);}
+   try{const id=token.split('.',1)[0];await createGuardianRepository(database,policy,options.mailer).registrationIntent(id);}
    catch{await security.audit('delivery_failed').catch(()=>{});}
   }
   res.json({success:true});
  });
+ auth.post('/reset-password/verify',requireJson,async(req,res)=>{
+  const input=fields(req.body,['email','challenge_id','otp']),email=normalizeEmail(input.email);
+  if(typeof input.otp!=='string'||input.otp.length>32)throw new ApiError(400,'INVALID_INPUT','Request fields are missing, invalid or not permitted.');
+  const challengeId=typeof input.challenge_id==='string'?input.challenge_id:'';
+  await rate(req,'reset_password:verify',email,true);
+  const result=await security.verifyOtpChallenge(email,challengeId,input.otp,'reset_password');
+  if(result.kind!=='accepted')throw otpChallengeError(result.kind);
+  if(!result.resetToken)throw badChallenge();
+  res.json({success:true,reset_token:result.resetToken,expires_in:result.expiresIn});
+ });
  auth.post('/reset-password',requireJson,async(req,res)=>{
-  const input=fields(req.body,['token','new_password']),token=tokenField(input.token),replacement=password(input.new_password,true);
+  const input=fields(req.body,['token','reset_token','new_password']),replacement=password(input.new_password,true);
+  if((input.token===undefined)===(input.reset_token===undefined))throw new ApiError(400,'INVALID_INPUT','Request fields are missing, invalid or not permitted.');
   await rate(req,'reset:consume',undefined,true);
-  if(!await security.consumeChallenge(token,'reset_password',await passwords.hash(replacement)))throw badChallenge();
+  const replacementHash=await passwords.hash(replacement);
+  if(input.reset_token!==undefined){
+   const resetToken=tokenField(input.reset_token);
+   if(!await security.completePasswordReset(resetToken,replacementHash))throw badChallenge();
+  }else{
+   const token=tokenField(input.token);
+   if(!await security.consumeChallenge(token,'reset_password',replacementHash))throw badChallenge();
+  }
   res.json({success:true});
  });
  auth.post('/refresh',requireJson,async(req,res)=>{

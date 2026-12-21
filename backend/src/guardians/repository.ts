@@ -46,9 +46,9 @@ export function createGuardianRepository(db:PatientDatabase,policy:SecurityPolic
  return {
   // Called only after successful patient verification. Failure leaves the saved
   // intent available for authenticated nomination without undoing M01 verification.
-  async registrationIntent(token:string){
-   const id=secretId(token);if(!id)return;
-   const source=(await db.query<{patient_id:string}>("SELECT patient_id FROM public.patient_auth_challenges WHERE id=$1 AND purpose='verify_email' AND token_hash=$2 AND consumed_at IS NOT NULL",[id,secretHash('verify_email',token)])).rows[0];
+  async registrationIntent(id:string){
+   if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id))return;
+   const source=(await db.query<{patient_id:string}>("SELECT patient_id FROM public.patient_auth_challenges WHERE id=$1 AND purpose='verify_email' AND consumed_at IS NOT NULL",[id])).rows[0];
    if(!source)return;
    await transaction(db,async c=>{
     const p=(await c.query<{id:string;pending_guardian_email:string|null}>(`SELECT p.id,p.pending_guardian_email FROM public.patients p

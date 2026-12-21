@@ -58,7 +58,7 @@ before(async()=>{
  assert.equal((await stat(socket)).mode&0o777,0o700);assert.equal(await readFile(socket+'/phase1-owned','utf8'),'identity-security-v1\n');
  const bootstrap=new pg.Client({host:socket,port:55481,user:userInfo().username,database:'postgres'});await bootstrap.connect();
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_r4_security');}finally{await bootstrap.end();}
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,36);
  for(const f of files){
   if(f.startsWith('0010'))await owner.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(f.startsWith('0005'))await owner.query('GRANT USAGE ON SCHEMA public TO health_wallet_app; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -87,7 +87,7 @@ const key=(r:RouteRef)=>r.method+' '+r.path;
 /** A 5xx is a defect, except a deliberate 503 from a feature that is switched off (storage, AI service, summaries). */
 const serverFault=(res:{status:number;text:string})=>res.status>=500&&!(res.status===503&&/"code":"[A-Z_]*UNAVAILABLE"/.test(res.text));
 const PUBLIC=new Set(['POST /api/v1/auth/register','POST /api/v1/auth/login','POST /api/v1/auth/verification/resend','POST /api/v1/auth/forgot-password','POST /api/v1/auth/verify-email',
- 'POST /api/v1/auth/reset-password','POST /api/v1/auth/refresh','POST /api/v1/sharing/open','POST /api/v1/sharing/otp','POST /api/v1/sharing/otp/verify','POST /api/v1/admin/auth/login',
+ 'POST /api/v1/auth/reset-password/verify','POST /api/v1/auth/reset-password','POST /api/v1/auth/refresh','POST /api/v1/sharing/open','POST /api/v1/sharing/otp','POST /api/v1/sharing/otp/verify','POST /api/v1/admin/auth/login',
  'POST /api/v1/guardian-invitations/accept','POST /api/v1/guardian-notifications/reports']);
 const isHealth=(r:RouteRef)=>r.path.startsWith('/api/v1/health');
 const isAdmin=(r:RouteRef)=>r.path.startsWith('/api/v1/admin');
@@ -98,9 +98,10 @@ const writes=()=>routes.filter(r=>!isHealth(r)&&r.method!=='GET'&&r.method!=='HE
 async function livePatient(root=base,config=patientConfig){
  const email='r4-'+randomUUID()+'@example.invalid';
  const r=await jpost('/api/v1/auth/register',{email,password:patientPassword,full_name:'Synthetic R4 Patient'});assert.equal(r.status,201);
- const challenge=mail.find(m=>m.to===email&&m.purpose==='verify_email')!;assert.equal((await jpost('/api/v1/auth/verify-email',{token:challenge.token})).status,200);
+ const challenge=mail.find(m=>m.to===email&&m.purpose==='verify_email')!,otp=challenge.token.split('.')[1];assert.equal((await jpost('/api/v1/auth/verify-email',{email,challenge_id:r.json().challenge_id,otp})).status,200);
  const login=await jpost('/api/v1/auth/login',{email,password:patientPassword},undefined,root);assert.equal(login.status,200);
- return {id:r.json().patient.id as string,email,access:login.json().access_token as string,refresh:login.json().refresh_token as string,config};
+ const id=(await owner.query('SELECT id FROM public.patients WHERE email=$1',[email])).rows[0].id as string;
+ return {id,email,access:login.json().access_token as string,refresh:login.json().refresh_token as string,config};
 }
 async function adminToken(){
  const email='r4-admin-'+randomUUID()+'@example.invalid';
@@ -174,7 +175,11 @@ test('R4-05 sessions that ended in any way stop working on every protected patie
  const states:Record<string,(p:Awaited<ReturnType<typeof livePatient>>)=>Promise<void>>={
   'logout':async p=>{assert.equal((await jpost('/api/v1/auth/logout',{},p.access)).status,200);},
   'password change':async p=>{assert.equal((await jpost('/api/v1/auth/change-password',{current_password:patientPassword,new_password:'A brand new synthetic passphrase 55!'},p.access)).status,200);},
-  'password reset':async p=>{await jpost('/api/v1/auth/forgot-password',{email:p.email});const m=[...mail].reverse().find(x=>x.to===p.email&&x.purpose==='reset_password')!;assert.equal((await jpost('/api/v1/auth/reset-password',{token:m.token,new_password:'Another new synthetic passphrase 66!'})).status,200);},
+  'password reset':async p=>{
+   const recovery=await jpost('/api/v1/auth/forgot-password',{email:p.email}),m=[...mail].reverse().find(x=>x.to===p.email&&x.purpose==='reset_password')!;
+   const authorization=await jpost('/api/v1/auth/reset-password/verify',{email:p.email,challenge_id:recovery.json().challenge_id,otp:m.token.split('.')[1]});assert.equal(authorization.status,200);
+   assert.equal((await jpost('/api/v1/auth/reset-password',{reset_token:authorization.json().reset_token,new_password:'Another new synthetic passphrase 66!'})).status,200);
+  },
   'account suspended':async p=>{await owner.query("UPDATE public.patients SET account_status='suspended' WHERE id=$1",[p.id]);},
   'deletion requested':async p=>{assert.equal((await jpost('/api/v1/patients/me/deletion-request',{current_password:patientPassword,confirmation:'DELETE_MY_ACCOUNT'},p.access)).status,202);},
   'session revoked in database':async p=>{await owner.query('UPDATE public.patient_auth_sessions SET revoked_at=clock_timestamp() WHERE patient_id=$1',[p.id]);},
@@ -234,7 +239,7 @@ test('R4-08 hostile text in registration and profile fields is rejected or store
  for(const v of hostile){
   const email='r4-'+randomUUID()+'@example.invalid';
   const r=await jpost('/api/v1/auth/register',{email,password:patientPassword,full_name:v});assert.ok(r.status===201||r.status===400,JSON.stringify(v).slice(0,20)+' -> '+r.status);
-  if(r.status===201)assert.ok(!r.text.includes('<script>')||r.json().patient.full_name==='<script>alert(1)</script>','stored as plain data only');
+  if(r.status===201){assert.ok(!r.text.includes('<script>'),'registration response does not return profile data');const stored=(await owner.query('SELECT full_name FROM public.patients WHERE email=$1',[email])).rows[0];assert.equal(stored.full_name,v);}
   const e=await jpost('/api/v1/auth/register',{email:v+'@example.invalid',password:patientPassword,full_name:'Synthetic'});assert.equal(e.status,400,'email '+JSON.stringify(v).slice(0,20));
   const pw=await jpost('/api/v1/auth/login',{email,password:v});assert.ok([400,401].includes(pw.status));
  }
@@ -309,15 +314,16 @@ test('C2-05 patient and admin sign-in, recovery and session flows never print pa
  const changed='Brand new synthetic passphrase 982!',wrong='Wrong synthetic passphrase 551!';
  const {value,logs}=await captureLogs(async()=>{
   console.warn('c2-probe');                                                 // proves the capture works
-  assert.equal((await jpost('/api/v1/auth/register',{email,password:patientPassword,full_name:'Synthetic C2'})).status,201);
-  const verifyCode=mail.find(m=>m.to===email&&m.purpose==='verify_email')!.token;
-  assert.equal((await jpost('/api/v1/auth/verify-email',{token:verifyCode})).status,200);
+  const registration=await jpost('/api/v1/auth/register',{email,password:patientPassword,full_name:'Synthetic C2'});assert.equal(registration.status,201);
+  const verifyCode=mail.find(m=>m.to===email&&m.purpose==='verify_email')!.token.split('.')[1];
+  assert.equal((await jpost('/api/v1/auth/verify-email',{email,challenge_id:registration.json().challenge_id,otp:verifyCode})).status,200);
   assert.equal((await jpost('/api/v1/auth/login',{email,password:wrong})).status,401);
   const first=(await jpost('/api/v1/auth/login',{email,password:patientPassword})).json();
   assert.equal((await jpost('/api/v1/auth/refresh',{refresh_token:first.refresh_token})).status,200);
-  assert.equal((await jpost('/api/v1/auth/forgot-password',{email})).status,202);
-  const resetCode=mail.filter(m=>m.to===email&&m.purpose==='reset_password').at(-1)!.token;
-  assert.equal((await jpost('/api/v1/auth/reset-password',{token:resetCode,new_password:changed})).status,200);
+  const recovery=await jpost('/api/v1/auth/forgot-password',{email});assert.equal(recovery.status,202);
+  const resetCode=mail.filter(m=>m.to===email&&m.purpose==='reset_password').at(-1)!.token.split('.')[1];
+  const authorization=await jpost('/api/v1/auth/reset-password/verify',{email,challenge_id:recovery.json().challenge_id,otp:resetCode});assert.equal(authorization.status,200);
+  assert.equal((await jpost('/api/v1/auth/reset-password',{reset_token:authorization.json().reset_token,new_password:changed})).status,200);
   const second=(await jpost('/api/v1/auth/login',{email,password:changed})).json();
   assert.equal((await jpost('/api/v1/auth/change-password',{current_password:changed,new_password:patientPassword},second.access_token)).status,200);
   const third=(await jpost('/api/v1/auth/login',{email,password:patientPassword})).json();   // the password change ended the earlier sessions

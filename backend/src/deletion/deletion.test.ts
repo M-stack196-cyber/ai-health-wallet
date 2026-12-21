@@ -35,7 +35,7 @@ before(async()=>{
  assert.equal((await stat(socket)).mode&0o777,0o700);assert.equal(await readFile(socket+'/phase1-owned','utf8'),'identity-security-v1\n');
  const bootstrap=new pg.Client({host:socket,port:55481,user:userInfo().username,database:'postgres'});await bootstrap.connect();
  try {await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_r2_deletion');}finally{await bootstrap.end();}
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,36);
  for(const f of files){
   if(f.startsWith('0010'))await owner.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(f.startsWith('0005'))await owner.query('GRANT USAGE ON SCHEMA public TO health_wallet_app; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -58,9 +58,10 @@ async function call(path:string,opts:{method?:string;body?:unknown;token?:string
 async function livePatient(){
  const email='r2-'+randomUUID()+'@example.invalid';
  const r=await call('/api/v1/auth/register',{body:{email,password:patientPassword,full_name:'Synthetic R2 Patient'}});assert.equal(r.status,201);
- const challenge=mail.find(m=>m.to===email&&m.purpose==='verify_email')!;assert.equal((await call('/api/v1/auth/verify-email',{body:{token:challenge.token}})).status,200);
+ const challenge=mail.find(m=>m.to===email&&m.purpose==='verify_email')!,otp=challenge.token.split('.')[1];assert.equal((await call('/api/v1/auth/verify-email',{body:{email,challenge_id:r.data.challenge_id,otp}})).status,200);
  const login=await call('/api/v1/auth/login',{body:{email,password:patientPassword}});assert.equal(login.status,200);
- return {id:r.data.patient.id as string,email,access:login.data.access_token as string,refresh:login.data.refresh_token as string};
+ const id=(await owner.query('SELECT id FROM public.patients WHERE email=$1',[email])).rows[0].id as string;
+ return {id,email,access:login.data.access_token as string,refresh:login.data.refresh_token as string};
 }
 async function extraLogin(p:{email:string}){const l=await call('/api/v1/auth/login',{body:{email:p.email,password:patientPassword}});assert.equal(l.status,200);return {access:l.data.access_token as string,refresh:l.data.refresh_token as string};}
 async function document(patient:string){

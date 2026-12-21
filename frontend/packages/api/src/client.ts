@@ -7,6 +7,12 @@ export class ApiError extends Error {
     super(
       code === "INVALID_AUTHORIZATION"
         ? "This email code is invalid or expired. Request a new email."
+        : code === "INVALID_VERIFICATION_CHALLENGE"
+          ? "The six-digit code is invalid. Check it and try again."
+          : code === "VERIFICATION_CHALLENGE_EXPIRED"
+            ? "The six-digit code has expired. Request a new email."
+            : code === "VERIFICATION_CHALLENGE_EXHAUSTED"
+              ? "Too many incorrect codes. Request a new email."
         : code === "INVALID_CREDENTIALS"
           ? "Sign-in could not be verified. Check your details and email verification."
           : status === 429
@@ -318,6 +324,15 @@ export class PatientSession extends ApiClient {
       "/api/v1/auth/reset-password",
       "POST",
       { token, new_password },
+      false,
+    );
+    this.clear();
+  }
+  async resetWithSession(reset_token: string, new_password: string) {
+    await super.request(
+      "/api/v1/auth/reset-password",
+      "POST",
+      { reset_token, new_password },
       false,
     );
     this.clear();

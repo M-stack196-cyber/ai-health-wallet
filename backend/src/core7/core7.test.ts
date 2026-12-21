@@ -85,7 +85,7 @@ before(async()=>{
  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO health_wallet_migrator');
  await admin.query('CREATE EXTENSION vector');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 498!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,36);
  for(const file of files){
   if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
   if(file.startsWith('0007')){
@@ -145,8 +145,8 @@ async function grant(u:Awaited<ReturnType<typeof user>>,ids:string[],kind='uniqu
 const doctorEmail='doctor@example.invalid';
 async function challenge(g:any,email=doctorEmail){
  const r=await request('/sharing/otp',undefined,{share_token:g.ref,email,name:'Synthetic Doctor',organization:'Synthetic Clinic'});assert.equal(r.status,202);
- await delivery.drain();const mail=[...mails].reverse().find(m=>m.to===email&&m.text.includes(r.data.challenge_id));assert.ok(mail);
- const otp=mail.text.match(/[a-f0-9-]{36}\.[a-f0-9]{64}/)?.[0];assert.ok(otp);assert.equal(mail.text.includes('Glucose'),false);
+ await delivery.drain();const mail=[...mails].reverse().find(m=>m.to===email&&m.subject.includes('sharing access'));assert.ok(mail);
+ const otp=mail.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];assert.ok(otp);assert.equal(mail.text.includes('Glucose'),false);
  return {share_token:g.ref,email,challenge_id:r.data.challenge_id,otp};
 }
 async function doctor(g:any){const code=await challenge(g);const r=await request('/sharing/otp/verify',undefined,code);assert.equal(r.status,200);return {token:r.data.access_token as string,code};}

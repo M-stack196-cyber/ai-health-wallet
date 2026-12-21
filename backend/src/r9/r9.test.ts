@@ -140,6 +140,10 @@ async function emailedToken(match:(m:ProviderMessage)=>boolean){
   await verification.drain(100);const m=[...mail].reverse().find(match);assert.ok(m,'expected a synthetic email');
   const token=m.text.match(/[a-f0-9-]{36}\.[a-f0-9]{64}/)?.[0];assert.ok(token);return token;
 }
+async function emailedOtp(match:(m:ProviderMessage)=>boolean){
+  await verification.drain(100);const m=[...mail].reverse().find(match);assert.ok(m,'expected a synthetic OTP email');
+  const otp=m.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];assert.ok(otp);return otp;
+}
 const sha=(b:Buffer)=>createHash('sha256').update(b).digest('hex');
 const password='Synthetic R9 passphrase 5501!';
 const step:string[]=[];
@@ -148,9 +152,10 @@ const mark=(name:string)=>{step.push(name);console.log('R9_STEP '+name);};
 test('R9-V23-01 patient registration -> document upload -> OCR -> summary and RAG -> doctor sharing -> guardian digest',{timeout:420000},async()=>{
   // 1. Registration, email verification, login (real M01 routes).
   const email=randomUUID()+'@example.invalid';
-  assert.ok([200,201,202].includes((await call('/auth/register',{body:{full_name:'Synthetic R9 Patient',email,password,date_of_birth:'2000-01-01',sex_gender:'prefer_not_to_say'}})).status));
+  const registration=await call('/auth/register',{body:{full_name:'Synthetic R9 Patient',email,password,date_of_birth:'2000-01-01',sex_gender:'prefer_not_to_say'}});
+  assert.ok([200,201,202].includes(registration.status));const challengeId=String(body(registration).challenge_id);
   assert.equal((await call('/auth/login',{body:{email,password}})).status,401,'login must fail before the email is verified');
-  assert.ok([200,204].includes((await call('/auth/verify-email',{body:{token:await emailedToken(m=>m.to===email)}})).status));
+  const otp=await emailedOtp(m=>m.to===email&&m.subject.includes('email'));assert.equal((await call('/auth/verify-email',{body:{email,challenge_id:challengeId,otp}})).status,200);
   const login=await call('/auth/login',{body:{email,password}});assert.equal(login.status,200);
   const token:string=body(login).access_token;assert.ok(token);
   const me=body(await call('/patients/me',{token})).patient;assert.equal(me.email,email);const patientId:string=me.id;
@@ -217,8 +222,7 @@ test('R9-V23-01 patient registration -> document upload -> OCR -> summary and RA
   assert.equal((await call('/sharing/open',{body:{share_token:reference}})).status,200);
   const doctorEmail=randomUUID()+'@example.invalid';
   const challenge=body(await call('/sharing/otp',{body:{share_token:reference,name:'Synthetic Doctor',email:doctorEmail}})).challenge_id;
-  // The emailed code is the full token (challenge id, a dot, 64 hex characters). A loose digit pattern could match inside it.
-  const otpMail=await (async()=>{await verification.drain(100);const m=[...mail].reverse().find(x=>x.to===doctorEmail&&x.text.includes(challenge));assert.ok(m);return m.text.match(/[a-f0-9-]{36}\.[a-f0-9]{64}/)?.[0];})();
+  const otpMail=await (async()=>{await verification.drain(100);const m=[...mail].reverse().find(x=>x.to===doctorEmail&&x.subject.includes('sharing access'));assert.ok(m);return m.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];})();
   assert.ok(otpMail);
   const verify=await call('/sharing/otp/verify',{body:{share_token:reference,email:doctorEmail,challenge_id:challenge,otp:otpMail}});assert.equal(verify.status,200);
   const doctorToken:string=body(verify).access_token;

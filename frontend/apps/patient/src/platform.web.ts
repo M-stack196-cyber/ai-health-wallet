@@ -1,5 +1,5 @@
 // Web only (Metro picks this file instead of platform.ts when the platform is "web"). Native builds never load it.
-// Sign-in secrets live in memory only: nothing is written to browser storage or cookies, so a page reload signs the person out.
+// Sign-in credentials remain in memory; only the non-secret OTP challenge reference/timing is kept in sessionStorage.
 import {
   PatientSession,
   InputError,

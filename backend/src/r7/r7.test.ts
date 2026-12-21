@@ -177,7 +177,7 @@ let backupDir='',backupFile='',seeded:{emails:string[];names:string[]}={emails:[
 before(async()=>{
  if(!(await owner.query("SELECT 1 FROM pg_roles WHERE rolname='health_wallet_app'")).rows.length){await owner.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await owner.query('CREATE ROLE health_wallet_migrator NOLOGIN');}
  for(const name of ['hw_r7_source','hw_r7_target_restore','hw_r7_second_restore','hw_r7_live'])await owner.query('CREATE DATABASE '+name);
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,36);
  const c=new pg.Client({host:socket,port:55481,user:userInfo().username,database:'hw_r7_source'});await c.connect();
  try{
   await c.query('CREATE EXTENSION IF NOT EXISTS vector');
@@ -213,7 +213,7 @@ test('R7-07 backup: consistent snapshot, owner-only files, a manifest with count
 
 test('R7-08 restore drill: a disaster is recovered into a fresh database and verified against the manifest, then the application role still has its limits',async()=>{
  const started=Date.now(),r=await cli(['restore','--backup',backupFile],dbEnv('hw_r7_target_restore'));
- assert.equal(r.code,0,r.stdout+r.stderr);const out=JSON.parse(r.stdout);assert.equal(out.ok,true,JSON.stringify(out.problems));assert.deepEqual(out.problems,[]);assert.equal(out.migrations,34);assert.ok(out.rows>=25);
+ assert.equal(r.code,0,r.stdout+r.stderr);const out=JSON.parse(r.stdout);assert.equal(out.ok,true,JSON.stringify(out.problems));assert.deepEqual(out.problems,[]);assert.equal(out.migrations,36);assert.ok(out.rows>=25);
  const observedMs=Date.now()-started;assert.ok(observedMs<180000,'observed recovery time on a tiny synthetic database: '+observedMs+' ms (not an approved RTO)');
  // exact equality with the source as it was at the snapshot
  const m=JSON.parse(await text(backupFile.replace(/\.dump$/,'.manifest.json')));

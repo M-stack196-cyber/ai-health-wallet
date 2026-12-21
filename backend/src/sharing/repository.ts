@@ -1,6 +1,6 @@
 import {randomUUID,randomBytes,timingSafeEqual} from 'node:crypto';
 import type {PatientDatabase,PatientConnection} from '../patients/repository.js';
-import {transaction,secretHash,secretId} from '../auth/security-repository.js';
+import {challengeOtpHash,generateOtpCode,transaction,secretHash,secretId} from '../auth/security-repository.js';
 import type {SecurityMailer} from '../auth/routes.js';
 import type {SharingConfig} from './config.js';
 import {ApiError} from '../http/errors.js';
@@ -11,7 +11,7 @@ export interface GrantScopeChoice {mode:'restricted'|'full';includeAllergies:boo
 export const FULL_SHARE_MAX_DOCUMENTS=Math.min(1000,Math.max(1,Number(process.env.FULL_SHARE_MAX_DOCUMENTS)||500));   // resource safeguard, not a policy: measured in docs/PHASE_8_FULL_SHARING_SCALABILITY.md; hard ceiling 1000
 export async function shareEvent(db:PatientDatabase,event:string,grantId?:string){await db.query('INSERT INTO doctor_share_events(grant_id,event) VALUES($1,$2)',[grantId??null,event]);}
 const equal=(a:string,b:string)=>a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-export function createSharingRepository(db:PatientDatabase,config:SharingConfig){
+export function createSharingRepository(db:PatientDatabase,config:SharingConfig,verificationHashKey?:Uint8Array){
  async function grant(c:PatientDatabase,token:string,lock=false){
   if(!/^sh1\.[a-f0-9]{64}$/.test(token))return undefined;
   if(lock){const owner=(await c.query('SELECT patient_id FROM doctor_sharing_grants WHERE token_digest=$1',[Buffer.from(secretHash('share',token),'hex')])).rows[0];if(!owner)return undefined;await c.query('SELECT id FROM patients WHERE id=$1 FOR UPDATE',[owner.patient_id]);}
@@ -43,25 +43,35 @@ export function createSharingRepository(db:PatientDatabase,config:SharingConfig)
  async list(patient:string){return (await db.query(`SELECT g.id,g.sharing_method,g.created_at,g.expires_at,g.revoked_at,g.label,g.mode,g.include_allergies,g.include_family_history,COALESCE(d.document_count,0)::int AS document_count,COALESCE(e.view_count,0)::int AS view_count,e.last_viewed_at FROM doctor_sharing_grants g LEFT JOIN (SELECT grant_id,COUNT(*)::int AS document_count FROM sharing_grant_documents GROUP BY grant_id) d ON d.grant_id=g.id LEFT JOIN (SELECT grant_id,COUNT(*)::int AS view_count,MAX(occurred_at) AS last_viewed_at FROM doctor_share_events WHERE event IN ('opened','authorized') GROUP BY grant_id) e ON e.grant_id=g.id WHERE g.patient_id=$1 ORDER BY g.created_at DESC LIMIT 100`,[patient])).rows;},
  async open(token:string){const g=await grant(db,token);if(!live(g)){await denial(db,g);throw shareDenied();}await shareEvent(db,'opened',g!.id);return {requires_email_otp:true,sharing_method:g!.sharing_method,expires_at:g!.expires_at};},
  async requestOtp(token:string,email:string,name:string,organization:string|null,mailer:SecurityMailer){
+  if(!verificationHashKey)throw new ApiError(503,'SHARING_UNAVAILABLE','Record sharing is temporarily unavailable.');
   return transaction(db,async c=>{
    const g=await grant(c,token,true);if(!live(g)||g!.recipient_bound&&g!.doctor_email!==email){await denial(c,g);return null;}
-   const recent=(await c.query("SELECT id FROM doctor_otp_challenges WHERE grant_id=$1 AND created_at>clock_timestamp()-$2*interval '1 second'",[g!.id,config.resendSeconds])).rows[0];if(recent)return null;
+   const recent=(await c.query<{id:string;expires_in:number;resend_after:number}>(`SELECT id,
+    GREATEST(0,CEIL(EXTRACT(EPOCH FROM expires_at-clock_timestamp())))::int expires_in,
+    GREATEST(0,CEIL(EXTRACT(EPOCH FROM created_at+$2*interval '1 second'-clock_timestamp())))::int resend_after
+    FROM doctor_otp_challenges WHERE grant_id=$1 AND created_at>clock_timestamp()-$2*interval '1 second'
+    ORDER BY created_at DESC LIMIT 1`,[g!.id,config.resendSeconds])).rows[0];
+   if(recent)return {challenge_id:recent.id,expires_in:recent.expires_in,resend_after:recent.resend_after};
    if(!g!.recipient_bound)await c.query('UPDATE doctor_sharing_grants SET doctor_email=$2,recipient_bound=true WHERE id=$1',[g!.id,email]);
    await c.query("UPDATE patient_auth_challenges c SET consumed_at=clock_timestamp() FROM doctor_otp_challenges d WHERE d.auth_challenge_id=c.id AND d.grant_id=$1 AND c.consumed_at IS NULL",[g!.id]);
    await c.query('UPDATE doctor_share_sessions SET revoked_at=clock_timestamp() WHERE grant_id=$1 AND revoked_at IS NULL',[g!.id]);
-   const id=randomUUID(),otp=id+'.'+randomBytes(32).toString('hex'),hash=secretHash('doctor_share_otp',otp);
+   const id=randomUUID(),code=generateOtpCode(),otp=id+'.'+code;
+   const hash=challengeOtpHash('doctor_share_otp',g!.patient_id,email,id,code,verificationHashKey);
    await c.query(`INSERT INTO patient_auth_challenges(id,patient_id,purpose,token_hash,expires_at,security_version) VALUES($1,$2,'doctor_share_otp',$3,LEAST($4::timestamptz,clock_timestamp()+$5*interval '1 second'),$6)`,[id,g!.patient_id,hash,g!.expires_at,config.otpSeconds,g!.current_security_version]);
-   await c.query(`INSERT INTO doctor_otp_challenges(id,grant_id,patient_id,doctor_email,otp_verifier,verifier_key_version,expires_at,auth_challenge_id,doctor_name,organization) VALUES($1,$2,$3,$4,$5,'sha256-purpose-v1',LEAST($6::timestamptz,clock_timestamp()+$7*interval '1 second'),$1,$8,$9)`,[id,g!.id,g!.patient_id,email,Buffer.from(hash,'hex'),g!.expires_at,config.otpSeconds,name,organization]);
+   await c.query(`INSERT INTO doctor_otp_challenges(id,grant_id,patient_id,doctor_email,otp_verifier,verifier_key_version,expires_at,auth_challenge_id,doctor_name,organization) VALUES($1,$2,$3,$4,$5,'hmac-sha256-context-v1',LEAST($6::timestamptz,clock_timestamp()+$7*interval '1 second'),$1,$8,$9)`,[id,g!.id,g!.patient_id,email,Buffer.from(hash,'hex'),g!.expires_at,config.otpSeconds,name,organization]);
    if(!mailer.enqueue)throw new ApiError(503,'SHARING_EMAIL_UNAVAILABLE','Sharing email is temporarily unavailable.');await mailer.enqueue({to:email,purpose:'doctor_share_otp',token:otp,expiresIn:config.otpSeconds},c);
-   await shareEvent(c,'otp_requested',g!.id);return {challenge_id:id,expires_in:config.otpSeconds};
+   await shareEvent(c,'otp_requested',g!.id);return {challenge_id:id,expires_in:config.otpSeconds,resend_after:config.resendSeconds};
   });
  },
- async verify(token:string,email:string,id:string,otp:string){return transaction(db,async c=>{
+ async verify(token:string,email:string,id:string,otp:string){if(!verificationHashKey)throw new ApiError(503,'SHARING_UNAVAILABLE','Record sharing is temporarily unavailable.');return transaction(db,async c=>{
   const g=await grant(c,token,true);if(!live(g)){await denial(c,g);return null;}
   const challenge=(await c.query(`SELECT d.*,c.token_hash,c.consumed_at,c.security_version,c.expires_at auth_expires,(c.expires_at>clock_timestamp()) otp_live FROM doctor_otp_challenges d JOIN patient_auth_challenges c ON c.id=d.auth_challenge_id WHERE d.id=$1 AND d.grant_id=$2 AND d.doctor_email=$3 AND c.purpose='doctor_share_otp' FOR UPDATE OF d,c`,[id,g!.id,email])).rows[0];
   if(!challenge||challenge.verified_at||challenge.consumed_at||challenge.attempt_count>=config.attempts||!challenge.otp_live||String(challenge.security_version)!==String(g!.current_security_version)){await shareEvent(c,'otp_failed',g!.id);return null;}
   await c.query('UPDATE doctor_otp_challenges SET attempt_count=attempt_count+1 WHERE id=$1',[id]);
-  if(secretId(otp)!==id||!equal(secretHash('doctor_share_otp',otp),challenge.token_hash)){if(challenge.attempt_count+1>=config.attempts)await c.query('UPDATE patient_auth_challenges SET consumed_at=clock_timestamp() WHERE id=$1',[id]);await shareEvent(c,'otp_failed',g!.id);return null;}
+  const legacy=challenge.verifier_key_version==='sha256-purpose-v1';
+  const expected=legacy?secretHash('doctor_share_otp',otp):challengeOtpHash('doctor_share_otp',challenge.patient_id,email,id,otp,verificationHashKey);
+  const matches=legacy?secretId(otp)===id&&equal(expected,challenge.token_hash):/^[0-9]{6}$/.test(otp)&&equal(expected,challenge.token_hash);
+  if(!matches){if(challenge.attempt_count+1>=config.attempts)await c.query('UPDATE patient_auth_challenges SET consumed_at=clock_timestamp() WHERE id=$1',[id]);await shareEvent(c,'otp_failed',g!.id);return null;}
   await c.query('UPDATE doctor_otp_challenges SET verified_at=clock_timestamp() WHERE id=$1',[id]);await c.query('UPDATE patient_auth_challenges SET consumed_at=clock_timestamp() WHERE id=$1',[id]);
   const sessionId=randomUUID(),session='ds1.'+sessionId+'.'+randomBytes(32).toString('hex');
   const row=(await c.query(`INSERT INTO doctor_share_sessions(id,grant_id,patient_id,doctor_email,doctor_name,organization,challenge_id,token_hash,grant_version,patient_security_version,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,LEAST($11::timestamptz,clock_timestamp()+$12*interval '1 second')) RETURNING expires_at`,[sessionId,g!.id,g!.patient_id,email,challenge.doctor_name,challenge.organization,id,secretHash('doctor_session',session),g!.authorization_version,g!.current_security_version,g!.expires_at,config.sessionSeconds])).rows[0];await shareEvent(c,'otp_verified',g!.id);return {access_token:session,expires_at:row!.expires_at};

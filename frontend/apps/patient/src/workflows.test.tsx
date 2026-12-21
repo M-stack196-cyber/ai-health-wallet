@@ -58,6 +58,13 @@ jest.mock("react-native-svg", () => ({
   default: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
   Path: () => null,
 }));
+async function waitForAuthReady() {
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "Sign in" }).props.accessibilityState?.disabled,
+    ).toBeFalsy(),
+  );
+}
 afterEach(() => {
   cleanup();
   jest.restoreAllMocks();
@@ -147,12 +154,22 @@ test("registration sends approved fields and requires verification before login"
       baseUrl: "",
       fetch: jest.fn(async (_u, i) => {
         calls.push(JSON.parse(String(i?.body)));
-        return new Response("{}", { status: 201 });
+        return new Response(
+          JSON.stringify({
+            success: true,
+            challenge_id: "00000000-0000-0000-0000-000000000001",
+            expires_in: 300,
+            resend_after: 60,
+            message: "If eligible, an email will be sent.",
+          }),
+          { status: 201 },
+        );
       }) as typeof fetch,
     },
     { read: async () => null, write: async () => {}, remove: async () => {} },
   );
   render(<Auth session={session} onLogin={jest.fn()} />);
+  await waitForAuthReady();
   fireEvent.press(screen.getByRole("button", { name: "Register" }));
   fireEvent.changeText(
     screen.getByLabelText("Email"),
@@ -165,6 +182,10 @@ test("registration sends approved fields and requires verification before login"
   );
   fireEvent.changeText(
     screen.getByLabelText("Password"),
+    "Synthetic passphrase 42!",
+  );
+  fireEvent.changeText(
+    screen.getByLabelText("Confirm password"),
     "Synthetic passphrase 42!",
   );
   fireEvent.press(screen.getByRole("button", { name: "Register" }));
@@ -475,24 +496,46 @@ test("sharing starts empty, submits exact selection and displays backend QR expi
   );
   expect(screen.getByText("0 records selected (maximum 20)")).toBeTruthy();
 });
-test("verification completes via full email code and returns to sign-in", async () => {
-  const transport = jest.fn(
-    async (_u: RequestInfo | URL, _i?: RequestInit) =>
-      new Response("{}", { status: 200 }),
-  );
+test("registration verifies with a six-digit OTP and its challenge ID", async () => {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const transport = jest.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(url), init });
+    return String(url).endsWith("/register")
+      ? new Response(
+          JSON.stringify({ success: true, challenge_id: "00000000-0000-0000-0000-000000000002", expires_in: 300, resend_after: 60, message: "If eligible, an email will be sent." }),
+          { status: 201 },
+        )
+      : new Response(JSON.stringify({ success: true }), { status: 200 });
+  });
   const session = new PatientSession(
     { baseUrl: "", fetch: transport as typeof fetch },
     { read: async () => null, write: async () => {}, remove: async () => {} },
   );
   render(<Auth session={session} onLogin={jest.fn()} />);
-  fireEvent.press(screen.getByRole("button", { name: "Verify email" }));
+  await waitForAuthReady();
+  fireEvent.press(screen.getByRole("button", { name: "Register" }));
+  fireEvent.changeText(screen.getByLabelText("Email"), "a@example.invalid");
+  fireEvent.changeText(screen.getByLabelText("Full name"), "Synthetic Patient");
+  fireEvent.changeText(screen.getByLabelText("Password"), "Synthetic registration phrase 72!");
   fireEvent.changeText(
-    screen.getByLabelText("Complete code from email"),
-    "full.email-token",
+    screen.getByLabelText("Confirm password"),
+    "Synthetic registration phrase 72!",
   );
+  fireEvent.press(screen.getByRole("button", { name: "Register" }));
+  await screen.findByText("Registration received. Complete email verification before signing in.");
+  fireEvent.changeText(screen.getByLabelText("Six-digit code, six digits"), "Code: 000042");
+  expect(screen.getAllByTestId("otp-digit")).toHaveLength(6);
   fireEvent.press(screen.getByRole("button", { name: "Verify email" }));
   await screen.findByText("Email verified. You can now sign in.");
-  expect(transport.mock.calls[0][0]).toBe("/api/v1/auth/verify-email");
+  expect(calls.map((call) => call.url)).toEqual([
+    "/api/v1/auth/register",
+    "/api/v1/auth/verify-email",
+  ]);
+  expect(JSON.parse(String(calls[1].init?.body))).toEqual({
+    email: "a@example.invalid",
+    challenge_id: "00000000-0000-0000-0000-000000000002",
+    otp: "000042",
+  });
 });
 test("login completes the session and stores only its refresh credential", async () => {
   const onLogin = jest.fn(),
@@ -520,6 +563,7 @@ test("login completes the session and stores only its refresh credential", async
     storage,
   );
   render(<Auth session={session} onLogin={onLogin} />);
+  await waitForAuthReady();
   fireEvent.changeText(screen.getByLabelText("Email"), "a@example.invalid");
   fireEvent.changeText(screen.getByLabelText("Password"), "Synthetic password");
   fireEvent.press(screen.getByRole("button", { name: "Sign in" }));
@@ -529,36 +573,49 @@ test("login completes the session and stores only its refresh credential", async
   session.clear();
 });
 test("forgot/reset flow uses email recovery and invalidates previous local session", async () => {
-  const calls: string[] = [];
+  const calls: { url: string; body?: Record<string, unknown> }[] = [];
   const session = new PatientSession(
     {
       baseUrl: "",
-      fetch: jest.fn(async (u) => {
-        calls.push(String(u));
-        return new Response("{}", { status: 200 });
+      fetch: jest.fn(async (u, init) => {
+        const url = String(u);
+        const body = init?.body ? JSON.parse(String(init.body)) as Record<string, unknown> : undefined;
+        calls.push({ url, body });
+        if (url.endsWith("/forgot-password"))
+          return new Response(JSON.stringify({ success: true, challenge_id: "00000000-0000-0000-0000-000000000003", expires_in: 300, resend_after: 60, message: "If eligible, an email will be sent." }), { status: 202 });
+        if (url.endsWith("/reset-password/verify"))
+          return new Response(JSON.stringify({ success: true, reset_token: "restricted-reset-session", expires_in: 300 }), { status: 200 });
+        return new Response(JSON.stringify({ success: true }), { status: 200 });
       }) as typeof fetch,
     },
     { read: async () => null, write: async () => {}, remove: async () => {} },
   );
   render(<Auth session={session} onLogin={jest.fn()} />);
+  await waitForAuthReady();
   fireEvent.press(screen.getByRole("button", { name: "Recover password" }));
   fireEvent.changeText(screen.getByLabelText("Email"), "a@example.invalid");
   fireEvent.press(screen.getByRole("button", { name: "Send recovery email" }));
   await screen.findByText(/If the email is eligible and verified/);
-  fireEvent.changeText(
-    screen.getByLabelText("Complete code from email"),
-    "full.reset-code",
-  );
+  fireEvent.changeText(screen.getByLabelText("Six-digit code, six digits"), "012304");
+  fireEvent.press(screen.getByRole("button", { name: "Verify recovery code" }));
+  await screen.findByText("Code verified. Create a new password to finish recovery.");
   fireEvent.changeText(
     screen.getByLabelText("New password"),
     "Synthetic replacement password",
   );
-  fireEvent.press(screen.getByRole("button", { name: "Reset password" }));
+  fireEvent.changeText(
+    screen.getByLabelText("Confirm new password"),
+    "Synthetic replacement password",
+  );
+  fireEvent.press(screen.getByRole("button", { name: "Create new password" }));
   await screen.findByText(/Password reset. All previous sessions/);
-  expect(calls).toEqual([
+  expect(calls.map((call) => call.url)).toEqual([
     "/api/v1/auth/forgot-password",
+    "/api/v1/auth/reset-password/verify",
     "/api/v1/auth/reset-password",
   ]);
+  expect(calls[1].body).toEqual({ email: "a@example.invalid", challenge_id: "00000000-0000-0000-0000-000000000003", otp: "012304" });
+  expect(calls[2].body).toEqual({ reset_token: "restricted-reset-session", new_password: "Synthetic replacement password" });
   expect(session.authorized).toBe(false);
 });
 test("native upload chooses approved file and submits metadata before navigating", async () => {

@@ -14,6 +14,8 @@ import { createPasswordService } from "./passwords.js";
 
 interface Body {
   success?: boolean;
+  challenge_id?: string;
+  message?: string;
   patient?: { id: string; email: string; full_name: string; date_of_birth: string | null;
     phone_number: string | null; created_at: string; updated_at: string };
   access_token?: string;
@@ -82,11 +84,15 @@ test("Phase 1.5 authentication and profile acceptance", { timeout: 90000 }, asyn
       const result = await request(base, "/api/v1/auth/register", "POST", register("  " + emails[0].toUpperCase() + "  "));
       assert.equal(result.response.status, 201);
       assert.equal(result.response.headers.get("cache-control"), "no-store");
-      assert.ok(result.data.patient);
-      patientA = result.data.patient.id;
-      assert.equal(result.data.patient.email, emails[0]);
-      assert.equal(result.data.patient.date_of_birth, "2000-02-29");
-      assert.equal(result.data.patient.phone_number, "+92 300 1234567");
+      assert.equal(result.data.patient, undefined);
+      assert.match(result.data.challenge_id ?? "", /^[0-9a-f-]{36}$/);
+      assert.equal(result.data.success, true);
+      const stored = await pool.query("SELECT id,email,date_of_birth,phone_number FROM public.patients WHERE email=$1", [emails[0]]);
+      assert.equal(stored.rowCount, 1);
+      patientA = stored.rows[0].id;
+      assert.equal(stored.rows[0].email, emails[0]);
+      assert.equal(String(stored.rows[0].date_of_birth), "2000-02-29");
+      assert.equal(stored.rows[0].phone_number, "+92 300 1234567");
       assert.equal((await pool.query("SELECT count(*)::int AS n FROM public.patients WHERE id = $1", [patientA])).rows[0].n, 1);
     });
     await t.test("registration stores an Argon2id hash with configured cost, never plaintext", async () => {
@@ -99,9 +105,11 @@ test("Phase 1.5 authentication and profile acceptance", { timeout: 90000 }, asyn
     });
     await t.test("duplicate registration is rejected safely after email normalization", async () => {
       const duplicate = await request(base, "/api/v1/auth/register", "POST", register(emails[0].toUpperCase()));
-      assert.equal(duplicate.response.status, 409);
-      assert.equal(duplicate.data.error?.code, "REGISTRATION_CONFLICT");
+      assert.equal(duplicate.response.status, 201);
+      assert.equal(duplicate.data.success, true);
+      assert.equal(duplicate.data.patient, undefined);
       assert.ok(!JSON.stringify(duplicate.data).includes(emails[0]));
+      assert.equal(duplicate.data.message, "If eligible, an email will be sent.");
     });
     await t.test("invalid emails, weak passwords and malformed registration fields are rejected", async () => {
       for (const email of ["invalid", "a@", "a..b@example.invalid", "a@-invalid.test", "a@@example.invalid", 7, null]) {
@@ -120,15 +128,18 @@ test("Phase 1.5 authentication and profile acceptance", { timeout: 90000 }, asyn
     await t.test("optional profile fields may be omitted on registration", async () => {
       const second = await request(base, "/api/v1/auth/register", "POST", { email: emails[1], password, full_name: "Synthetic Patient B" });
       assert.equal(second.response.status, 201);
-      assert.ok(second.data.patient);
-      patientB = second.data.patient.id;
-      assert.equal(second.data.patient.date_of_birth, null);
-      assert.equal(second.data.patient.phone_number, null);
+      assert.equal(second.data.patient, undefined);
+      const stored = await pool.query("SELECT id,date_of_birth,phone_number FROM public.patients WHERE email=$1", [emails[1]]);
+      assert.equal(stored.rowCount, 1);
+      patientB = stored.rows[0].id;
+      assert.equal(stored.rows[0].date_of_birth, null);
+      assert.equal(stored.rows[0].phone_number, null);
     });
     await t.test("concurrent duplicate registrations rely on PostgreSQL uniqueness", async () => {
       const outcomes = await Promise.all([request(base, "/api/v1/auth/register", "POST", register(emails[2])),
         request(base, "/api/v1/auth/register", "POST", register(emails[2]))]);
-      assert.deepEqual(outcomes.map(result => result.response.status).sort(), [201, 409]);
+      assert.deepEqual(outcomes.map(result => result.response.status).sort(), [201, 201]);
+      assert.ok(outcomes.every(result => result.data.patient === undefined && result.data.success === true));
       assert.equal((await pool.query("SELECT count(*)::int AS n FROM public.patients WHERE email = $1", [emails[2]])).rows[0].n, 1);
     });
     await t.test("successful login returns a signed, minimal, expiring JWT", async () => {

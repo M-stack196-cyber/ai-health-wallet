@@ -63,7 +63,7 @@ before(async()=>{
  assert.equal((await stat(socket)).mode&0o777,0o700);assert.equal(await readFile(socket+'/phase1-owned','utf8'),'identity-security-v1\n');
  const bootstrap=new pg.Client({host:socket,port:55481,user:userInfo().username,database:'postgres'});await bootstrap.connect();
  try {await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_admin_phase9');}finally{await bootstrap.end();}
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,36);
  for(const f of files){
   if(f.startsWith('0010'))await owner.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(f.startsWith('0005'))await owner.query('GRANT USAGE ON SCHEMA public TO health_wallet_app; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -186,7 +186,7 @@ test('P9-06 patient, doctor, forged and stale credentials are rejected with no a
  const a=await newAdmin(),token=await adminToken(a.email),claims=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString());
  const email='patient-'+randomUUID()+'@example.invalid';
  const registered=await call('/api/v1/auth/register',{body:{email,password:patientPassword,full_name:'Synthetic Patient'}});assert.equal(registered.status,201);
- const challenge=mail.find(m=>m.to===email&&m.purpose==='verify_email')!;assert.equal((await call('/api/v1/auth/verify-email',{body:{token:challenge.token}})).status,200);
+ const challenge=mail.find(m=>m.to===email&&m.purpose==='verify_email')!,otp=challenge.token.split('.')[1];assert.equal((await call('/api/v1/auth/verify-email',{body:{email,challenge_id:registered.data.challenge_id,otp}})).status,200);
  const patientLogin=await call('/api/v1/auth/login',{body:{email,password:patientPassword}});assert.equal(patientLogin.status,200);
  assert.equal((await call('/api/v1/patients/me',{token:patientLogin.data.access_token})).status,200,'the patient token is genuine');
  assert.equal((await call('/api/v1/patients/me',{token})).status,401,'an admin token is not a patient credential');
@@ -302,9 +302,10 @@ async function seedPatient(name:string,email:string,status:string,verified:boole
 async function livePatient(){
  const email='live-'+randomUUID()+'@example.invalid';
  const r=await call('/api/v1/auth/register',{body:{email,password:patientPassword,full_name:'Synthetic Live Patient',phone_number:'+10000000001'}});assert.equal(r.status,201);
- const challenge=mail.find(m=>m.to===email&&m.purpose==='verify_email')!;assert.equal((await call('/api/v1/auth/verify-email',{body:{token:challenge.token}})).status,200);
+ const challenge=mail.find(m=>m.to===email&&m.purpose==='verify_email')!,otp=challenge.token.split('.')[1];assert.equal((await call('/api/v1/auth/verify-email',{body:{email,challenge_id:r.data.challenge_id,otp}})).status,200);
  const login=await call('/api/v1/auth/login',{body:{email,password:patientPassword}});assert.equal(login.status,200);
- return {id:r.data.patient.id as string,email,access:login.data.access_token as string,refresh:login.data.refresh_token as string};
+ const id=(await owner.query('SELECT id FROM public.patients WHERE email=$1',[email])).rows[0].id as string;
+ return {id,email,access:login.data.access_token as string,refresh:login.data.refresh_token as string};
 }
 const patientRow=async(id:string)=>(await owner.query('SELECT * FROM public.patients WHERE id=$1',[id])).rows[0];
 async function medicalSnapshot(patientId:string){

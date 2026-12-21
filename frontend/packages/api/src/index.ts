@@ -37,6 +37,8 @@ import {
   type Profile,
   type ProfileEdit,
   type Registration,
+  type VerificationChallengeResponse,
+  type PasswordResetAuthorization,
   type Page,
   type MedicalDocument,
   type Guardian,
@@ -69,18 +71,41 @@ const id = (v: string) => encodeURIComponent(v);
 export function patientApi(client: ApiClient) {
   return {
     register: (body: Registration) =>
-      client.request(root + "/auth/register", "POST", body, false),
+      client.request<VerificationChallengeResponse>(root + "/auth/register", "POST", body, false),
     verify: (token: string) =>
       client.request(root + "/auth/verify-email", "POST", { token }, false),
-    resend: (email: string) =>
-      client.request(
-        root + "/auth/verification/resend",
+    verifyEmailOtp: (email: string, challenge_id: string, otp: string) =>
+      client.request<{ success: boolean }>(
+        root + "/auth/verify-email",
         "POST",
-        { email },
+        { email, challenge_id, otp },
         false,
       ),
-    forgot: (email: string) =>
-      client.request(root + "/auth/forgot-password", "POST", { email }, false),
+    resend: (
+      email: string,
+      challenge_id?: string,
+      purpose: "verify_email" | "reset_password" = "verify_email",
+    ) =>
+      client.request<VerificationChallengeResponse>(
+        root + (purpose === "verify_email" ? "/auth/verification/resend" : "/auth/forgot-password"),
+        "POST",
+        { email, ...(challenge_id ? { challenge_id } : {}) },
+        false,
+      ),
+    forgot: (email: string, challenge_id?: string) =>
+      client.request<VerificationChallengeResponse>(
+        root + "/auth/forgot-password",
+        "POST",
+        { email, ...(challenge_id ? { challenge_id } : {}) },
+        false,
+      ),
+    verifyPasswordResetOtp: (email: string, challenge_id: string, otp: string) =>
+      client.request<PasswordResetAuthorization>(
+        root + "/auth/reset-password/verify",
+        "POST",
+        { email, challenge_id, otp },
+        false,
+      ),
     profile: () => client.request<{ patient: Profile }>(root + "/patients/me"),
     updateProfile: (body: ProfileEdit) =>
       client.request<{ patient: Profile }>(
@@ -328,7 +353,7 @@ export function doctorApi(client: ApiClient) {
       email: string;
       organization?: string;
     }) =>
-      client.request<{ challenge_id: string; expires_in: number }>(
+      client.request<{ challenge_id: string; expires_in: number; resend_after: number }>(
         root + "/sharing/otp",
         "POST",
         body,

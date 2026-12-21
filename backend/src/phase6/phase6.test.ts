@@ -81,7 +81,7 @@ before(async()=>{
  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO health_wallet_migrator');
  await admin.query('CREATE EXTENSION vector');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 498!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,36);
  for(const file of files){
   if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
   if(file.startsWith('0007')){
@@ -139,10 +139,11 @@ async function grant(u:Awaited<ReturnType<typeof user>>,ids:string[],kind='uniqu
  return {...r.data,ref:r.data.share_url.split('/share/')[1]};
 }
 const doctorEmail='doctor@example.invalid';
+const wrongOtp=(otp:string)=>(otp[0]==='0'?'1':'0')+otp.slice(1);
 async function challenge(g:any,email=doctorEmail){
  const r=await request('/sharing/otp',undefined,{share_token:g.ref,email,name:'Synthetic Doctor',organization:'Synthetic Clinic'});assert.equal(r.status,202);
- await delivery.drain();const mail=[...mails].reverse().find(m=>m.to===email&&m.text.includes(r.data.challenge_id));assert.ok(mail);
- const otp=mail.text.match(/[a-f0-9-]{36}\.[a-f0-9]{64}/)?.[0];assert.ok(otp);assert.equal(mail.text.includes('Glucose'),false);
+ await delivery.drain();const mail=[...mails].reverse().find(m=>m.to===email&&m.subject.includes('sharing access'));assert.ok(mail);
+ const otp=mail.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];assert.ok(otp);assert.equal(mail.text.includes('Glucose'),false);
  return {share_token:g.ref,email,challenge_id:r.data.challenge_id,otp};
 }
 async function doctor(g:any){const code=await challenge(g);const r=await request('/sharing/otp/verify',undefined,code);assert.equal(r.status,200);return {token:r.data.access_token as string,code};}
@@ -170,7 +171,7 @@ test('P6-03 encrypted existing email queue, email/grant binding, valid single-us
  const u=await user(),a=await processed(u),g=await grant(u,[a.id]),other=await grant(u,[a.id]),c=await challenge(g);
  const stored=(await admin.query('SELECT token_hash,extract(epoch from expires_at-created_at)::int ttl FROM patient_auth_challenges WHERE id=$1',[c.challenge_id])).rows[0];assert.notEqual(stored.token_hash,c.otp);assert.ok(Math.abs(stored.ttl-600)<=1);
  assert.equal((await request('/sharing/otp/verify',undefined,{...c,email:'wrong@example.invalid'})).status,403);assert.equal((await request('/sharing/otp/verify',undefined,{...c,share_token:other.ref})).status,403);
- assert.equal((await request('/sharing/otp/verify',undefined,{...c,otp:c.challenge_id+'.'+'0'.repeat(64)})).status,403);
+ assert.equal((await request('/sharing/otp/verify',undefined,{...c,otp:wrongOtp(c.otp)})).status,403);
  const r=await request('/sharing/otp/verify',undefined,c);assert.equal(r.status,200);assert.equal((await request('/sharing/otp/verify',undefined,c)).status,403);assert.equal((await request('/doctor/records',r.data.access_token)).status,200);
  assert.equal((await admin.query('SELECT count(*)::int n FROM patient_security_email_payloads p JOIN patient_security_email_deliveries d ON d.id=p.delivery_id WHERE d.challenge_id=$1',[c.challenge_id])).rows[0].n,0);
 });
@@ -178,7 +179,7 @@ test('P6-04 expired OTP, attempts, identity validation, resend cooldown and rate
  const u=await user(),a=await processed(u),g=await grant(u,[a.id]);
  assert.equal((await request('/sharing/otp',undefined,{share_token:g.ref,email:doctorEmail})).status,400);
  const c=await challenge(g);await expired('patient_auth_challenges',c.challenge_id);assert.equal((await request('/sharing/otp/verify',undefined,c)).status,403);
- const g2=await grant(u,[a.id]),c2=await challenge(g2);for(let i=0;i<5;i++)assert.equal((await request('/sharing/otp/verify',undefined,{...c2,otp:c2.challenge_id+'.'+'1'.repeat(64)})).status,403);assert.equal((await request('/sharing/otp/verify',undefined,c2)).status,403);
+ const g2=await grant(u,[a.id]),c2=await challenge(g2);for(let i=0;i<5;i++)assert.equal((await request('/sharing/otp/verify',undefined,{...c2,otp:wrongOtp(c2.otp)})).status,403);assert.equal((await request('/sharing/otp/verify',undefined,c2)).status,403);
  const g3=await grant(u,[a.id]);await challenge(g3);for(let i=0;i<4;i++)assert.equal((await request('/sharing/otp',undefined,{share_token:g3.ref,email:doctorEmail,name:'Doctor'})).status,403);assert.equal((await request('/sharing/otp',undefined,{share_token:g3.ref,email:doctorEmail,name:'Doctor'})).status,429);
 });
 test('P6-05 A/C-only metadata, private originals, timeline, scoped summary/history and RAG',async()=>{
@@ -218,7 +219,7 @@ test('P6-08 revocation during original acquisition denies bytes and audit is app
 test('P6-09 resend invalidates previous OTP/session and optional organization is accepted',async()=>{
  const u=await user(),a=await processed(u),g=await grant(u,[a.id]),old=await doctor(g);await admin.query("UPDATE doctor_otp_challenges SET created_at=clock_timestamp()-interval '61 seconds' WHERE grant_id=$1",[g.grant.id]);
  const r=await request('/sharing/otp',undefined,{share_token:g.ref,email:doctorEmail,name:'Doctor'});assert.equal(r.status,202);await allDenied(old.token,a.id);assert.equal((await request('/sharing/otp/verify',undefined,old.code)).status,403);await delivery.drain();
- const mail=[...mails].reverse().find(m=>m.text.includes(r.data.challenge_id));assert.ok(mail);const otp=mail.text.match(/[a-f0-9-]{36}\.[a-f0-9]{64}/)?.[0];assert.ok(otp);const fresh=await request('/sharing/otp/verify',undefined,{share_token:g.ref,email:doctorEmail,challenge_id:r.data.challenge_id,otp});assert.equal(fresh.status,200);assert.equal((await request('/doctor/records',fresh.data.access_token)).status,200);
+ const mail=[...mails].reverse().find(m=>m.to===doctorEmail&&m.subject.includes('sharing access'));assert.ok(mail);const otp=mail.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];assert.ok(otp);const fresh=await request('/sharing/otp/verify',undefined,{share_token:g.ref,email:doctorEmail,challenge_id:r.data.challenge_id,otp});assert.equal(fresh.status,200);assert.equal((await request('/doctor/records',fresh.data.access_token)).status,200);
 });
 
 test('P6-10 existing verification, password reset and guardian encrypted-email purposes still dispatch',async()=>{

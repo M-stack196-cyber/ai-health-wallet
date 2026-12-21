@@ -25,6 +25,16 @@ export type Registration = Partial<ProfileEdit> & {
   password: string;
   pending_guardian_email?: string;
 };
+export interface VerificationChallengeResponse {
+  challenge_id: string;
+  expires_in: number;
+  resend_after: number;
+  message: string;
+}
+export interface PasswordResetAuthorization {
+  reset_token: string;
+  expires_in: number;
+}
 export interface MedicalDocument {
   id: string;
   original_filename: string;

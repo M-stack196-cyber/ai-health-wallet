@@ -40,7 +40,7 @@ before(async()=>{
  try{await bootstrap.query('CREATE ROLE health_wallet_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE');await bootstrap.query('CREATE ROLE health_wallet_migrator NOLOGIN');await bootstrap.query('CREATE DATABASE hw_phase2');}finally{await bootstrap.end();}
  await admin.query('GRANT USAGE,CREATE ON SCHEMA public TO health_wallet_migrator');
  fixtureHash=await createPasswordService(auth).hash('Synthetic fixture passphrase 498!');
- const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,34);
+ const files=(await readdir(new URL('../../migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,36);
  for(const file of files){
   if(file.startsWith('0010'))await admin.query('CREATE EXTENSION IF NOT EXISTS vector');
   if(file.startsWith('0005'))await admin.query('GRANT USAGE ON SCHEMA public TO health_wallet_app;GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO health_wallet_app');
@@ -204,10 +204,11 @@ test('P2-20 real registration with/without guardian intent remains optional; lat
  for(const intent of [undefined,'registered-guardian-'+randomUUID()+'@example.invalid']){
   const email=randomUUID()+'@example.invalid',password='Synthetic registration passphrase 826!';
   const registration=await request('/auth/register',undefined,{email,password,full_name:'Synthetic Registration',...(intent?{pending_guardian_email:intent}:{})});assert.equal(registration.status,201);
-  await delivery.drain(100);const message=sent.find(m=>m.to===email&&m.subject.includes('Verify'));assert.ok(message);const code=message.text.match(/[a-f0-9-]{36}\.[a-f0-9]{64}/)?.[0];assert.ok(code);
-  assert.equal((await request('/auth/verify-email',undefined,{token:code})).status,200);const login=await request('/auth/login',undefined,{email,password});assert.equal(login.status,200);
+  const patient=(await admin.query('SELECT id FROM patients WHERE email=$1',[email])).rows[0];assert.ok(patient);
+  await delivery.drain(100);const message=sent.find(m=>m.to===email&&m.subject.includes('Verify'));assert.ok(message);const otp=message.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];assert.ok(otp);
+  assert.equal((await request('/auth/verify-email',undefined,{email,challenge_id:registration.data.challenge_id,otp})).status,200);const login=await request('/auth/login',undefined,{email,password});assert.equal(login.status,200);
   assert.equal((await request(path,login.data.access_token)).data.guardian.status,intent?'PENDING':'NONE');
-  if(intent){const invitationCode=await invitation(intent);assert.equal((await eligible(registration.data.patient.id)).length,0);assert.equal((await accept(invitationCode)).status,200);}
+  if(intent){const invitationCode=await invitation(intent);assert.equal((await eligible(patient.id)).length,0);assert.equal((await accept(invitationCode)).status,200);}
  }
 });
 test('P2-21 simultaneous accepts consume once; account restrictions block pending acceptance',async()=>{
@@ -223,8 +224,9 @@ test('P2-23 optional guardian enqueue failure preserves successful M01 verificat
  const original=delivery.mailer.enqueue!;delivery.mailer.enqueue=async(message,c)=>{if(message.purpose==='guardian_invitation')throw Error('synthetic guardian queue outage');await original(message,c);};
  const email=randomUUID()+'@example.invalid',password='Synthetic registration passphrase 756!';let id='',access='';
  try{
-  const r=await request('/auth/register',undefined,{email,password,full_name:'Synthetic Registration',pending_guardian_email:'deferred@example.invalid'});assert.equal(r.status,201);id=r.data.patient.id;
-  await delivery.drain(100);const m=sent.find(m=>m.to===email&&m.subject.includes('Verify'));assert.ok(m);const token=m.text.match(/[a-f0-9-]{36}\.[a-f0-9]{64}/)?.[0];assert.ok(token);assert.equal((await request('/auth/verify-email',undefined,{token})).status,200);
+  const r=await request('/auth/register',undefined,{email,password,full_name:'Synthetic Registration',pending_guardian_email:'deferred@example.invalid'});assert.equal(r.status,201);
+  id=(await admin.query('SELECT id FROM patients WHERE email=$1',[email])).rows[0].id;
+  await delivery.drain(100);const m=sent.find(m=>m.to===email&&m.subject.includes('Verify'));assert.ok(m);const otp=m.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];assert.ok(otp);assert.equal((await request('/auth/verify-email',undefined,{email,challenge_id:r.data.challenge_id,otp})).status,200);
   const login=await request('/auth/login',undefined,{email,password});assert.equal(login.status,200);access=login.data.access_token;assert.equal((await request(path,access)).data.guardian.status,'NONE');assert.equal((await eligible(id)).length,0);
  }finally{delivery.mailer.enqueue=original;}
  assert.equal((await request(path,access,{})).status,201);assert.equal((await request(path,access)).data.guardian.status,'PENDING');

@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type HTMLAttributes,
   type ReactNode,
 } from "react";
 import {
@@ -21,6 +22,7 @@ import {
   type History,
   type Category,
 } from "@health-wallet/api";
+import { OtpInput } from "./OtpInput";
 
 type Tab = "Records" | "Timeline" | "Summary" | "Ask records";
 const tabs: { name: Tab; icon: string }[] = [
@@ -48,12 +50,15 @@ export function App({
   const [challenge, setChallenge] = useState("");
   const [otp, setOtp] = useState("");
   const [challengeExpiry, setChallengeExpiry] = useState(0);
+  const [resendAt, setResendAt] = useState(0);
+  const [otpError, setOtpError] = useState("");
   const [grantExpiry, setGrantExpiry] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [now, setNow] = useState(Date.now());
   const [dark, setDark] = useState(false);
   const current = useRef(0);
+  const actionLock = useRef(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -67,6 +72,9 @@ export function App({
         setOpened(false);
         setChallenge("");
         setOtp("");
+        setOtpError("");
+        setChallengeExpiry(0);
+        setResendAt(0);
         setName("");
         setEmail("");
         setOrganization("");
@@ -89,23 +97,26 @@ export function App({
     };
   }, [client]);
 
-  async function action(fn: () => Promise<void>) {
-    if (busy) return;
+  async function action(fn: (isCurrent: () => boolean) => Promise<void>) {
+    if (actionLock.current) return;
+    actionLock.current = true;
     const version = current.current;
     setBusy(true);
     setMessage("");
     try {
-      await fn();
+      await fn(() => version === current.current);
     } catch (e) {
       if (version === current.current) setMessage(safeMessage(e));
     } finally {
       if (version === current.current) setBusy(false);
+      actionLock.current = false;
     }
   }
   async function open(e: FormEvent) {
     e.preventDefault();
-    await action(async () => {
+    await action(async (isCurrent) => {
       const result = await api.open(shareReference(reference));
+      if (!isCurrent()) return;
       setGrantExpiry(result.expires_at);
       setOpened(true);
       setMessage("Share found. Verify your email to open the selected records.");
@@ -113,28 +124,40 @@ export function App({
   }
   async function requestOtp(e?: FormEvent) {
     e?.preventDefault();
-    await action(async () => {
+    await action(async (isCurrent) => {
       const result = await api.otp({
         share_token: shareReference(reference),
         name: name.trim(),
         email: email.trim(),
         ...(organization.trim() ? { organization: organization.trim() } : {}),
       });
+      if (!isCurrent()) return;
+      const previous = challenge;
       setChallenge(result.challenge_id);
       setChallengeExpiry(Date.now() + result.expires_in * 1000);
-      setOtp("");
-      setMessage("A verification code was requested. Check your email.");
+      setResendAt(Date.now() + result.resend_after * 1000);
+      if (result.challenge_id !== previous) setOtp("");
+      setOtpError("");
+      setMessage("If eligible, check your email for the verification code.");
     });
   }
   async function submitVerification(e: FormEvent) {
     e.preventDefault();
-    await action(async () => {
-      const result = await api.verify({
-        share_token: shareReference(reference),
-        email: email.trim(),
-        challenge_id: challenge,
-        otp: otp.trim(),
-      });
+    await action(async (isCurrent) => {
+      setOtpError("");
+      let result: Awaited<ReturnType<typeof api.verify>>;
+      try {
+        result = await api.verify({
+          share_token: shareReference(reference),
+          email: email.trim(),
+          challenge_id: challenge,
+          otp: otp.trim(),
+        });
+      } catch (error) {
+        if (isCurrent()) setOtpError(safeMessage(error));
+        throw error;
+      }
+      if (!isCurrent()) return;
       const expiry = new Date(
         Math.min(Date.parse(grantExpiry), Date.parse(result.expires_at)),
       ).toISOString();
@@ -146,6 +169,8 @@ export function App({
   }
 
   const remaining = grantExpiry ? Math.max(0, Math.ceil((Date.parse(grantExpiry) - now) / 1000)) : 0;
+  const codeRemaining = Math.max(0, Math.ceil((challengeExpiry - now) / 1000));
+  const resendRemaining = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
   return (
     <div className="app-shell">
@@ -245,23 +270,30 @@ export function App({
                   </form>
                 ) : (
                   <form onSubmit={submitVerification}>
-                    <Field
-                      label="Complete email verification code"
-                      value={otp}
-                      onChange={setOtp}
-                      type="password"
-                      autoComplete="one-time-code"
-                    />
-                    <p className={now >= challengeExpiry ? "challenge expired" : "challenge"}>
-                      {now >= challengeExpiry
-                        ? "Code expired. Request a new code."
-                        : `Code expires in ${Math.ceil((challengeExpiry - now) / 1000)} seconds.`}
+                    <p id="doctor-otp-help" className="muted">
+                      Enter or paste all six digits. Leading zeroes are valid.
                     </p>
-                    <button className="primary-action" disabled={busy || !otp || now >= challengeExpiry}>
+                    <OtpInput
+                      value={otp}
+                      onChange={(value) => {
+                        setOtp(value);
+                        setOtpError("");
+                      }}
+                      disabled={busy || codeRemaining === 0}
+                      error={otpError || (codeRemaining === 0 ? "Code expired. Request a new code." : undefined)}
+                    />
+                    <p className="challenge" aria-live="polite">
+                      {codeRemaining === 0
+                        ? "Code expired. Request a new code."
+                        : `Code expires in ${String(Math.floor(codeRemaining / 60)).padStart(2, "0")}:${String(codeRemaining % 60).padStart(2, "0")}.`}
+                    </p>
+                    <button className="primary-action" disabled={busy || otp.length !== 6 || codeRemaining === 0}>
                       Verify & open records <span aria-hidden="true">→</span>
                     </button>
-                    <button className="quiet resend" type="button" disabled={busy} onClick={() => void requestOtp()}>
-                      Resend code
+                    <button className="quiet resend" type="button" disabled={busy || resendRemaining > 0} onClick={() => void requestOtp()}>
+                      {resendRemaining > 0
+                        ? `Resend code · ${String(Math.floor(resendRemaining / 60)).padStart(2, "0")}:${String(resendRemaining % 60).padStart(2, "0")}`
+                        : "Resend code"}
                     </button>
                   </form>
                 )}
@@ -303,6 +335,9 @@ function Field({
   type = "text",
   optional = false,
   autoComplete = "off",
+  inputMode,
+  maxLength = 1000,
+  pattern,
 }: {
   label: string;
   value: string;
@@ -310,6 +345,9 @@ function Field({
   type?: string;
   optional?: boolean;
   autoComplete?: string;
+  inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
+  maxLength?: number;
+  pattern?: string;
 }) {
   return (
     <label>
@@ -319,7 +357,9 @@ function Field({
         onChange={(e) => onChange(e.target.value)}
         type={type}
         required={!optional}
-        maxLength={1000}
+        maxLength={maxLength}
+        inputMode={inputMode}
+        pattern={pattern}
         autoComplete={autoComplete}
       />
     </label>

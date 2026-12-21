@@ -109,7 +109,11 @@ async function setup({
     } else if (path === "/api/v1/sharing/otp") {
       assert.equal(post().name, "Synthetic Doctor");
       assert.equal(post().email, "doctor@example.invalid");
-      value = { challenge_id: "challenge", expires_in: challengeSeconds };
+      value = {
+        challenge_id: "challenge",
+        expires_in: challengeSeconds,
+        resend_after: challengeSeconds === 1 ? 0 : 60,
+      };
       status = 202;
     } else if (path === "/api/v1/sharing/otp/verify") {
       if (otpFailure) {
@@ -225,8 +229,8 @@ async function identify(page: Page) {
 async function login(page: Page) {
   await identify(page);
   await page
-    .getByLabel("Complete email verification code")
-    .fill("complete.synthetic-code");
+    .getByLabel("Six-digit email verification code")
+    .fill("000042");
   await page.getByRole("button", { name: /Verify & open/ }).click();
   await expect(
     page.getByRole("heading", { name: /The records you can review/ }),
@@ -241,8 +245,8 @@ test("P8-WEB-01 link/QR reference entry and identity gate show no medical data b
   await identify(page);
   assert.equal(calls.filter((c) => c.startsWith("/api/v1/doctor/")).length, 0);
   await page
-    .getByLabel("Complete email verification code")
-    .fill("complete.synthetic-code");
+    .getByLabel("Six-digit email verification code")
+    .fill("000042");
   await page.getByRole("button", { name: /Verify & open/ }).click();
   await expect(
     page.getByText("selected-lab.pdf", { exact: true }),
@@ -263,21 +267,23 @@ test("P8-WEB-02 invalid OTP and expired challenge remain outside workspace; rese
   });
   await identify(page);
   await page
-    .getByLabel("Complete email verification code")
-    .fill("invalid-code");
+    .getByLabel("Six-digit email verification code")
+    .fill("111111");
   await page.getByRole("button", { name: /Verify & open/ }).click();
   await expect(
-    page.getByText(/Access expired, revoked or unavailable/),
+    page.getByRole("status").filter({
+      hasText: /Access expired, revoked or unavailable/
+    }),
   ).toBeVisible();
   await expect(
-    page.getByText("Code expired. Request a new code."),
+    page.locator("p.challenge").filter({ hasText: "Code expired. Request a new code." }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Verify & open/ }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Resend code" }).click();
+  await   page.getByRole("button", { name: /Resend code/ }).click();
   await expect(
-    page.getByText(/A verification code was requested/),
+    page.getByText(/If eligible, check your email for the verification code/),
   ).toBeVisible();
   await context.close();
 });
@@ -400,7 +406,7 @@ test("R8-WEB-01 doctor web: entry, identity gate and workspace pass the accessib
   const gate = await scanAccessibility(page);
   report["identity gate"] = gate;
   note("identity gate", gate);
-  await page.getByLabel("Complete email verification code").fill("complete.synthetic-code");
+  await page.getByLabel("Six-digit email verification code").fill("000042");
   await page.getByRole("button", { name: /Verify & open/ }).click();
   await expect(page.getByText("selected-lab.pdf", { exact: true })).toBeVisible();
   for (const [label, size] of [["laptop", { width: 1440, height: 1000 }], ["phone", { width: 390, height: 844 }]] as const) {
