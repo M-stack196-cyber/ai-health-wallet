@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { createServer } from "node:net";
 import { spawn } from "node:child_process";
 import { chromium, expect, type Page } from "@playwright/test";
+import { browserPath } from "./browser.ts";
 let browser: Awaited<ReturnType<typeof chromium.launch>>,
   vite: ReturnType<typeof spawn>;
 let origin = "";
@@ -292,7 +293,7 @@ before(async () => {
     await new Promise((r) => setTimeout(r, 100));
   }
   assert.ok(ready, "Local Vite failed readiness: " + startup);
-  browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+  browser = await chromium.launch({ executablePath: browserPath(), headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 });
 after(async () => {
   await browser?.close();

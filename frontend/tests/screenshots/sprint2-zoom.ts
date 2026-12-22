@@ -3,6 +3,7 @@
 // Text spacing follows WCAG 1.4.12 (line height 1.5, letter spacing 0.12em, word spacing 0.16em) injected as an override.
 // Usage (from frontend/): HW_ACCOUNT=<json> HW_OUT=<dir> node --import tsx tests/screenshots/sprint2-zoom.ts
 import { chromium, type Page } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
@@ -33,7 +34,7 @@ async function open(page: Page, name: string) {
 }
 
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.HW_CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 const report: Record<string, unknown>[] = [];
 for (const c of cases) {
   const context = await browser.newContext({ viewport: { width: c.width, height: c.height }, deviceScaleFactor: c.ratio });

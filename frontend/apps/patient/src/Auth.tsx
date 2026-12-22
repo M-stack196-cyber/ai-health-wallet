@@ -474,6 +474,8 @@ export function Auth({ session, onLogin }: { session: PatientSession; onLogin: (
       if (mode === "Sign in") {
         await session.login(email, password);
         setPassword("");
+        // Signing in ends any half-finished verification, so its saved metadata cannot outlive it or carry to another account.
+        await clearAuthChallenge().catch(() => undefined);
         onLogin();
       } else if (mode === "Register") {
         const birth = checkDate(dob, "birth");

@@ -2,6 +2,7 @@
 // empty, loading and error states, and the authentication screens. No credential, code or token is typed into a screenshot, and no share is created.
 // Usage (from frontend/): HW_RUN=<dir with scenario-*.json> HW_OUT=<dir> node --import tsx tests/screenshots/sprint2-scenarios.ts
 import { chromium, type Browser, type Page } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { mkdir, readFile } from "node:fs/promises";
 
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
@@ -42,7 +43,7 @@ async function each(browser: Browser, body: (page: Page, ctx: { dir: string; siz
   }
 }
 
-const browser = await chromium.launch({ executablePath: process.env.HW_CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 const flagship = await account("flagship"), fresh = await account("new");
 
 // 1. Populated record detail with the report summary and its quoted values.

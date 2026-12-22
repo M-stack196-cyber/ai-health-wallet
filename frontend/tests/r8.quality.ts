@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { browserPath } from "./browser.ts";
 
 const frontend = fileURLToPath(new URL("..", import.meta.url));
 const work = mkdtempSync(join(tmpdir(), "hw-r8-"));
@@ -61,7 +62,7 @@ test("R8-BUILD-01 patient mobile app exports Android and iOS bundles with no sou
   console.log("R8_MOBILE_BUNDLE_KB " + JSON.stringify(sizes));
 });
 
-test("R8-BUILD-02 mobile app settings: secure storage, HTTPS-only API, screen-capture blocking, no backup, no plain storage of tokens", () => {
+test("R8-BUILD-02 mobile app settings: secure storage, HTTPS-only API, screen-capture blocking, no backup, no plain storage of tokens", async () => {
   const app = join(frontend, "apps/patient");
   const config = JSON.parse(readFileSync(join(app, "app.json"), "utf8")).expo;
   assert.equal(config.android.allowBackup, false, "Android backup must stay off");
@@ -80,10 +81,34 @@ test("R8-BUILD-02 mobile app settings: secure storage, HTTPS-only API, screen-ca
   // "hw-theme-preference" holding the word light or dark, and nothing else in it may touch any other storage.
   const themeStore = join(app, "src/themeStore.web.ts");
   const nativeThemeStore = join(app, "src/themeStore.ts");
-  for (const file of sources.filter((f) => f !== themeStore)) {
+  // The SECOND and only other exception (Sprint 7.2A, owner decision): the web store for pending email-code challenge metadata.
+  // It is not simply skipped. It is held to the stricter checks right below this loop, and every other file stays under this ban.
+  const challengeWeb = join(app, "src/authChallengeStore.web.ts");
+  for (const file of sources.filter((f) => f !== themeStore && f !== challengeWeb)) {
     const text = readFileSync(file, "utf8");
     assert.ok(!/AsyncStorage|localStorage|sessionStorage/.test(text), file + " must not use plain storage");
   }
+  assert.ok(sources.includes(challengeWeb), "the approved challenge web store must exist where the policy expects it");
+  const challengeCode = readFileSync(challengeWeb, "utf8").split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
+  assert.equal(challengeCode.match(/sessionStorage/g)?.length, 1, "challenge web store touches session storage in exactly one place");
+  assert.match(challengeCode, /createAuthChallengeStore\(\(\) => window\.sessionStorage\)/, "and only through the shared, validated store");
+  assert.ok(!/localStorage|AsyncStorage|document\.cookie|indexedDB|SecureStore|caches\b|getItem\(|setItem\(|removeItem\(/.test(challengeCode),
+    "challenge web store has no other storage and no direct reads or writes");
+  assert.ok(!/token|password|email|otp|refresh|guardian|patient|medical|record|JSON\./i.test(challengeCode),
+    "challenge web store names no sensitive data and does no parsing of its own");
+  assert.ok(challengeCode.split("\n").length < 15, "challenge web store stays tiny");
+  // The shared schema: exactly one key, exactly four non-secret fields, exactly two purposes, no other storage anywhere in it.
+  const schemaPath = join(app, "src/authChallengeStore.types.ts");
+  const schemaText = readFileSync(schemaPath, "utf8");
+  assert.ok(!/AsyncStorage|localStorage|sessionStorage|document\.cookie|indexedDB/.test(schemaText), "the shared schema file touches no storage itself");
+  const schema = (await import(schemaPath)) as typeof import("../apps/patient/src/authChallengeStore.types.ts");
+  assert.equal(schema.AUTH_CHALLENGE_STORAGE_KEY, "health-wallet-auth-challenge-v1");
+  assert.deepEqual([...schema.AUTH_CHALLENGE_FIELDS], ["challenge_id", "expires_at", "purpose", "resend_at"]);
+  assert.deepEqual([...schema.AUTH_CHALLENGE_PURPOSES], ["verify_email", "reset_password"]);
+  const sample = { purpose: "verify_email", challenge_id: "0f8fad5b-d9cb-469f-a165-70867728950e", expires_at: Date.now() + 1000, resend_at: Date.now() + 1000 };
+  assert.doesNotThrow(() => schema.validateAuthChallenge(sample));
+  for (const extra of ["email", "otp", "token", "password", "access_token", "refresh_token", "reset_token"])
+    assert.throws(() => schema.validateAuthChallenge({ ...sample, [extra]: "x" }), /invalid/, "the schema must reject an extra " + extra + " field");
   const store = readFileSync(themeStore, "utf8");
   assert.deepEqual([...store.matchAll(/(?:getItem|setItem|removeItem)\(([^,)]*)/g)].map((m) => m[1].trim()), ["KEY", "KEY", "KEY"], "theme store touches only its one key");
   assert.match(store, /const KEY = "hw-theme-preference";/);
@@ -147,7 +172,7 @@ for (const app of ["doctor", "admin"] as const) {
     const all = assertCleanBundle(out, app + " build");
     const total = all.reduce((sum, f) => sum + statSync(f).size, 0);
     const { server, origin } = await serve(out);
-    const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+    const browser = await chromium.launch({ executablePath: browserPath(), headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
     try {
       const loads: number[] = [];
       for (let i = 0; i < 7; i++) {

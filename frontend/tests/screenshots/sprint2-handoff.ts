@@ -3,6 +3,7 @@
 // The link and the code stay in memory: nothing is printed, saved or screenshotted. Also checks that the patient QR share renders a QR image.
 // Usage (from frontend/): HW_ACCOUNT=<patient json> node --import tsx tests/screenshots/sprint2-handoff.ts
 import { chromium } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { readFile } from "node:fs/promises";
 
 const API = "http://127.0.0.1:5000/api/v1", MAIL = "http://127.0.0.1:8026/messages", WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
@@ -23,7 +24,7 @@ check("patient creates a link share bound to a fictional doctor email", grant.st
 const url: string | undefined = grant.j.share_url;
 check("the share returns a link that points at the doctor web app", !!url && url.startsWith("http://127.0.0.1:5173/"));
 
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 await page.goto(url!, { waitUntil: "load" });
 await page.getByRole("button", { name: /Continue securely/ }).click();
@@ -58,7 +59,7 @@ check("after revocation the doctor can no longer open the records", (await page.
 await browser.close();
 
 // The patient QR share: the web app draws a QR image for a QR share (decoding it is not automated here; the image is never saved).
-const b2 = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const b2 = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 const p2 = await (await b2.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 await p2.goto(WEB, { waitUntil: "load" });
 await p2.getByLabel("Email", { exact: true }).fill(email); await p2.getByLabel("Password", { exact: true }).fill(password);

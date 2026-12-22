@@ -6,6 +6,7 @@ import { test, before, after } from "node:test";
 import { readFile } from "node:fs/promises";
 import { createHash, randomUUID } from "node:crypto";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { browserPath } from "./browser.ts";
 import { syntheticDigitalPdf } from "../../backend/src/processing/fixtures/pdf-fixtures.ts";
 
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
@@ -18,7 +19,7 @@ before(async () => {
     try { await fetch(url, { signal: AbortSignal.timeout(5000) }); }
     catch { throw new Error("The local stack is not running (" + url + "). Start it with ./local-stack/up.sh"); }
   }
-  browser = await chromium.launch({ executablePath: process.env.HW_CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+  browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 });
 after(async () => { await browser?.close(); });
 

@@ -2,6 +2,7 @@
 // controls under 24px (WCAG 2.2 target size minimum), controls under 44px (the project's touch goal, informational) and script errors.
 // Usage (from frontend/): HW_ACCOUNT=<json> HW_OUT=<file.json> HW_THEMES=light,dark node --import tsx tests/screenshots/sprint2-sweep.ts
 import { chromium, type Page } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { readFile, writeFile } from "node:fs/promises";
 
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
@@ -23,7 +24,7 @@ async function open(page: Page, name: string) {
   }
   return false;
 }
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 const rows: Record<string, unknown>[] = [];
 for (const scheme of themes) {
   const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1440, height: 900 } });

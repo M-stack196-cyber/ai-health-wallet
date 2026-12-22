@@ -54,6 +54,7 @@ import { createRagService } from "../../backend/src/rag/service.ts";
 import { errorHandler } from "../../backend/src/http/errors.ts";
 import { createAdminRoutes } from "../../backend/src/admin/routes.ts";
 import { createAdminAccount } from "../../backend/src/admin/bootstrap.ts";
+import { browserPath } from "./browser.ts";
 const socket = process.env.IDENTITY_TEST_SOCKET;
 if (!socket || !/^\/tmp\/hw-phase1-pg-[a-zA-Z0-9]+$/.test(socket))
   throw Error("Owned disposable socket required.");
@@ -755,7 +756,7 @@ test("P8-API-06 real Chrome doctor flow through Vite proxy to actual backend/DB/
     }
     assert.ok(ready);
     browser = await chromium.launch({
-      executablePath: "/usr/bin/google-chrome",
+      executablePath: browserPath(),
       headless: true,
       args: ["--no-sandbox", "--disable-dev-shm-usage"],
     });
@@ -877,7 +878,7 @@ test("P8-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual ba
       await new Promise((r) => setTimeout(r, 100));
     }
     assert.ok(ready);
-    browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+    browser = await chromium.launch({ executablePath: browserPath(), headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
     const page = await browser.newPage();
     const paths: string[] = [];
     page.on("request", (r) => {
@@ -976,7 +977,7 @@ test("P9-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual ba
       await new Promise((r) => setTimeout(r, 100));
     }
     assert.ok(ready);
-    browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+    browser = await chromium.launch({ executablePath: browserPath(), headless: true, args: ["--no-sandbox", "--disable-dev-shm-usage"] });
     const page = await browser.newPage();
     const paths: string[] = [];
     page.on("request", (r) => {

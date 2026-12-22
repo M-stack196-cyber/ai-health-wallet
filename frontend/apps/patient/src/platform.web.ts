@@ -1,5 +1,5 @@
 // Web only (Metro picks this file instead of platform.ts when the platform is "web"). Native builds never load it.
-// Sign-in credentials remain in memory; only the non-secret OTP challenge reference/timing is kept in sessionStorage.
+// Sign-in credentials remain in memory; only the non-secret OTP challenge reference/timing is kept, by authChallengeStore.web.ts.
 import {
   PatientSession,
   InputError,

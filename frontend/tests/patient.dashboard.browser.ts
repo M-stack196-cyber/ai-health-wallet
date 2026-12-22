@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
 import { readFile } from "node:fs/promises";
 import { chromium, type Browser, type Page } from "@playwright/test";
+import { browserPath } from "./browser.ts";
 import { scanAccessibility } from "./a11y.ts";
 
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
 const ACCOUNT = process.env.HW_SEED_OUT ?? process.env.HOME + "/.local/share/hw-local-stack/run/screenshot-patient.json";
 let browser: Browser;
-before(async () => { browser = await chromium.launch({ executablePath: process.env.HW_CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] }); });
+before(async () => { browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] }); });
 after(async () => { await browser?.close(); });
 
 async function signedIn(width: number, scheme: "light" | "dark" = "light"): Promise<Page> {

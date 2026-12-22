@@ -1,12 +1,13 @@
 // Session expiry, logout and network-failure behaviour on the LOCAL synthetic stack (fictional account, nothing typed into a screenshot).
 // Usage (from frontend/): HW_ACCOUNT=<json> node --import tsx tests/screenshots/sprint2-session.ts
 import { chromium, type Page } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { readFile } from "node:fs/promises";
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
 const { email, password } = JSON.parse(await readFile(process.env.HW_ACCOUNT!, "utf8"));
 const results: [string, boolean][] = [];
 const check = (n: string, ok: boolean) => { results.push([n, ok]); console.log(ok ? "PASS" : "FAIL", n); };
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 async function fresh(): Promise<Page> {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await page.goto(WEB, { waitUntil: "load" });

@@ -2,6 +2,7 @@
 // Output: docs/evidence/deliverable-1-ui/<app>/<viewport>/NN-name.png, plus a manifest line per shot for SCREENSHOT_INDEX.md.
 import { chromium, type Browser, type BrowserContext, type Page, type Route } from "@playwright/test";
 import { appendFile, mkdir } from "node:fs/promises";
+import { browserPath } from "../../browser.ts";
 
 export const OUT = new URL("../../../../docs/evidence/deliverable-1-ui/", import.meta.url).pathname;
 export const DESKTOP = { width: 1440, height: 1000 };
@@ -9,8 +10,8 @@ export const MOBILE = { width: 390, height: 844 };
 export type Viewport = typeof DESKTOP;
 
 export async function launch(): Promise<Browser> {
-  // Playwright's bundled Chromium (macOS); HW_CHROME may point at a local Chrome instead.
-  return chromium.launch({ headless: true, ...(process.env.HW_CHROME ? { executablePath: process.env.HW_CHROME } : {}) });
+  // Shared resolver (tests/browser.ts): HW_CHROME, then an installed Chrome, then Playwright's managed Chromium.
+  return chromium.launch({ headless: true, executablePath: browserPath() });
 }
 export async function context(browser: Browser, viewport: Viewport, scheme: "light" | "dark" = "light"): Promise<BrowserContext> {
   return browser.newContext({ viewport, deviceScaleFactor: 2, colorScheme: scheme, reducedMotion: "reduce", acceptDownloads: true,

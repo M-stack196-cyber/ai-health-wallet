@@ -2,6 +2,7 @@
 // Also records horizontal-overflow and small-touch-target checks per width. Usage (from frontend/):
 //   HW_SHOT_LABEL=before node --import tsx tests/screenshots/capture.ts
 import { chromium } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
@@ -16,7 +17,7 @@ const shots: [string, number, number][] = [
 ];
 const sweep = [320, 360, 375, 390, 414, 430, 600, 768, 820, 1024, 1280, 1366, 1440, 1920, 2560];
 await mkdir(outDir, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.HW_CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 const report: Record<string, unknown> = { label, when: new Date().toISOString(), widths: [] as unknown[] };
 for (const scheme of ["light", "dark"] as const) {
   const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 1440, height: 900 } });

@@ -2,6 +2,7 @@
 // screen in light and dark, plus a keyboard walk (Tab order, visible focus, Escape closes dialogs). A tool pass is not a WCAG certification.
 // Usage (from frontend/): HW_ACCOUNT=<json> HW_AXE=<path to axe.min.js> HW_OUT=<dir> node --import tsx tests/screenshots/sprint2-a11y.ts
 import { chromium, firefox, type Page } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
@@ -26,7 +27,7 @@ async function open(page: Page, name: string) {
 }
 await mkdir(out, { recursive: true });
 const engine = process.env.HW_BROWSER === "firefox" ? firefox : chromium;
-const browser = await engine.launch(engine === chromium ? { executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] } : {});
+const browser = await engine.launch(engine === chromium ? { executablePath: browserPath(), args: ["--no-sandbox"] } : {});
 const report: Record<string, unknown>[] = [];
 for (const scheme of ["light", "dark"] as const) for (const [w, h] of sizes) {
   const page = await (await browser.newContext({ colorScheme: scheme, viewport: { width: w, height: h } })).newPage();

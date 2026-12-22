@@ -1,10 +1,11 @@
 // Answered-question screenshots (and the evidence drawer) on the LOCAL synthetic stack. If the first request fails (a transient local-service condition that is also
 // recorded as a finding), the screen's own "Retry question" button is pressed, so the retry path is exercised. Nothing is sent to any outside service.
 import { chromium } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { mkdir, readFile } from "node:fs/promises";
 const WEB = "http://localhost:8081", out = process.env.HW_OUT!;
 const { email, password } = JSON.parse(await readFile(process.env.HW_ACCOUNT!, "utf8"));
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"] });
+const browser = await chromium.launch({ executablePath: browserPath(), args: ["--no-sandbox"] });
 for (const theme of ["light", "dark"] as const) for (const [size, w, h] of [["mobile", 390, 844], ["tablet", 768, 1024], ["desktop", 1440, 900]] as const) {
   const dir = `${out}${size}/${theme}/`; await mkdir(dir, { recursive: true });
   const page = await (await browser.newContext({ colorScheme: theme, viewport: { width: w, height: h } })).newPage();

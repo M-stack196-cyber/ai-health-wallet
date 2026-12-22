@@ -2,6 +2,7 @@
 // Never writes credentials. Usage (from frontend/):
 //   HW_ACCOUNT=<account json> HW_OUT=<dir> HW_SIZES=390x844,768x1024,1440x900 HW_THEMES=light,dark HW_SCREENS=Home,Records node --import tsx tests/screenshots/sprint2-capture.ts
 import { chromium, firefox, type Page } from "@playwright/test";
+import { browserPath } from "../browser.ts";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const WEB = process.env.HW_PATIENT_WEB ?? "http://localhost:8081";
@@ -31,7 +32,7 @@ async function open(page: Page, name: string, width: number) {
 
 await mkdir(out, { recursive: true });
 const engine = process.env.HW_BROWSER === "firefox" ? firefox : chromium;
-const browser = await engine.launch(engine === chromium ? { executablePath: process.env.HW_CHROME ?? "/usr/bin/google-chrome", args: ["--no-sandbox"] } : {});
+const browser = await engine.launch(engine === chromium ? { executablePath: browserPath(), args: ["--no-sandbox"] } : {});
 const report: Record<string, unknown>[] = [];
 for (const scheme of themes) for (const [width, height] of sizes) {
   const context = await browser.newContext({ colorScheme: scheme, viewport: { width, height }, deviceScaleFactor: 1 });
