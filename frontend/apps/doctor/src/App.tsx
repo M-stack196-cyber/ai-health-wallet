@@ -21,6 +21,10 @@ import {
   type Timeline,
   type History,
   type Category,
+  type ClinicalContext,
+  type DoctorAllergy,
+  type DoctorFamilyHistoryEntry,
+  type SharedCategory,
 } from "@health-wallet/api";
 import { OtpInput } from "./OtpInput";
 
@@ -196,7 +200,7 @@ export function App({
       </header>
 
       {authorized ? (
-        <Workspace client={client} expires={grantExpiry} dark={dark} onTheme={() => setDark((value) => !value)} />
+        <Workspace key={current.current} client={client} expires={grantExpiry} dark={dark} onTheme={() => setDark((value) => !value)} />
       ) : (
         <main className="entry">
           <section className="intro" aria-labelledby="entry-title">
@@ -396,6 +400,9 @@ function Workspace({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
+  // Patient-reported allergies and family history. Memory only, never stored; replaced on every load and gone when this view unmounts.
+  const [clinical, setClinical] = useState<ClinicalState>({ status: "loading" });
+  const clinicalLoad = useRef(0);
   const urls = useRef(new Set<string>());
   const alive = useRef(true);
   const lock = useRef(false);
@@ -407,6 +414,7 @@ function Workspace({
     return () => {
       alive.current = false;
       version.current++;
+      clinicalLoad.current++;
       window.clearInterval(timer);
       disposeUrls();
     };
@@ -465,11 +473,29 @@ function Workspace({
     setMore(result.pagination.has_more);
   }
 
+  /** Own request counter and lock-free: a slow or late answer is dropped if the session ended or a newer load started. */
+  async function loadClinical() {
+    const mine = ++clinicalLoad.current;
+    setClinical({ status: "loading" });
+    try {
+      const data = await api.clinicalContext();
+      if (!alive.current || !client.authorized || mine !== clinicalLoad.current) return;
+      setClinical({ status: "ready", data });
+    } catch {
+      if (!alive.current || mine !== clinicalLoad.current) return;
+      // Whatever was shown before is gone. A failure is never shown as "nothing recorded".
+      setClinical({ status: client.authorized ? "unavailable" : "ended" });
+    }
+  }
+
   useEffect(() => {
     void run(() => load());
+    void loadClinical();
     const refresh = () => {
       if (document.visibilityState === "visible") {
         dispose();
+        setClinical({ status: "loading" });
+        void loadClinical();
         setRecords([]);
         setDetail(undefined);
         setSummary(undefined);
@@ -590,6 +616,8 @@ function Workspace({
         </div>
         {busy && <p role="status" className="working">Loading authorized content…</p>}
         {error && <p className="notice" role="alert">{error}</p>}
+
+        {tab === "Records" && <ClinicalContextPanel state={clinical} onRetry={() => void loadClinical()} />}
 
         {tab === "Records" && (
           <RecordsWorkspace
@@ -1006,6 +1034,115 @@ function AskWorkspace({
         </div>
       </aside>
     </div>
+  );
+}
+
+type ClinicalState =
+  | { status: "loading" }
+  | { status: "ready"; data: ClinicalContext }
+  | { status: "unavailable" }
+  | { status: "ended" };
+
+const words = (value: string) => value.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+function ClinicalContextPanel({ state, onRetry }: { state: ClinicalState; onRetry: () => void }) {
+  const data = state.status === "ready" ? state.data : undefined;
+  return (
+    <section className="clinical-context" aria-labelledby="clinical-title" data-testid="clinical-context">
+      <div className="clinical-head">
+        <div>
+          <span className="context-kicker">CLINICAL CONTEXT</span>
+          <h2 id="clinical-title">Allergies and family history</h2>
+        </div>
+        <span className="provenance-tag">Patient-reported · not clinician-verified</span>
+      </div>
+      {state.status === "loading" && <p role="status" className="clinical-note">Loading clinical context…</p>}
+      {state.status === "unavailable" && (
+        <div className="clinical-note unavailable" role="alert">
+          <p>Clinical context is temporarily unavailable. This does not mean nothing is recorded or that the patient has no known allergies.</p>
+          <button type="button" className="secondary" onClick={onRetry}>Try again</button>
+        </div>
+      )}
+      {state.status === "ended" && (
+        <p className="clinical-note" role="status">Access has ended, so clinical context is no longer shown.</p>
+      )}
+      {data && (
+        <>
+          <p className="clinical-access">
+            <b>{data.consent.mode === "full" ? "Full record access" : "Restricted access"}</b> · {data.consent.record_count} shared{" "}
+            {data.consent.record_count === 1 ? "document" : "documents"} · Clinical context shared by the patient:{" "}
+            {[data.consent.include_allergies && "allergies", data.consent.include_family_history && "family history"].filter(Boolean).join(" and ") ||
+              "none"}
+          </p>
+          <div className="clinical-grid">
+            <ClinicalCategory
+              title="Patient allergies"
+              noun="allergies"
+              category={data.allergies}
+              render={(item: DoctorAllergy) => (
+                <li key={item.id}>
+                  <strong>{item.allergen}</strong>
+                  <span className="clinical-tags">
+                    <span>{words(item.category)}</span>
+                    <span>{!item.severity || item.severity === "unknown" ? "Severity not stated" : `Severity: ${item.severity} (as reported)`}</span>
+                    <span>{item.status === "unknown" ? "Status not stated" : words(item.status)}</span>
+                  </span>
+                  {item.reaction && <small>Reaction: {item.reaction}</small>}
+                  {item.onset_date && <small>Since: {item.onset_date}</small>}
+                  {item.notes && <small>Notes: {item.notes}</small>}
+                </li>
+              )}
+            />
+            <ClinicalCategory
+              title="Family medical history"
+              noun="family history"
+              category={data.family_history}
+              render={(item: DoctorFamilyHistoryEntry) => (
+                <li key={item.id}>
+                  <strong>{item.condition}</strong>
+                  <span className="clinical-tags">
+                    <span>{words(item.relative)}</span>
+                    {item.age_at_onset !== null && <span>Age at onset: {item.age_at_onset}</span>}
+                  </span>
+                  {item.notes && <small>Notes: {item.notes}</small>}
+                </li>
+              )}
+            />
+          </div>
+          <p className="clinical-foot">Entered by the patient. It has not been checked by a doctor or read from the patient&apos;s reports, and it may be incomplete.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+function ClinicalCategory<T>({
+  title,
+  noun,
+  category,
+  render,
+}: {
+  title: string;
+  noun: string;
+  category: SharedCategory<T>;
+  render: (item: T) => ReactNode;
+}) {
+  const heading = `clinical-${noun.replace(/\s/g, "-")}`;
+  return (
+    <section className="clinical-category" aria-labelledby={heading}>
+      <h3 id={heading}>{title}</h3>
+      {!category.shared ? (
+        <p className="clinical-state not-shared">
+          <b>Not shared by the patient.</b> The patient did not include {noun} in this share. This is not a statement that there are none.
+        </p>
+      ) : category.items.length === 0 ? (
+        <p className="clinical-state empty-shared">
+          <b>None recorded.</b> The patient shared their {noun} and has recorded nothing. It may still be incomplete.
+        </p>
+      ) : (
+        <ul className="clinical-list">{category.items.map(render)}</ul>
+      )}
+    </section>
   );
 }
 

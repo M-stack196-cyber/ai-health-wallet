@@ -562,6 +562,32 @@ blockquote button { min-height: 48px; }
 .boundaries { background: var(--surface-2); }
 .boundaries p { margin: 8px 0 0; color: var(--ink-2); font-size: 12.5px; }
 
+/* Clinical context: patient-reported allergies and family history (consent-controlled; see ClinicalContextPanel in App.tsx). */
+.clinical-context { margin-bottom: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 16px; box-shadow: 0 5px 18px rgba(16, 36, 29, 0.03); }
+.clinical-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.clinical-head h2 { margin: 6px 0 0; font-size: 18px; line-height: 1.25; letter-spacing: -0.3px; color: var(--ink); }
+.provenance-tag { display: inline-flex; align-items: center; min-height: 32px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); color: var(--ink-2); padding: 5px 10px; font-size: 11px; font-weight: 700; }
+.clinical-access { margin: 12px 0 0; color: var(--ink-2); font-size: 12.5px; }
+.clinical-access b { color: var(--ink); }
+.clinical-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.clinical-category { min-width: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); padding: 12px 14px; }
+.clinical-category h3 { margin: 0 0 8px; font-size: 14px; color: var(--ink); }
+.clinical-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.clinical-list li { display: grid; gap: 3px; border-top: 1px solid var(--line); padding-top: 8px; overflow-wrap: anywhere; }
+.clinical-list li:first-child { border-top: 0; padding-top: 0; }
+.clinical-list strong { color: var(--ink); font-size: 14px; }
+.clinical-list small { color: var(--ink-2); font-size: 12px; }
+.clinical-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.clinical-tags span { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-2); padding: 2px 8px; font-size: 11px; font-weight: 650; }
+.clinical-state { margin: 0; border-radius: 10px; padding: 10px 12px; color: var(--ink-2); font-size: 12.5px; }
+.clinical-state b { color: var(--ink); }
+.clinical-state.not-shared { background: var(--surface-2); border: 1px dashed var(--line-strong); }
+.clinical-state.empty-shared { background: var(--surface); border: 1px solid var(--line); }
+.clinical-note { margin: 12px 0 0; color: var(--ink-2); font-size: 12.5px; }
+.clinical-note.unavailable { border: 1px solid var(--line); background: var(--amber-soft); border-radius: 10px; padding: 10px 12px; color: var(--ink); }
+.clinical-note.unavailable p { margin: 0 0 8px; }
+.clinical-foot { margin: 12px 0 0; color: var(--ink-3); font-size: 11.5px; }
+
 @media (max-width: 1180px) {
   .record-layout.with-detail { grid-template-columns: minmax(300px, 0.9fr) minmax(360px, 1.1fr); }
   .ask-layout { grid-template-columns: minmax(0, 1fr) 280px; }
@@ -598,6 +624,8 @@ blockquote button { min-height: 48px; }
   .context-meta { max-width: 150px; }
   .expiry-tag { display: none; }
   .filters { grid-template-columns: 1fr; padding: 0 12px 12px; }
+  .clinical-context { padding: 14px 12px; }
+  .clinical-grid { grid-template-columns: 1fr; }
   .filter-actions { grid-column: 1; }
   .record-layout.with-detail { grid-template-columns: 1fr; }
   .record { grid-template-columns: 44px minmax(0, 1fr) 20px; }

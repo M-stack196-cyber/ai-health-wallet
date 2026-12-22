@@ -213,6 +213,48 @@ export interface FamilyHistoryEntry {
   created_at: string;
   updated_at: string;
 }
+/**
+ * What a doctor receives from GET /api/v1/doctor/clinical-context (backend/src/sharing/routes.ts, migration 0029).
+ * Doctor-side items are not the patient-side types above: they carry `recorded_at` and have no `source`.
+ * Each category is `{ shared: false }` (the patient did not include it; nothing about its content is known)
+ * or `{ shared: true, items }` (possibly an empty list: the patient shared it and recorded nothing).
+ */
+export interface DoctorAllergy {
+  id: string;
+  allergen: string;
+  category: (typeof ALLERGY_CATEGORIES)[number];
+  reaction: string | null;
+  severity: (typeof ALLERGY_SEVERITIES)[number];
+  status: (typeof ALLERGY_STATUSES)[number];
+  onset_date: string | null;
+  notes: string | null;
+  recorded_at: string;
+  updated_at: string;
+}
+export interface DoctorFamilyHistoryEntry {
+  id: string;
+  relative: (typeof FAMILY_RELATIVES)[number];
+  condition: string;
+  age_at_onset: number | null;
+  notes: string | null;
+  recorded_at: string;
+  updated_at: string;
+}
+export type SharedCategory<T> = { shared: false } | { shared: true; items: T[] };
+export interface ClinicalContext {
+  provenance: "patient_reported_not_verified";
+  consent: {
+    mode: "restricted" | "full";
+    record_count: number;
+    include_allergies: boolean;
+    include_family_history: boolean;
+    expires_at: string;
+    seconds_remaining: number;
+    state: "active";
+  };
+  allergies: SharedCategory<DoctorAllergy>;
+  family_history: SharedCategory<DoctorFamilyHistoryEntry>;
+}
 export type FamilyHistoryInput = {
   relative: FamilyHistoryEntry["relative"];
   condition: string;

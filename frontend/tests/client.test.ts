@@ -648,3 +648,68 @@ test("admin form checks explain problems in plain words before anything is sent,
   assert.match(message(400, "INVALID_SETTING_VALUE"), /not allowed/);
   assert.match(message(403, "FORBIDDEN"), /role is not allowed/);
 });
+
+// Sprint 7.2B: the doctor clinical-context request. Contract source: backend/src/sharing/routes.ts (GET /doctor/clinical-context).
+const consentBody = (over: Record<string, unknown> = {}) => ({
+  success: true,
+  provenance: "patient_reported_not_verified",
+  consent: { mode: "restricted", record_count: 2, include_allergies: true, include_family_history: true, expires_at: "2099-01-01T00:00:00.000Z", seconds_remaining: 3000, state: "active" },
+  allergies: { shared: true, items: [{ id: "a1", allergen: "Penicillin", category: "medication", reaction: "Hives", severity: "moderate", status: "active", onset_date: null, notes: null, recorded_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" }] },
+  family_history: { shared: true, items: [] },
+  ...over,
+});
+test("clinical context: GET with the doctor token only, no body, and the response keeps the backend's shape", async () => {
+  const seen: { url: string; init?: RequestInit }[] = [];
+  const doctor = new DoctorSession({ baseUrl: "https://synthetic.invalid", fetch: async (url, init) => (seen.push({ url: String(url), init }), json(consentBody())) });
+  doctor.authorize("ds1.doctor-secret", new Date(Date.now() + 60000).toISOString());
+  const patient = new PatientSession({ baseUrl: "https://synthetic.invalid", fetch: async () => json({}) }, vault());
+  const result = await doctorApi(doctor).clinicalContext();
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].url, "https://synthetic.invalid/api/v1/doctor/clinical-context");
+  assert.equal(seen[0].init?.method ?? "GET", "GET");
+  assert.equal(seen[0].init?.body, undefined);
+  assert.equal((seen[0].init?.headers as Record<string, string>).Authorization, "Bearer ds1.doctor-secret");
+  assert.equal(patient.authorized, false, "no patient credential exists or is used");
+  assert.equal(result.provenance, "patient_reported_not_verified");
+  assert.equal(result.allergies.shared && result.allergies.items[0].allergen, "Penicillin");
+  assert.deepEqual(result.family_history, { shared: true, items: [] });
+});
+test("clinical context: an un-shared category stays distinct from a shared, empty one", async () => {
+  const doctor = new DoctorSession({ baseUrl: "", fetch: async () => json(consentBody({ allergies: { shared: false }, family_history: { shared: true, items: [] }, consent: { ...consentBody().consent, include_allergies: false } })) });
+  doctor.authorize("t", new Date(Date.now() + 60000).toISOString());
+  const result = await doctorApi(doctor).clinicalContext();
+  assert.deepEqual(result.allergies, { shared: false });
+  assert.deepEqual(result.family_history, { shared: true, items: [] });
+});
+test("clinical context: it needs a doctor session, and revoked or expired access ends the session with a plain error", async () => {
+  const none = new DoctorSession({ baseUrl: "", fetch: async () => json(consentBody()) });
+  await assert.rejects(doctorApi(none).clinicalContext(), (e) => e instanceof ApiError && e.status === 401 && e.code === "SESSION_REQUIRED");
+  for (const status of [401, 403]) {
+    const doctor = new DoctorSession({ baseUrl: "", fetch: async () => json({ error: { code: "SHARE_ACCESS_DENIED", message: "internal detail" } }, status) });
+    doctor.authorize("t", new Date(Date.now() + 60000).toISOString());
+    let cleared = 0;
+    doctor.onClear(() => cleared++);
+    await assert.rejects(doctorApi(doctor).clinicalContext(), (e) => e instanceof ApiError && !e.message.includes("internal detail"));
+    assert.equal(doctor.authorized, false, "status " + status + " ends the session");
+    assert.equal(cleared, 1);
+  }
+});
+test("clinical context: a server error does not end the session and is reported as an error, not as empty data", async () => {
+  const doctor = new DoctorSession({ baseUrl: "", fetch: async () => json({ error: { code: "INTERNAL" } }, 500) });
+  doctor.authorize("t", new Date(Date.now() + 60000).toISOString());
+  await assert.rejects(doctorApi(doctor).clinicalContext(), ApiError);
+  assert.equal(doctor.authorized, true);
+});
+test("clinical context: a response that arrives after the session ended is discarded", async () => {
+  let release: (r: Response) => void = () => {};
+  const pending = new Promise<Response>((r) => (release = r));
+  const doctor = new DoctorSession({ baseUrl: "", fetch: async () => pending });
+  doctor.authorize("t", new Date(Date.now() + 60000).toISOString());
+  const late = doctorApi(doctor).clinicalContext();
+  const outcome = assert.rejects(late, ApiError);
+  doctor.clear();
+  release(json(consentBody()));
+  await outcome;
+  doctor.authorize("t2", new Date(Date.now() + 60000).toISOString());
+  assert.equal(doctor.authorized, true, "a new grant starts clean; the old response never resolves into it");
+});

@@ -5,6 +5,7 @@ import {
   filterQuery,
   queryString,
   InputError,
+  type ClinicalContext,
   type AdminPatient,
   type AdminPatientQuery,
   type AdminPage,
@@ -392,6 +393,9 @@ export function doctorApi(client: ApiClient) {
       client.request<{ summary: Summary }>(
         root + "/doctor/records/" + id(documentId) + "/summary",
       ),
+    /** Patient-reported allergies and family history, only for the categories the patient put in this grant. Doctor session only. */
+    clinicalContext: () =>
+      client.request<ClinicalContext>(root + "/doctor/clinical-context"),
     history: () => client.request<History>(root + "/doctor/history-summary"),
     timeline: (filters: Filters = {}) =>
       client.request<Timeline>(

@@ -84,11 +84,44 @@ after(async () => {
   await browser?.close();
   vite?.kill();
 });
+// Sprint 7.2B: what the mocked GET /api/v1/doctor/clinical-context returns. It follows the backend contract
+// (backend/src/sharing/routes.ts): each category is { shared:false } or { shared:true, items }, and the two consent flags are independent of `mode`.
+interface ClinicalMock {
+  who: string;
+  mode: "restricted" | "full";
+  allergies: boolean;
+  family: boolean;
+  allergyItems: number;
+  familyItems: number;
+  fail: boolean;
+  hold?: Promise<void>;
+}
+const clinicalBody = (c: ClinicalMock) => ({
+  success: true,
+  provenance: "patient_reported_not_verified",
+  consent: {
+    mode: c.mode,
+    record_count: 1,
+    include_allergies: c.allergies,
+    include_family_history: c.family,
+    expires_at: new Date(Date.now() + 3600000).toISOString(),
+    seconds_remaining: 3600,
+    state: "active",
+  },
+  allergies: c.allergies
+    ? { shared: true, items: Array.from({ length: c.allergyItems }, (_, i) => ({ id: "a" + i, allergen: c.who + " Penicillin " + i, category: "medication", reaction: "Hives", severity: "moderate", status: "active", onset_date: "2015-06-01", notes: null, recorded_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" })) }
+    : { shared: false },
+  family_history: c.family
+    ? { shared: true, items: Array.from({ length: c.familyItems }, (_, i) => ({ id: "f" + i, relative: "mother", condition: c.who + " Type 2 diabetes " + i, age_at_onset: 52, notes: null, recorded_at: "2026-01-01T00:00:00Z", updated_at: "2026-01-01T00:00:00Z" })) }
+    : { shared: false },
+});
 async function setup({
   expiry = 60000,
   otpFailure = false,
   challengeSeconds = 600,
-}: { expiry?: number; otpFailure?: boolean; challengeSeconds?: number } = {}) {
+  clinical: clinicalOptions = {},
+}: { expiry?: number; otpFailure?: boolean; challengeSeconds?: number; clinical?: Partial<ClinicalMock> } = {}) {
+  const clinical: ClinicalMock = { who: "Alpha", mode: "restricted", allergies: true, family: true, allergyItems: 1, familyItems: 1, fail: false, ...clinicalOptions };
   const context = await browser.newContext({ acceptDownloads: true });
   const page = await context.newPage();
   let denied = false;
@@ -139,6 +172,17 @@ async function setup({
           headers: { "cache-control": "no-store" },
         });
         return;
+      } else if (path === "/api/v1/doctor/clinical-context") {
+        assert.equal(req.method(), "GET");
+        assert.equal(url.search, "", "no data or identifiers travel in the URL");
+        assert.equal(req.postData(), null);
+        // The body is built when the request ARRIVES, so a held (late) answer still carries the data of the grant that asked.
+        const snapshot = clinical.fail ? undefined : clinicalBody(clinical);
+        if (clinical.hold) await clinical.hold;
+        if (!snapshot) {
+          status = 500;
+          value = { error: { code: "INTERNAL" } };
+        } else value = snapshot;
       } else if (path.endsWith("/summary")) value = { summary };
       else if (path.endsWith("/history-summary"))
         value = {
@@ -214,6 +258,7 @@ async function setup({
     page,
     context,
     calls,
+    clinical,
     revoke: () => {
       denied = true;
     },
@@ -419,4 +464,172 @@ test("R8-WEB-01 doctor web: entry, identity gate and workspace pass the accessib
   console.log("R8_A11Y_DOCTOR " + JSON.stringify(Object.fromEntries(Object.entries(report).map(([k, v]) => [k, { checked: (v as any).checked, lowestContrast: (v as any).lowestContrast }]))));
   await context.close();
   assert.deepEqual(problems, []);
+});
+
+// ---- Sprint 7.2B: doctor clinical context (allergies and family history). Mocked responses follow the real backend contract; the
+// real authorization rules are proven by backend/src/core7/core7.test.ts (C7-05/06), which needs a disposable database.
+const panelOf = (page: Page) => page.getByTestId("clinical-context");
+const notShared = (page: Page) => panelOf(page).getByText("Not shared by the patient.");
+
+test("CC-01 both categories authorized: allergies and family history show, labelled patient-reported, and nothing is stored", async () => {
+  const { page, context, calls } = await setup();
+  await login(page);
+  const panel = panelOf(page);
+  await expect(panel.getByRole("heading", { name: "Patient allergies" })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: "Family medical history" })).toBeVisible();
+  await expect(panel.getByText("Alpha Penicillin 0", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Severity: moderate (as reported)")).toBeVisible();
+  await expect(panel.getByText("Alpha Type 2 diabetes 0", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Patient-reported · not clinician-verified")).toBeVisible();
+  await expect(panel.getByText(/not been checked by a doctor/)).toBeVisible();
+  await expect(panel.getByText(/Restricted access · 1 shared document/)).toBeVisible();
+  await expect(panel.locator(".clinical-access")).toContainText("allergies and family history");
+  await expect(notShared(page)).toHaveCount(0);
+  assert.deepEqual(await page.evaluate(() => ({ local: localStorage.length, session: sessionStorage.length, hash: location.hash })), { local: 0, session: 0, hash: "" });
+  assert.equal(calls.filter((c) => c === "/api/v1/doctor/clinical-context").length, 1);
+  await context.close();
+});
+
+for (const [name, allergies, family] of [
+  ["CC-02 allergies authorized only", true, false],
+  ["CC-03 family history authorized only", false, true],
+] as const) {
+  test(`${name}: the other category is shown as not shared, never as empty`, async () => {
+    const { page, context } = await setup({ clinical: { allergies, family } });
+    await login(page);
+    const panel = panelOf(page);
+    await expect(panel.getByText("Alpha Penicillin 0", { exact: true })).toHaveCount(allergies ? 1 : 0);
+    await expect(panel.getByText("Alpha Type 2 diabetes 0", { exact: true })).toHaveCount(family ? 1 : 0);
+    await expect(notShared(page)).toHaveCount(1);
+    await expect(panel.getByText("None recorded.")).toHaveCount(0);
+    await expect(panel.getByText(allergies ? "family history in this share" : "allergies in this share")).toBeVisible();
+    await context.close();
+  });
+}
+
+test("CC-04 neither category authorized: nothing clinical is shown and the panel says it was not shared, not that there are none", async () => {
+  const { page, context } = await setup({ clinical: { allergies: false, family: false } });
+  await login(page);
+  const panel = panelOf(page);
+  await expect(notShared(page)).toHaveCount(2);
+  await expect(panel.getByText(/This is not a statement that there are none/)).toHaveCount(2);
+  await expect(panel.getByText("None recorded.")).toHaveCount(0);
+  await expect(panel.getByText(/Penicillin|diabetes/)).toHaveCount(0);
+  await expect(panel.getByText("shared by the patient: none")).toBeVisible();
+  await context.close();
+});
+
+test("CC-05 full document access does not imply clinical consent; CC-06 restricted access can include it", async () => {
+  const full = await setup({ clinical: { mode: "full", allergies: false, family: false } });
+  await login(full.page);
+  await expect(panelOf(full.page).getByText(/Full record access/)).toBeVisible();
+  await expect(notShared(full.page)).toHaveCount(2);
+  await expect(panelOf(full.page).getByText(/Penicillin|diabetes/)).toHaveCount(0);
+  await full.context.close();
+  const restricted = await setup({ clinical: { mode: "restricted", allergies: true, family: true } });
+  await login(restricted.page);
+  await expect(panelOf(restricted.page).getByText(/Restricted access/)).toBeVisible();
+  await expect(panelOf(restricted.page).getByText("Alpha Penicillin 0", { exact: true })).toBeVisible();
+  await restricted.context.close();
+});
+
+test("CC-07 shared but empty: it says nothing is recorded, which is different from not shared", async () => {
+  const { page, context } = await setup({ clinical: { allergyItems: 0, familyItems: 0 } });
+  await login(page);
+  await expect(panelOf(page).getByText("None recorded.")).toHaveCount(2);
+  await expect(panelOf(page).getByText(/may still be incomplete/)).toHaveCount(2);
+  await expect(notShared(page)).toHaveCount(0);
+  await context.close();
+});
+
+test("CC-08 an unavailable answer is shown as unavailable, never as empty; retry recovers; a later failure removes the old data", async () => {
+  const { page, context, clinical } = await setup({ clinical: { fail: true } });
+  await login(page);
+  const panel = panelOf(page);
+  await expect(panel.getByRole("alert")).toContainText("temporarily unavailable");
+  await expect(panel.getByText(/does not mean nothing is recorded/)).toBeVisible();
+  await expect(panel.getByText("None recorded.")).toHaveCount(0);
+  await expect(panel.getByText("Patient allergies")).toHaveCount(0);
+  await expect(page.getByText("selected-lab.pdf", { exact: true })).toBeVisible(); // the rest of the workspace is unaffected
+  clinical.fail = false;
+  let reached = false;
+  for (let i = 0; i < 80 && !reached; i++) {
+    await page.keyboard.press("Tab");
+    reached = await page.evaluate(() => document.activeElement?.textContent === "Try again");
+  }
+  assert.ok(reached, "the retry button is reachable with the keyboard");
+  await page.keyboard.press("Enter");
+  await expect(panel.getByText("Alpha Penicillin 0", { exact: true })).toBeVisible();
+  clinical.fail = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(panel.getByRole("alert")).toContainText("temporarily unavailable");
+  await expect(panel.getByText("Alpha Penicillin 0", { exact: true })).toHaveCount(0);
+  await context.close();
+});
+
+test("CC-09 revocation clears the clinical context on the next denial", async () => {
+  const { page, context, revoke } = await setup();
+  await login(page);
+  await expect(panelOf(page).getByText("Alpha Penicillin 0", { exact: true })).toBeVisible();
+  revoke();
+  await page.getByRole("button", { name: /Timeline$/ }).click();
+  await expect(page.getByText(/Access ended/)).toBeVisible();
+  await expect(panelOf(page)).toHaveCount(0);
+  await expect(page.getByText(/Penicillin|diabetes/)).toHaveCount(0);
+  await context.close();
+});
+
+test("CC-10 expiry clears the clinical context without a further request", async () => {
+  const { page, context } = await setup({ expiry: 6000 });
+  await login(page);
+  await expect(panelOf(page).getByText("Alpha Penicillin 0", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Access ended/)).toBeVisible({ timeout: 10000 });
+  await expect(panelOf(page)).toHaveCount(0);
+  await expect(page.getByText(/Penicillin|diabetes/)).toHaveCount(0);
+  await context.close();
+});
+
+test("CC-11 a delayed answer cannot bring a previous patient's data back, and the next patient sees only their own", async () => {
+  let release: () => void = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const { page, context, clinical } = await setup({ clinical: { who: "Alpha", hold: held } });
+  await login(page);
+  await expect(panelOf(page).getByText("Loading clinical context…")).toBeVisible();
+  await page.getByRole("button", { name: /End session/ }).click();
+  await expect(page.getByText(/Access ended/)).toBeVisible();
+  // The grant for patient Alpha is gone. Let the late answer go, then open a different patient's grant.
+  clinical.who = "Bravo";
+  clinical.hold = undefined;
+  release();
+  await expect(page.getByText(/Alpha/)).toHaveCount(0);
+  await page.getByLabel("Patient share link or QR reference").fill(reference);
+  await identify(page);
+  await page.getByLabel("Six-digit email verification code").fill("000042");
+  await page.getByRole("button", { name: /Verify & open/ }).click();
+  await expect(panelOf(page).getByText("Bravo Penicillin 0", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Alpha/)).toHaveCount(0);
+  await context.close();
+});
+
+test("CC-12 the panel fits phone, tablet and laptop, in light and dark themes, and passes the accessibility checks", async () => {
+  const { page, context } = await setup();
+  await login(page);
+  const problems: string[] = [];
+  for (const dark of [false, true]) {
+    if (dark) await page.getByRole("button", { name: "Use dark theme" }).click();
+    for (const size of [{ width: 390, height: 844 }, { width: 820, height: 1100 }, { width: 1440, height: 1000 }]) {
+      await page.setViewportSize(size);
+      await expect(panelOf(page).getByText("Alpha Penicillin 0", { exact: true })).toBeVisible();
+      const fit = await page.evaluate(() => {
+        const box = document.querySelector('[data-testid="clinical-context"]')!.getBoundingClientRect();
+        return { overflow: document.documentElement.scrollWidth > window.innerWidth, right: box.right, width: window.innerWidth };
+      });
+      assert.equal(fit.overflow, false, `overflow at ${size.width}px (dark=${dark})`);
+      assert.ok(fit.right <= fit.width + 0.5, `panel inside the viewport at ${size.width}px`);
+      const scan = await scanAccessibility(page);
+      problems.push(...scan.issues.map((x) => `${size.width}px dark=${dark}: ${x}`));
+    }
+  }
+  assert.deepEqual(problems, []);
+  await context.close();
 });
