@@ -448,6 +448,18 @@ async function emailedCode(challengeId?: string) {
   assert.ok(token);
   return token;
 }
+// Verification, password-reset and doctor-sharing emails carry a six-digit code (since migration 0035) and no longer contain the challenge id.
+// Find the mail by recipient and subject, and read exactly six digits (leading zeroes kept, as a string).
+async function emailedOtp(to: string, subject = "sharing access") {
+  await verification.drain(100);
+  const mail = [...verificationMessages]
+    .reverse()
+    .find((m) => m.to === to && String(m.subject).includes(subject));
+  assert.ok(mail, "expected an email to the recipient with subject containing: " + subject);
+  const code = mail.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];
+  assert.ok(code, "expected a six-digit code");
+  return code;
+}
 async function doctor(
   patient: ReturnType<typeof patientApi>,
   ids: string[],
@@ -468,7 +480,7 @@ async function doctor(
     share_token: reference,
     email: identity.email,
     challenge_id: challenge.challenge_id,
-    otp: await emailedCode(challenge.challenge_id),
+    otp: await emailedOtp(identity.email),
   });
   client.authorize(result.access_token, result.expires_at);
   return { grant, client, api };
@@ -477,7 +489,7 @@ test("P8-API-01 registration, verification/resend, login/refresh/logout and reco
   const client = session(),
     api = patientApi(client),
     email = randomUUID() + "@example.invalid";
-  await api.register({
+  const registered = await api.register({
     full_name: "Synthetic Registration",
     email,
     password: "Synthetic long passphrase 88!",
@@ -488,13 +500,24 @@ test("P8-API-01 registration, verification/resend, login/refresh/logout and reco
     client.login(email, "Synthetic long passphrase 88!"),
     ApiError,
   );
-  await api.verify(await emailedCode());
+  // Six-digit email OTP, bound to the challenge returned by register.
+  await api.verifyEmailOtp(
+    email,
+    registered.challenge_id,
+    await emailedOtp(email, "Verify your AI Health Wallet email"),
+  );
   await api.resend(email);
   await client.login(email, "Synthetic long passphrase 88!");
   assert.equal((await api.profile()).patient.email, email);
-  await api.forgot(email);
-  await client.reset(
-    await emailedCode(),
+  // Recovery: request, verify the six-digit code, then set the password with the short-lived reset token.
+  const recovery = await api.forgot(email);
+  const authorization = await api.verifyPasswordResetOtp(
+    email,
+    recovery.challenge_id,
+    await emailedOtp(email, "Reset your AI Health Wallet password"),
+  );
+  await client.resetWithSession(
+    authorization.reset_token,
     "Synthetic replacement passphrase 89!",
   );
   assert.equal(client.authorized, false);
@@ -778,9 +801,9 @@ test("P8-API-06 real Chrome doctor flow through Vite proxy to actual backend/DB/
       r.url().endsWith("/sharing/otp"),
     );
     await page.getByRole("button", { name: /Send verification code/ }).click();
-    const challenge = await (await response).json();
-    const code = await emailedCode(challenge.challenge_id);
-    await page.getByLabel("Complete email verification code").fill(code);
+    await (await response).json();
+    const code = await emailedOtp(email);
+    await page.getByLabel("Six-digit email verification code").fill(code);
     await page.getByRole("button", { name: /Verify & open/ }).click();
     try {
       await expect(

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {test,before,after} from 'node:test';
+import {otpFromEnvelope} from '../auth/otp-test-helpers.js';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {readFile,readdir,stat} from 'node:fs/promises';
 import {userInfo} from 'node:os';
@@ -1380,7 +1381,7 @@ test('P9-49 suspending a patient cuts off their doctor shares at once, and react
   const share=async(token:string,kind='unique_link')=>{const r=await api('/sharing/grants',{method:'POST',token,body:{document_ids:[doc],share_type:kind,...(kind==='unique_link'?{doctor_email:'doctor-'+randomUUID()+'@example.invalid'}:{})}});assert.equal(r.status,201);return {id:r.data.grant.id as string,token:(r.data.share_url as string).split('#/share/')[1],email:''};};
   const redeem=async(link:{token:string},email:string)=>{
    const otp=await api('/sharing/otp',{method:'POST',body:{share_token:link.token,email,name:'Dr Synthetic'}});if(otp.status!==202)return {otp,verify:undefined,session:undefined as string|undefined};
-   const code=otpMessages.filter(m=>m.to===email).at(-1)!.token,verify=await api('/sharing/otp/verify',{method:'POST',body:{share_token:link.token,email,challenge_id:otp.data.challenge_id,otp:code}});
+   const code=otpFromEnvelope(otpMessages.filter(m=>m.to===email).at(-1)?.token,otp.data.challenge_id),verify=await api('/sharing/otp/verify',{method:'POST',body:{share_token:link.token,email,challenge_id:otp.data.challenge_id,otp:code}});
    return {otp,verify,session:verify.status===200?verify.data.access_token as string:undefined,code};
   };
   const grantEmail=async(id:string)=>(await owner.query('SELECT doctor_email FROM public.doctor_sharing_grants WHERE id=$1',[id])).rows[0].doctor_email as string;
@@ -1390,7 +1391,7 @@ test('P9-49 suspending a patient cuts off their doctor shares at once, and react
   const live=await redeem(g1,e1);assert.ok(live.session,'the doctor session was issued');
   const listed=await api('/doctor/records',{token:live.session});assert.equal(listed.status,200);assert.deepEqual(listed.data.documents.map((d:any)=>d.id),[doc]);
   assert.equal((await api('/sharing/open',{method:'POST',body:{share_token:g2.token}})).status,200);
-  const pending=await api('/sharing/otp',{method:'POST',body:{share_token:g3.token,email:e3,name:'Dr Pending'}});assert.equal(pending.status,202);const pendingCode=otpMessages.filter(m=>m.to===e3).at(-1)!.token,pendingChallenge=pending.data.challenge_id as string;
+  const pending=await api('/sharing/otp',{method:'POST',body:{share_token:g3.token,email:e3,name:'Dr Pending'}});assert.equal(pending.status,202);const pendingChallenge=pending.data.challenge_id as string,pendingCode=otpFromEnvelope(otpMessages.filter(m=>m.to===e3).at(-1)?.token,pendingChallenge);
   // 2. an admin suspends the patient
   const suspended=await api('/admin/patients/'+patient.id+'/suspend',{method:'POST',token:admin_});assert.equal(suspended.status,200);
   const denied=async(label:string)=>{

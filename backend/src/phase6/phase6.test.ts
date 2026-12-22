@@ -2,6 +2,8 @@ import {createGuardianRepository} from '../guardians/repository.js';
 import {createDocumentRepository} from '../documents/repository.js';
 import {createSharingRepository} from '../sharing/repository.js';
 import {createSharingRoutes} from '../sharing/routes.js';
+import {createPatientRoutes} from '../auth/routes.js';
+import {leaksCode,wrongOtp} from '../auth/otp-test-helpers.js';
 import {sharingConfig} from '../sharing/config.js';
 import {createSecurityEmailDelivery,type ProviderMessage} from '../auth/security-email.js';
 import {createSummaryJobRepository} from '../summaries/jobs.js';
@@ -103,6 +105,7 @@ before(async()=>{
  }
  await startPython();
  const app=express();app.use(express.json());
+ const identity=createPatientRoutes(db,auth,{mailer:delivery.mailer,policy});app.use('/api/v1/auth',identity.auth);   // the real verification / recovery endpoints (P6-10)
  app.use('/api/v1',createSharingRoutes(db,auth,config,storage,{config:sharing,mailer:delivery.mailer,ragClient:ragClient()}));
  app.use('/api/v1',createRagRoutes(db,auth,{client:ragClient()}));
  app.use('/api/v1/timeline',createTimelineRoutes(db,auth));
@@ -139,7 +142,6 @@ async function grant(u:Awaited<ReturnType<typeof user>>,ids:string[],kind='uniqu
  return {...r.data,ref:r.data.share_url.split('/share/')[1]};
 }
 const doctorEmail='doctor@example.invalid';
-const wrongOtp=(otp:string)=>(otp[0]==='0'?'1':'0')+otp.slice(1);
 async function challenge(g:any,email=doctorEmail){
  const r=await request('/sharing/otp',undefined,{share_token:g.ref,email,name:'Synthetic Doctor',organization:'Synthetic Clinic'});assert.equal(r.status,202);
  await delivery.drain();const mail=[...mails].reverse().find(m=>m.to===email&&m.subject.includes('sharing access'));assert.ok(mail);
@@ -178,9 +180,44 @@ test('P6-03 encrypted existing email queue, email/grant binding, valid single-us
 test('P6-04 expired OTP, attempts, identity validation, resend cooldown and rate limit',async()=>{
  const u=await user(),a=await processed(u),g=await grant(u,[a.id]);
  assert.equal((await request('/sharing/otp',undefined,{share_token:g.ref,email:doctorEmail})).status,400);
+ // An expired challenge cannot authenticate, even with the right code.
  const c=await challenge(g);await expired('patient_auth_challenges',c.challenge_id);assert.equal((await request('/sharing/otp/verify',undefined,c)).status,403);
- const g2=await grant(u,[a.id]),c2=await challenge(g2);for(let i=0;i<5;i++)assert.equal((await request('/sharing/otp/verify',undefined,{...c2,otp:wrongOtp(c2.otp)})).status,403);assert.equal((await request('/sharing/otp/verify',undefined,c2)).status,403);
- const g3=await grant(u,[a.id]);await challenge(g3);for(let i=0;i<4;i++)assert.equal((await request('/sharing/otp',undefined,{share_token:g3.ref,email:doctorEmail,name:'Doctor'})).status,403);assert.equal((await request('/sharing/otp',undefined,{share_token:g3.ref,email:doctorEmail,name:'Doctor'})).status,429);
+ // Five wrong (valid-format) codes use up the attempts; the correct code is then refused, and no session exists.
+ const g2=await grant(u,[a.id]),c2=await challenge(g2);for(let i=0;i<5;i++)assert.equal((await request('/sharing/otp/verify',undefined,{...c2,otp:wrongOtp(c2.otp)})).status,403);
+ assert.equal((await request('/sharing/otp/verify',undefined,c2)).status,403);
+ assert.equal((await admin.query('SELECT attempt_count FROM doctor_otp_challenges WHERE id=$1',[c2.challenge_id])).rows[0].attempt_count,5,'the wrong codes really reached verification');
+ assert.equal((await admin.query('SELECT count(*)::int n FROM doctor_share_sessions WHERE grant_id=$1',[g2.grant.id])).rows[0].n,0);
+ // Resend cooldown. Since migration 0035 a request inside the cooldown is answered 202 with the EXISTING challenge (the doctor page needs the timer).
+ // That 202 is a deliberate, generic answer. What must stay true is that nothing new is created, queued or sent.
+ const g3=await grant(u,[a.id]),c3=await challenge(g3);
+ const counts=async()=>{await delivery.drain();return {
+  challenges:(await admin.query('SELECT count(*)::int n FROM doctor_otp_challenges WHERE grant_id=$1',[g3.grant.id])).rows[0].n as number,
+  auth:(await admin.query("SELECT count(*)::int n FROM patient_auth_challenges WHERE patient_id=$1 AND purpose='doctor_share_otp' AND id IN (SELECT auth_challenge_id FROM doctor_otp_challenges WHERE grant_id=$2)",[u.id,g3.grant.id])).rows[0].n as number,
+  // patient_security_email_deliveries.challenge_id references patient_auth_challenges(id); doctor_otp_challenges.auth_challenge_id is that same id.
+  outbox:(await admin.query('SELECT count(*)::int n FROM patient_security_email_deliveries e JOIN doctor_otp_challenges d ON d.auth_challenge_id=e.challenge_id WHERE d.grant_id=$1',[g3.grant.id])).rows[0].n as number};};
+ const sentBefore=mails.length,before=await counts();assert.equal(before.challenges,1);assert.equal(before.outbox,1);
+ const bodyKeys=['challenge_id','expires_in','resend_after','success'];
+ // The hourly budget is per share link and doctor email (sharing.requests, default 5). The first request above used 1 of it, so requests.-1 more are allowed.
+ for(let i=0;i<sharing.requests-1;i++){
+  const r=await request('/sharing/otp',undefined,{share_token:g3.ref,email:doctorEmail,name:'Doctor'});
+  assert.equal(r.status,202);assert.deepEqual(Object.keys(r.data).sort(),bodyKeys,'same generic shape, no extra state');
+  assert.equal(r.data.challenge_id,c3.challenge_id,'it only repeats the challenge the doctor already holds');
+  assert.ok(r.data.resend_after>0&&r.data.resend_after<=sharing.resendSeconds&&r.data.expires_in>0&&r.data.expires_in<=sharing.otpSeconds);
+  assert.equal(JSON.stringify(r.data).includes(c3.otp),false,'the code is never returned');
+ }
+ assert.deepEqual(await counts(),before,'suppressed requests create no challenge and no outbox row');
+ assert.equal(mails.length,sentBefore,'suppressed requests send no email');
+ // The persistent hourly rate limit still answers 429 (and keeps doing so), and still creates nothing.
+ // It is this link+email budget that is spent, not an unrelated one: another link for the same doctor email and IP is still served right away.
+ for(let i=0;i<2;i++){const limited=await request('/sharing/otp',undefined,{share_token:g3.ref,email:doctorEmail,name:'Doctor'});assert.equal(limited.status,429);assert.equal(limited.data.error.code,'SHARING_RATE_LIMITED');}
+ assert.deepEqual(await counts(),before);assert.equal(mails.length,sentBefore);
+ const g4=await grant(u,[a.id]);assert.equal((await request('/sharing/otp',undefined,{share_token:g4.ref,email:doctorEmail,name:'Doctor'})).status,202,'the 429 came from the g3 budget, not a shared or exhausted one');
+ // The first challenge was not invalidated by the suppressed requests. It stays bound to its own grant and doctor email.
+ assert.equal((await request('/sharing/otp/verify',undefined,{...c3,share_token:g2.ref})).status,403,'another grant');
+ assert.equal((await request('/sharing/otp/verify',undefined,{...c3,email:'other-doctor@example.invalid'})).status,403,'another doctor email');
+ const ok=await request('/sharing/otp/verify',undefined,c3);assert.equal(ok.status,200);assert.equal((await request('/doctor/records',ok.data.access_token)).status,200);
+ // A request that is denied (unknown or other-doctor grant) is generic and reveals nothing about authentication state.
+ const bad=await request('/sharing/otp',undefined,{share_token:'sh1.'+'0'.repeat(64),email:doctorEmail,name:'Doctor'});assert.equal(bad.status,403);assert.equal(bad.data.error.code,'SHARE_ACCESS_DENIED');assert.equal(bad.data.error.message,'Sharing authorization is invalid or expired.');assert.deepEqual(Object.keys(bad.data.error).sort(),['code','message']);
 });
 test('P6-05 A/C-only metadata, private originals, timeline, scoped summary/history and RAG',async()=>{
  const u=await user(),foreign=await user(),a=await processed(u,'Glucose: 90 mg/dL'),b=await processed(u,'Glucose: 999 mg/dL'),c=await processed(u,'Glucose: 110 mg/dL'),d=await processed(foreign,'Glucose: 888 mg/dL');
@@ -223,11 +260,41 @@ test('P6-09 resend invalidates previous OTP/session and optional organization is
 });
 
 test('P6-10 existing verification, password reset and guardian encrypted-email purposes still dispatch',async()=>{
- const active=await user(),unverified=await user();await admin.query("UPDATE patients SET account_status='unverified',email_verified_at=NULL WHERE id=$1",[unverified.id]);
- const verification=await security.issueChallenge(unverified.email,'verify_email',delivery.mailer.enqueue);assert.ok(verification);
- const reset=await security.issueChallenge(active.email,'reset_password',delivery.mailer.enqueue);assert.ok(reset);
+ // Uses the supported six-digit workflow through the real endpoints. The old direct call to security.issueChallenge() made a 64-hex link token,
+ // which the dispatcher now (correctly) refuses for these two purposes; that token format is kept only so old links can still be consumed.
+ const active=await user(),unverified=await user(),ineligible=await user();await admin.query("UPDATE patients SET account_status='unverified',email_verified_at=NULL WHERE id=$1",[unverified.id]);
+ await delivery.drain();const before=mails.length;
+ const verification=await request('/auth/verification/resend',undefined,{email:unverified.email});assert.equal(verification.status,202);
+ const reset=await request('/auth/forgot-password',undefined,{email:active.email});assert.equal(reset.status,202);
+ // Not eligible: a verified account asking for a verification code, and an unknown address. Both get the same generic answer and no email.
+ const notEligible=await request('/auth/verification/resend',undefined,{email:ineligible.email});assert.equal(notEligible.status,202);
+ const unknown=await request('/auth/forgot-password',undefined,{email:'nobody-'+randomUUID()+'@example.invalid'});assert.equal(unknown.status,202);
+ // Generic answers: an eligible and an ineligible request for the SAME purpose look identical. Only the challenge id (a fresh uuid either way) may differ.
+ const generic=(r:{status:number;data:any})=>{const {challenge_id,...rest}=r.data;assert.match(challenge_id,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);return {status:r.status,body:rest};};
+ assert.deepEqual(generic(verification),generic(notEligible),'verify_email: eligible and ineligible answers differ');
+ assert.deepEqual(generic(reset),generic(unknown),'reset_password: eligible and ineligible answers differ');
+ assert.equal(generic(verification).body.success,true);
  const guardian=await createGuardianRepository(db,policy,delivery.mailer).nominate(active.who,'guardian@example.invalid');assert.ok(guardian);
- const before=mails.length;await delivery.drain();const sent=mails.slice(before);assert.equal(sent.length,3);assert.ok(sent.some(m=>m.to===unverified.email));assert.ok(sent.some(m=>m.to===active.email));assert.ok(sent.some(m=>m.to==='guardian@example.invalid'));
+ // The queue holds encrypted payloads. Checked here: the stored bytes do not contain a plaintext address, the AES-GCM nonce and tag have their fixed sizes, and the payload is removed once delivered.
+ // That the ciphertext is authenticated is covered by identity-security.test.ts '1B'. The six-digit code is not searched for in random ciphertext bytes (that could match by chance); it is protected by that encryption, by removal after delivery, and at rest only as an HMAC hash (below).
+ const stored=(await admin.query('SELECT p.ciphertext,octet_length(p.nonce) nonce,octet_length(p.tag) tag,d.purpose FROM patient_security_email_payloads p JOIN patient_security_email_deliveries d ON d.id=p.delivery_id WHERE d.patient_id=ANY($1)',[[active.id,unverified.id,ineligible.id]])).rows;
+ assert.equal(stored.length,3);for(const row of stored){assert.equal(row.nonce,12);assert.equal(row.tag,16);const bytes=(row.ciphertext as Buffer).toString('latin1');for(const email of [active.email,unverified.email,'guardian@example.invalid'])assert.equal(bytes.includes(email),false,'plaintext address in the queue');}
+ await delivery.drain();const sent=mails.slice(before);assert.equal(sent.length,3,'exactly the three eligible emails, nothing else');
+ assert.equal((await admin.query('SELECT count(*)::int n FROM patient_security_email_payloads p JOIN patient_security_email_deliveries d ON d.id=p.delivery_id WHERE d.patient_id=ANY($1)',[[active.id,unverified.id,ineligible.id]])).rows[0].n,0,'delivered payloads are removed');
+ const only=(to:string)=>{const found=sent.filter(m=>m.to===to);assert.equal(found.length,1,to+' gets exactly one email');return found[0]!;};
+ const v=only(unverified.email),r=only(active.email),g=only('guardian@example.invalid');
+ assert.ok(!sent.some(m=>m.to===ineligible.email),'a verified account gets no verification email');
+ assert.equal(v.subject,'Verify your AI Health Wallet email');assert.equal(r.subject,'Reset your AI Health Wallet password');assert.equal(g.subject,'Accept your AI Health Wallet guardian invitation');
+ const code=(m:ProviderMessage)=>m.text.match(/Your verification code:\n\n([0-9]{6})\n/)?.[1];
+ assert.ok(code(v)&&code(r));
+ for(const [m,id] of [[v,verification.data.challenge_id],[r,reset.data.challenge_id]] as const){const hash=(await admin.query('SELECT token_hash FROM patient_auth_challenges WHERE id=$1',[id])).rows[0].token_hash as string;assert.match(hash,/^[a-f0-9]{64}$/);assert.notEqual(hash,code(m),'the code is stored only as an HMAC hash');}
+assert.match(g.text,/Invitation token:/);assert.equal(code(g),undefined,'the guardian email carries an invitation, not a six-digit code');
+ for(const m of sent)assert.equal(m.text.includes('Synthetic Patient'),false,'no profile or medical data in security emails');
+ // The codes belong to the right challenge and account: they work for their own account and fail for another.
+ const wrong=await request('/auth/verify-email',undefined,{email:unverified.email,challenge_id:verification.data.challenge_id,otp:wrongOtp(code(v)!)});assert.notEqual(wrong.status,200);
+ const crossed=await request('/auth/reset-password/verify',undefined,{email:unverified.email,challenge_id:reset.data.challenge_id,otp:code(r)});assert.notEqual(crossed.status,200,'a reset code must not work for another account');
+ assert.equal((await request('/auth/verify-email',undefined,{email:unverified.email,challenge_id:verification.data.challenge_id,otp:code(v)})).status,200);
+ assert.equal((await request('/auth/reset-password/verify',undefined,{email:active.email,challenge_id:reset.data.challenge_id,otp:code(r)})).status,200);
 });
 
 test('P6-11 revocation during RAG generation prevents publication and preserves original/index',async()=>{
@@ -490,18 +557,26 @@ test('C2-04 logs from the API and the AI service never contain codes, links, tok
  const {value,logs}=await captureLogs(async()=>{
   console.warn('c2-probe');                                           // proves the capture works
   const g=await grant(u,[d.id]),c=await challenge(g);
-  assert.equal((await request('/sharing/otp/verify',undefined,{...c,otp:randomUUID()+'.'+'0'.repeat(64)})).status,403);   // a failed attempt
+  const wrong=wrongOtp(c.otp);assert.match(wrong,/^[0-9]{6}$/);assert.equal((await request('/sharing/otp/verify',undefined,{...c,otp:wrong})).status,403);   // a failed attempt with a valid-format but wrong six-digit code
+  assert.equal((await admin.query('SELECT attempt_count FROM doctor_otp_challenges WHERE id=$1',[c.challenge_id])).rows[0].attempt_count,1,'the wrong code reached verification (it was not rejected as malformed)');
+  const failedOtp=wrong;
   const verified=await request('/sharing/otp/verify',undefined,c);assert.equal(verified.status,200);const token=verified.data.access_token as string;
   for(const path of ['/records','/records/'+d.id,'/records/'+d.id+'/view','/records/'+d.id+'/download','/timeline','/records/'+d.id+'/summary','/history-summary'])await request('/doctor'+path,token);
   await request('/doctor/rag/queries',token,{question:QUESTION});await ask(u,QUESTION);
   await upload(u,Buffer.from('not a real pdf'),'broken.pdf','application/pdf');                                       // a rejected upload
   await request('/sharing/grants/'+g.grant.id+'/revoke',u.token,{});await request('/doctor/records',token);
-  return {g,c,token};
+  return {g,c,token,failedOtp};
  });
  assert.ok(logs.includes('c2-probe'),'the capture saw the probe');
  const python=pyLog.join('');   // note: the synthetic AI service printed nothing in this run, so that half proves it stays silent; it would catch any future logging of these values
- const secrets:Record<string,string>={'one-time code':value.c.otp,'share link secret':value.g.ref,'doctor session token':value.token,'patient token':u.token,'AI service token':serviceToken};
- for(const [name,secret] of Object.entries(secrets)){assert.ok(secret.length>20,name+' is a real secret');assert.equal(logs.includes(secret),false,name+' appears in the API log');assert.equal(python.includes(secret),false,name+' appears in the AI service log');}
+ // Long secrets: exact format and a real length. The six-digit code is checked separately, because 20+ characters cannot apply to it.
+ const longSecrets:Array<[string,string,RegExp]>=[['share link secret',value.g.ref,/^sh1\.[a-f0-9]{64}$/],['doctor session token',value.token,/^ds1\.[0-9a-f-]{36}\.[a-f0-9]{64}$/],['patient token',u.token,/^[\w-]+\.[\w-]+\.[\w-]+$/],['AI service token',serviceToken,/^.{21,}$/]];
+ for(const [name,secret,format] of longSecrets){assert.ok(secret.length>20,name+' is a real secret');assert.match(secret,format,name+' has the expected format');assert.equal(logs.includes(secret),false,name+' appears in the API log');assert.equal(python.includes(secret),false,name+' appears in the AI service log');}
+ // Six-digit codes (the right one and the wrong one that was tried): exactly six digits, leading zeroes kept (strings, never numbers).
+ // A code counts as leaked when it appears as its own digit run. Only a complete valid ISO timestamp is ignored (see otp-test-helpers.ts and its H-02/H-03 tests).
+ for(const [name,code] of [['one-time code',value.c.otp],['wrong one-time code that was tried',value.failedOtp]] as const){assert.equal(typeof code,'string');assert.match(code,/^[0-9]{6}$/,name+' is exactly six digits');assert.equal(leaksCode(logs,code),false,name+' appears in the API log');assert.equal(leaksCode(python,code),false,name+' appears in the AI service log');}
+ // Record text: the API log must not hold the record text or a fragment either (the AI service log is checked below).
+ for(const text of [TEXT,'90 mg/dL','Glucose'])assert.equal(logs.includes(text),false,'API log contains record text: '+text);
  for(const text of ['C2-QUESTION-SENTINEL-7731',TEXT,'Authorization','Bearer '])assert.equal(python.includes(text),false,'AI service log contains: '+text);
  assert.equal(logs.includes('C2-QUESTION-SENTINEL-7731'),false,'API log contains the question');
 });
