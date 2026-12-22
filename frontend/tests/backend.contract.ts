@@ -225,7 +225,7 @@ before(async () => {
   )
     .filter((f) => f.endsWith(".sql"))
     .sort();
-  assert.equal(files.length,34);
+  assert.equal(files.length,36);
   for (const file of files) {
     if (file.startsWith("0005"))
       await admin.query(
@@ -910,10 +910,10 @@ test("P8-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual ba
 
     await page.goto(origin + "/");
     await page.getByLabel("Email").fill(adminEmail);
-    await page.getByLabel("Password").fill("wrong password");
+    await page.getByLabel("Password", { exact: true }).fill("wrong password");
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByText("Sign-in failed. Check your email and password.")).toBeVisible();
-    await page.getByLabel("Password").fill(adminPassword);
+    await page.getByLabel("Password", { exact: true }).fill(adminPassword);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Patient accounts" })).toBeVisible();
     // search by the patient's exact email, then suspend with confirmation
@@ -1009,7 +1009,7 @@ test("P9-ADMIN-API-01 real Chrome admin flow through Vite proxy to the actual ba
     const go = (name: string) => page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name, exact: true }).click();
     await page.goto(origin + "/");
     await page.getByLabel("Email").fill(adminEmail);
-    await page.getByLabel("Password").fill(adminPassword);
+    await page.getByLabel("Password", { exact: true }).fill(adminPassword);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page.getByRole("heading", { name: "Patient accounts" })).toBeVisible();
     // the menu comes from the real /admin/me permissions
