@@ -135,11 +135,12 @@ export function ProfilePanelV2({ api, run, busy, session }: Context) {
       <View style={{ maxWidth: 820, width: "100%", gap: 16 }}>
         {profile && (
           <Card>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+            {/* On narrow phones the "Email verified" pill wraps below, so the name and email keep their full width. */}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
               <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: "center", justifyContent: "center", backgroundColor: t.brandSoft }}>
                 <Text style={{ fontFamily: fonts.display, fontSize: 22, fontWeight: "600", color: t.brandText }}>{initialsOf(profile.full_name)}</Text>
               </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0, gap: 2 }}>
                 <Text numberOfLines={1} style={{ fontFamily: fonts.display, fontSize: 20, fontWeight: "600", color: t.ink }}>
                   {profile.full_name}
                 </Text>

@@ -576,6 +576,8 @@ blockquote button { min-height: 48px; }
   .entry { grid-template-columns: minmax(0, 1fr) minmax(340px, 0.85fr); gap: 36px; }
 }
 @media (max-width: 768px) {
+  /* On phones the tall composer must scroll with the page; pinned, it covered the grounded answer above it. */
+  .question-form { position: static; }
   .topbar { min-height: 64px; padding: 8px 14px; }
   .environment { display: none; }
   .brand-name { font-size: 18px; }
